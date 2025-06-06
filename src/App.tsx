@@ -1,12 +1,15 @@
 
+import { Route, Routes } from 'react-router-dom'
 import './App.css'
+import Sensor from './pages/sensor/Sensor'
 
 function App() {
 
-
   return (
     <>
-   <div className='text-red-500'>Hola mundo </div>
+      <Routes>
+        <Route path='/sensor'element={<Sensor />} />
+      </Routes>
     </>
   )
 }
