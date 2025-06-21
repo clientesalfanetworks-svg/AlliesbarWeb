@@ -1,224 +1,225 @@
 import { useEffect, useRef, useState } from "react";
-import SensorHeader from "../../components/sensor/Header";
 import StartScreen from "../../components/sensor/Start";
 import CameraView from "../../components/sensor/CameraView";
 import ResultView from "../../components/sensor/ResultView";
 
 export default function Sensor() {
-    const [captureMode, setCaptureMode] = useState(false);
-    const [capturedImage, setCapturedImage] = useState<string | null>(null);
-    const [isDetectingBottle, setIsDetectingBottle] = useState(false);
-    const [bottleDetected, setBottleDetected] = useState(false);
-    const [liquidLevel, setLiquidLevel] = useState<any>(null);
-    const [cameraError, setCameraError] = useState<string | null>(null);
-    const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
+  const [captureMode, setCaptureMode] = useState(false);
+  const [capturedImage, setCapturedImage] = useState<string | null>(null);
+  const [isDetectingBottle, setIsDetectingBottle] = useState(false);
+  const [bottleDetected, setBottleDetected] = useState(false);
+  const [liquidLevel, setLiquidLevel] = useState<any>(null);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
 
-    const [bottleCapacity, setBottleCapacity] = useState<number>(1000);
-    const videoRef = useRef<HTMLVideoElement>(null);
-    const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [bottleCapacity, setBottleCapacity] = useState<number>(1000);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
 
-    useEffect(() => {
-        if (captureMode && videoRef.current && cameraStream) {
-            videoRef.current.srcObject = cameraStream;
-            videoRef.current.onloadedmetadata = () => {
-                videoRef.current?.play().catch(e => {
-                    console.error("Error playing video:", e);
-                    setCameraError("Could not play video playback.");
-                })
-            }
-        }
-
-        return () => {
-            if (!captureMode && cameraStream) {
-                cameraStream.getTracks().forEach(track => track.stop());
-                setCameraStream(null);
-            }
-        }
-    }, [captureMode, cameraStream]);
-
-    useEffect(() => {
-        return () => {
-            if (cameraStream) {
-                cameraStream.getTracks().forEach(track => track.stop());
-            }
-        }
-    }, [cameraStream])
-
-    const startCamera = async () => {
-        try {
-            setCameraError(null);
-            if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
-                setCameraError("Your browser does not support camera access.");
-                return;
-            }
-
-            console.log("Requesting camera access...");
-
-            const stream = await navigator.mediaDevices.getUserMedia({
-                video: {
-                    facingMode: "environment",
-                    width: { ideal: 1280 },
-                    height: { ideal: 720 }
-                },
-                audio: false
-            });
-
-            console.log("Stream obtained successfully.", stream);
-
-            setCameraStream(stream);
-
-            setCaptureMode(true);
-        } catch (error) {
-            console.error("Error accessing camera: ", error);
-            const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-
-            setCameraError(`could not acces to camera: ${errorMessage}`);
-            alert(`Could not access to camera, check permissions`);
-        }
+  useEffect(() => {
+    if (captureMode && videoRef.current && cameraStream) {
+      videoRef.current.srcObject = cameraStream;
+      videoRef.current.onloadedmetadata = () => {
+        videoRef.current?.play().catch(e => {
+          console.error("Error playing video:", e);
+          setCameraError("Could not play video playback.");
+        })
+      }
     }
 
-    const stopCamera = () => {
-        if (cameraStream) {
-            cameraStream.getTracks().forEach(track => track.stop());
-            setCameraStream(null);
-        }
-        setCaptureMode(false);
+    return () => {
+      if (!captureMode && cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+        setCameraStream(null);
+      }
+    }
+  }, [captureMode, cameraStream]);
+
+  useEffect(() => {
+    return () => {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+      }
+    }
+  }, [cameraStream])
+
+  const startCamera = async () => {
+    try {
+      setCameraError(null);
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setCameraError("Your browser does not support camera access.");
+        return;
+      }
+
+      console.log("Requesting camera access...");
+
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: "environment",
+          width: { ideal: 1280 },
+          height: { ideal: 720 }
+        },
+        audio: false
+      });
+
+      console.log("Stream obtained successfully.", stream);
+
+      setCameraStream(stream);
+
+      setCaptureMode(true);
+    } catch (error) {
+      console.error("Error accessing camera: ", error);
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+
+      setCameraError(`could not acces to camera: ${errorMessage}`);
+      alert(`Could not access to camera, check permissions`);
+    }
+  }
+
+  const stopCamera = () => {
+    if (cameraStream) {
+      cameraStream.getTracks().forEach(track => track.stop());
+      setCameraStream(null);
+    }
+    setCaptureMode(false);
+  }
+
+  const handleFileSelect = (file: File) => {
+    const reader = new FileReader();
+
+    reader.onload = (e) => {
+      if (e.target && e.target.result) {
+        const imageDataUrl = e.target.result as string;
+        setCapturedImage(imageDataUrl);
+        processImage(imageDataUrl);
+      }
     }
 
-    const handleFileSelect = (file: File) => {
-        const reader = new FileReader();
-
-        reader.onload = (e) => {
-            if (e.target && e.target.result) {
-                const imageDataUrl = e.target.result as string;
-                setCapturedImage(imageDataUrl);
-                processImage(imageDataUrl);
-            }
-        }
-
-        reader.onerror = (e) => {
-            console.error("Fail to read file:", e);
-            alert("Error reading image, please try again.");
-        }
-
-        reader.readAsDataURL(file);
+    reader.onerror = (e) => {
+      console.error("Fail to read file:", e);
+      alert("Error reading image, please try again.");
     }
 
-    const processImage = async (imageDataUrl: string) => {
-        setIsDetectingBottle(true);
-
-        console.log("Sending image...");
-        try {
+    reader.readAsDataURL(file);
+  }
 
 
-            console.log("first 50 characters of image data URL:", imageDataUrl.slice(0, 50));
+  const processImage = async (imageDataUrl: string) => {
+    setIsDetectingBottle(true);
+ 
+    console.log("Sending image...");
+    try {
+      console.log("first 50 characters of image data URL:", imageDataUrl.slice(0, 50));
 
-            // TODO configurar backend para recibir la data como es
-            const body = JSON.stringify({
-                image_data: imageDataUrl,
-                max_volume: bottleCapacity
-            });
+      const body = JSON.stringify({
+        image_data: imageDataUrl,
+        max_volume: bottleCapacity
+      });
 
-            const response = await fetch('https://143.110.233.49:8443/api/v1/detect-liquid-level-base64', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: body
-            });
+      const response = await fetch('https://backend.opalsports.mx/api/v1/detect-liquid-level-base64', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: body
+      });
 
+      if (!response.ok) {
+        console.error(`HTTP error: ${response.status}`);
+        const text = await response.text();
+        console.error(`Error response: ${text}`);
+        throw new Error(`HTTP error: ${response.status}`);
+      }
 
-            if (!response.ok) {
-                console.error(`HTTP error: ${response.status}`);
-                response.text().then(text => {
-                    console.error(`Error response: ${text}`);
-                    throw new Error(`HTTP error: ${response.status}`);
-                });
-            }
+      const data: any = await response.json();
+      console.log("Backend response:", data);
+      setIsDetectingBottle(false);
 
-            const data: any = response.json();
+      if (response.status === 200) {
+        setBottleDetected(data.data.bottleDetected);
 
-            console.log("Backend response:", data);
+        // Para obtener dimensiones, usar la imagen o el video según disponibilidad
+        let canvasWidth = 1280; // Valor por defecto
+        let canvasHeight = 720; // Valor por defecto
 
-            setIsDetectingBottle(false);
-
-            if (!canvasRef || !videoRef.current) {
-                console.error("Canvas ref not available");
-                return;
-            }
-
-            if (response.status != 200) {
-                setBottleDetected(data.data.bottleDetected);
-
-                const canvasWidth = videoRef.current.width;
-                const canvasHeight = videoRef.current.height;
-
-                const noBgImage = data.data.noBackgroundImageBase64 || null;
-
-                setLiquidLevel({
-                    levelDetected: data.data.bottleDetected,
-                    levelPosition: data.data.fillPercentage,
-                    fillPercentage: data.data.fillPercentage,
-                    fillLevel: `${data.data.volumeML} ml`,
-                    confidence: data.data.confidence,
-                    volumeML: data.data.volumeML,
-                    noBackgroundImage: noBgImage,
-                    levelLineY: data.data.levelLineY,
-                    bottleBounds: data.data.bottleBounds || null,
-                    boundingBox: {
-                        x: data.data.boundingBox.x1 / canvasWidth,
-                        y: data.data.boundingBox.y1 / canvasHeight,
-                        width: (data.data.boundingBox.x2 - data.data.boundingBox.x1) / canvasWidth,
-                        height: (data.data.boundingBox.y2 - data.data.boundingBox.y1) / canvasHeight
-                    }
-                })
-            } else {
-                console.error("Detection error:", data.message);
-                setBottleDetected(false);
-                setLiquidLevel(null);
-            }
-        } catch (error) {
-            console.error("Error communicating with the backend:", error);
-            setIsDetectingBottle(false);
-            setBottleDetected(false);
-            setLiquidLevel(null);
-            alert("Error communicating with the server. Please try again.");
+        if (videoRef.current) {
+          // Si hay video (captura desde cámara)
+          canvasWidth = videoRef.current.videoWidth || videoRef.current.width;
+          canvasHeight = videoRef.current.videoHeight || videoRef.current.height;
+        } else if (canvasRef.current) {
+          // Si no hay video pero sí canvas (archivo subido)
+          canvasWidth = canvasRef.current.width;
+          canvasHeight = canvasRef.current.height;
         }
+
+        console.log("Using dimensions:", { canvasWidth, canvasHeight });
+
+        const noBgImage = data.data.noBackgroundImageBase64 || null;
+
+        setLiquidLevel({
+          levelDetected: data.data.bottleDetected,
+          levelPosition: data.data.fillPercentage,
+          fillPercentage: data.data.fillPercentage,
+          fillLevel: `${data.data.volumeML} ml`,
+          confidence: data.data.confidence,
+          volumeML: data.data.volumeML,
+          noBackgroundImage: noBgImage,
+          levelLineY: data.data.levelLineY,
+          bottleBounds: data.data.bottleBounds || null,
+          boundingBox: {
+            x: data.data.boundingBox.x1 / canvasWidth,
+            y: data.data.boundingBox.y1 / canvasHeight,
+            width: (data.data.boundingBox.x2 - data.data.boundingBox.x1) / canvasWidth,
+            height: (data.data.boundingBox.y2 - data.data.boundingBox.y1) / canvasHeight
+          }
+        });
+      } else {
+        console.error("Detection error:", data.message);
+        setBottleDetected(false);
+        setLiquidLevel(null);
+      }
+    } catch (error) {
+      console.error("Error communicating with the backend:", error);
+      setIsDetectingBottle(false);
+      setBottleDetected(false);
+      setLiquidLevel(null);
+      alert("Error communicating with the server. Please try again.");
     }
+  }
 
 
-    const capturePhoto = () => {
-        if (videoRef.current && canvasRef.current) {
-            console.log("Capturing photo...");
+  const capturePhoto = () => {
+    if (videoRef.current && canvasRef.current) {
+      console.log("Capturing photo...");
 
-            const ctx = canvasRef.current.getContext("2d");
+      const ctx = canvasRef.current.getContext("2d");
 
-            if (ctx) {
-                canvasRef.current.width = videoRef.current.videoWidth;
-                canvasRef.current.height = videoRef.current.videoHeight;
+      if (ctx) {
+        canvasRef.current.width = videoRef.current.videoWidth;
+        canvasRef.current.height = videoRef.current.videoHeight;
 
-                // Draw current video frame on canvas
-                ctx.drawImage(videoRef.current, 0, 0);
+        // Draw current video frame on canvas
+        ctx.drawImage(videoRef.current, 0, 0);
 
-                // Convert canvas to data URL
-                const imageDataUrl = canvasRef.current.toDataURL('image/jpeg');
-                setCapturedImage(imageDataUrl);
+        // Convert canvas to data URL
+        const imageDataUrl = canvasRef.current.toDataURL('image/jpeg');
+        setCapturedImage(imageDataUrl);
 
-                // Process the image using the shared function
-                processImage(imageDataUrl);
+        // Process the image using the shared function
+        processImage(imageDataUrl);
 
-                stopCamera();
-            } else {
-                console.error("⚠️ videoRef or canvasRef not available:", {
-                    videoRef: !!videoRef.current,
-                    canvasRef: !!canvasRef.current
-                });
-            }
-        }
+        stopCamera();
+      } else {
+        console.error("⚠️ videoRef or canvasRef not available:", {
+          videoRef: !!videoRef.current,
+          canvasRef: !!canvasRef.current
+        });
+      }
     }
+  }
 
-      const resetCapture = () => {
+  const resetCapture = () => {
     setCapturedImage(null);
     setBottleDetected(false);
     setLiquidLevel(null);
@@ -226,14 +227,13 @@ export default function Sensor() {
   };
 
 
-      return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 to-slate-800 text-white p-4 flex flex-col items-center">
-      <SensorHeader />
+  return (
+    <div className="min-h-screen bg-primary-gradient text-white p-4 flex flex-col items-center">
 
       <main className="w-full max-w-md flex flex-col items-center">
         {!captureMode && !capturedImage && (
-          <StartScreen 
-            onStartCamera={startCamera} 
+          <StartScreen
+            onStartCamera={startCamera}
             onFileSelect={handleFileSelect}
             cameraError={cameraError}
             bottleCapacity={bottleCapacity}
@@ -242,7 +242,7 @@ export default function Sensor() {
         )}
 
         {captureMode && (
-          <CameraView 
+          <CameraView
             videoRef={videoRef}
             onStopCamera={stopCamera}
             onCapturePhoto={capturePhoto}
@@ -250,7 +250,7 @@ export default function Sensor() {
         )}
 
         {capturedImage && (
-          <ResultView 
+          <ResultView
             capturedImage={capturedImage}
             isDetectingBottle={isDetectingBottle}
             bottleDetected={bottleDetected}

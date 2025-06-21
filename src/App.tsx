@@ -2,6 +2,7 @@
 import { Route, Routes } from 'react-router-dom'
 import './App.css'
 import Sensor from './pages/sensor/Sensor'
+import Signin from './pages/auth/Signin'
 
 function App() {
 
@@ -9,6 +10,7 @@ function App() {
     <>
       <Routes>
         <Route path='/sensor'element={<Sensor />} />
+        <Route path='' element={<Signin />} />
       </Routes>
     </>
   )
