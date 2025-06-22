@@ -1,23 +1,46 @@
-
-import { Route, Routes } from 'react-router-dom'
-import './App.css'
-import Sensor from './pages/sensor/Sensor'
-import Signin from './pages/auth/Signin'
-import Home from './pages/home/Home'
-import Profile from './pages/profile/Profile'
+import { Route, Routes } from "react-router-dom";
+import "./App.css";
+import Sensor from "./pages/sensor/Sensor";
+import Signin from "./pages/auth/Signin";
+import Home from "./pages/home/Home";
+import Profile from "./pages/profile/Profile";
+import ProtectedRoute from "./middleware/src/middleware/ProtectedRoute";
+import Dashboard from "./pages/dashboard/Dashboard";
+import Inventory from "./pages/inventory/Inventory";
+import Labels from "./pages/labels/Labels";
+import RedirectIfAuthenticated from "./middleware/src/middleware/RedirectIfAuthenticated";
+import Events from "./pages/events/Events";
+import Users from "./pages/users/Users";
+import Analytics from "./pages/analytics/Analytics";
+import Exports from "./pages/exports/Exports";
+import Settings from "./pages/settings/Settings";
+import Stations from "./pages/stations/Stations";
 
 function App() {
-
   return (
     <>
       <Routes>
-        <Route path='/sensor'element={<Sensor />} />
-        <Route path='' element={<Signin />} />
-        <Route path='/home' element={<Home />} />
-        <Route path='/profile' element={<Profile />} />
+        <Route element={<RedirectIfAuthenticated />}>
+          <Route path="" element={<Signin />} />
+        </Route>
+        <Route element={<ProtectedRoute />}>
+          <Route element={<Home />}>
+            <Route path="/bottle-reading" element={<Sensor />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/inventory" element={<Inventory />} />
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/labels" element={<Labels />} />
+            <Route path="/events" element={<Events />} />
+            <Route path="/users" element={<Users/>} />
+            <Route path="/analytics" element={<Analytics />} />
+            <Route path="/exports" element={<Exports />} />
+            <Route path="/settings" element={<Settings />} />
+            <Route path="/stations" element={<Stations />} />
+          </Route>
+        </Route>
       </Routes>
     </>
-  )
+  );
 }
 
-export default App
+export default App;

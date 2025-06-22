@@ -31,7 +31,7 @@ export default function Signin() {
     try {
       const response = await authService.login(values);
       localStorage.setItem("token", response.access_token);
-      navigate("/home");
+      navigate("/dashboard");
   
       console.log("Login successful:", response);
     } catch (error) {
@@ -80,7 +80,7 @@ export default function Signin() {
             <hr className="flex-1 border-t border-secondary" />
           </div>
 
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-4 mb-6">
             <FloatingInput
               id="email"
               label="Email"

@@ -22,3 +22,22 @@ export interface Client {
     id: string;
     name: string;
 }
+
+// Interfaz para la respuesta de validación del token
+export interface ValidateTokenResponse {
+  isValid: boolean;
+  user?: {
+    id: number;
+    email: string;
+    name: string;
+    lastName: string;
+    role: string;
+  };
+  client?: {
+    id: number;
+    name: string;
+  };
+  message?: string;
+  error?: string;
+  statusCode?: number;
+}

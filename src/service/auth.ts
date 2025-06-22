@@ -1,5 +1,7 @@
 import axios, { AxiosError } from 'axios';
-import type { AuthResponse, LoginCredentials } from './interfaces/LoginCredential';
+import type { AuthResponse, LoginCredentials, ValidateTokenResponse } from './interfaces/LoginCredential';
+import type { DecodedToken } from './interfaces/DecodeTOken';
+import { jwtDecode } from 'jwt-decode';
 
 export interface AuthServiceInterface {
     axios: AxiosError;
@@ -7,6 +9,7 @@ export interface AuthServiceInterface {
 
 class AuthService {
     private baseUrl = import.meta.env.VITE_API_URL_SERVER || 'http://localhost:3000';
+    
     async login(credentials: LoginCredentials): Promise<AuthResponse> {
         try {
             const response = await axios.post<AuthResponse>(
@@ -29,6 +32,96 @@ class AuthService {
             throw status;
         }
     }
+    
+    /**
+     * Decodifica el token JWT almacenado en localStorage
+     * @returns El token decodificado o null si no hay token o es inválido
+     */
+    async decodeToken(): Promise<DecodedToken | null> {
+        try {
+            const token = localStorage.getItem("token");
+            
+            if (!token) {
+                return null;
+            }
+            
+            const decoded = jwtDecode<DecodedToken>(token);
+            return decoded;
+        } catch (error) {
+            console.error("Error al decodificar el token:", error);
+            return null;
+        }
+    }
 
+    /**
+     * Verifica si el token actual está expirado
+     * @returns true si el token está expirado o no existe, false en caso contrario
+     */
+    async isTokenExpired(): Promise<boolean> {
+        const decoded = await this.decodeToken();
+        if (!decoded) {
+            return true;
+        }
+        
+        // Convertir a milisegundos y comparar con la hora actual
+        const currentTime = Date.now() / 1000;
+        return decoded.exp < currentTime;
+    }
+    
+    /**
+     * Valida el token contra el endpoint auth/validate-token
+     * @returns Objeto con el estado de validez del token y la info del usuario
+     */
+    async validateToken(): Promise<ValidateTokenResponse> {
+        try {
+            const token = localStorage.getItem("token");
+            
+            if (!token) {
+                return { isValid: false };
+            }
+            
+            const response = await axios.get<ValidateTokenResponse>(
+                `${this.baseUrl}/auth/validate-token`,
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    }
+                }
+            );
+            
+            return response.data;
+        } catch (error) {
+            console.error("Error al validar el token:", error);
+            
+            // Si es un error de autorización (401), retornamos un objeto similar al de la API
+            if (axios.isAxiosError(error) && error.response?.status === 401) {
+                return {
+                    isValid: false,
+                    message: "Token inválido o expirado",
+                    error: "Unauthorized",
+                    statusCode: 401
+                };
+            }
+            
+            // Para otros errores
+            return {
+                isValid: false,
+                message: "Error al validar el token",
+                error: "Error",
+                statusCode: 500
+            };
+        }
+    }
+
+    async logout(): Promise<void> {
+        try {
+            localStorage.removeItem("token");
+
+        } catch (error) {
+            console.error("Error durante el logout:", error);
+            throw error;
+        }
+    }
 }
+
 export const authService = new AuthService();

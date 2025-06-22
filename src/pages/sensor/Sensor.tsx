@@ -228,7 +228,7 @@ export default function Sensor() {
 
 
   return (
-    <div className="min-h-screen bg-primary-gradient text-white p-4 flex flex-col items-center">
+    <div className="bg-primary-gradient text-white p-4 flex flex-col items-center">
 
       <main className="w-full max-w-md flex flex-col items-center">
         {!captureMode && !capturedImage && (

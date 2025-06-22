@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
-import { FaUser, FaFingerprint, FaLock, FaExclamationTriangle, FaInfoCircle } from "react-icons/fa";
+import { FaUser, FaFingerprint, FaExclamationTriangle, FaInfoCircle } from "react-icons/fa";
 import { jwtDecode } from "jwt-decode";
-import Header from "@/components/ui/Header/Header";
 import { startRegistration } from '@simplewebauthn/browser';
 
 interface UserInfo {
@@ -239,8 +238,7 @@ export default function Profile() {
   const lastName = nameParts.slice(1).join(" ") || "";
 
   return (
-    <div className="min-h-screen bg-primary-gradient text-white p-4 flex flex-col items-center">
-      <Header />
+    <div className="bg-primary-gradient text-white p-4 flex flex-col items-center">
       <div className="container mx-auto p-4 max-w-4xl">
         <h1 className="text-2xl font-bold text-light mb-6">
           Perfil de Usuario
