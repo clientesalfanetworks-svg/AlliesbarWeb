@@ -14,7 +14,11 @@ import {
   FaCog,
   FaFileExport,
   FaChartBar,
+  FaThLarge,
+  FaUsersCog,
+  FaChartPie,
 } from "react-icons/fa";
+import { TbRulerMeasure2 } from "react-icons/tb";
 import type { IconType } from "react-icons";
 
 // Definir interfaces para los tipos
@@ -33,7 +37,6 @@ interface MenuSection {
 interface SidebarProps {
   isOpen: boolean;
   onClose: () => void;
-  menuSections: MenuSection[];
 }
 
 // Función para obtener el icono correspondiente a cada elemento del menú
@@ -129,9 +132,43 @@ const MenuSectionComponent = ({
   );
 };
 
-const Sidebar = ({ isOpen, onClose, menuSections }: SidebarProps) => {
+const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
   const location = useLocation();
   const currentPath = location.pathname;
+
+    // Opciones del menú lateral con iconos
+    const menuSections: MenuSection[] = [
+      {
+        title: "Main",
+        icon: FaThLarge, // Icono de cuadrícula para la sección principal
+        items: [
+          { name: "Dashboard", path: "/dashboard", icon: FaHome },
+          { name: "Inventory", path: "/inventory", icon: FaBoxOpen },
+          { name: "Bottle reading", path: "/bottle-reading", icon: TbRulerMeasure2},
+          { name: "Labels", path: "/labels", icon: FaTag },
+        ],
+      },
+      {
+        title: "Administration",
+        icon: FaUsersCog, // Icono de administración de usuarios
+        items: [
+          { name: "Users", path: "/users", icon: FaUsers },
+          { name: "Stations", path: "/stations", icon: FaServer },
+          { name: "Events", path: "/events", icon: FaCalendarAlt },
+          { name: "Alerts", path: "/alerts", icon: FaBell },
+          { name: "Settings", path: "/settings", icon: FaCog },
+        ],
+      },
+      {
+        title: "Reports",
+        icon: FaChartPie, // Icono de gráficas para reportes
+        items: [
+          { name: "Exports", path: "/exports", icon: FaFileExport },
+          { name: "Analytics", path: "/analytics", icon: FaChartBar },
+        ],
+      },
+    ];
+  
 
   return (
     <>

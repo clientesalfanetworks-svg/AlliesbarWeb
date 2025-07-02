@@ -6,7 +6,6 @@ import Home from "./pages/home/Home";
 import Profile from "./pages/profile/Profile";
 import ProtectedRoute from "./middleware/src/middleware/ProtectedRoute";
 import Dashboard from "./pages/dashboard/Dashboard";
-import Inventory from "./pages/inventory/Inventory";
 import Labels from "./pages/labels/Labels";
 import RedirectIfAuthenticated from "./middleware/src/middleware/RedirectIfAuthenticated";
 import Events from "./pages/events/Events";
@@ -15,6 +14,8 @@ import Analytics from "./pages/analytics/Analytics";
 import Exports from "./pages/exports/Exports";
 import Settings from "./pages/settings/Settings";
 import Stations from "./pages/stations/Stations";
+import Inventory from "./pages/inventory/Inventory";
+import { Feature, LayeredProviders } from "./context/LayeredProviders";
 
 function App() {
   return (
@@ -27,7 +28,11 @@ function App() {
           <Route element={<Home />}>
             <Route path="/bottle-reading" element={<Sensor />} />
             <Route path="/profile" element={<Profile />} />
-            <Route path="/inventory" element={<Inventory />} />
+            <Route path="/inventory" element={
+              <LayeredProviders features={[Feature.BOTTLES]}>
+                <Inventory />
+              </LayeredProviders>
+            } />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/labels" element={<Labels />} />
             <Route path="/events" element={<Events />} />
