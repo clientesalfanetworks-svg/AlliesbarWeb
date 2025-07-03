@@ -1,4 +1,4 @@
-name: Deploy NestJS to EC2
+name: Deploy ViteApp to EC2
 
 on:
   push:
