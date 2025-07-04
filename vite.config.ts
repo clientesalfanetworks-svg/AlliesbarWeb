@@ -6,13 +6,13 @@ import path from 'path'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(),tailwindcss()],
+  plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src')
     }
   },
-server: {
-    allowedHosts: ['alliesbar.com', 'www.alliesbar.com']
+  server: {
+    allowedHosts: ['alliesbar.com', 'www.alliesbar.com', 'dev.alliesbar.com']
   }
 })

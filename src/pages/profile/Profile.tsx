@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { FaUser, FaFingerprint, FaExclamationTriangle, FaInfoCircle } from "react-icons/fa";
+import { FaFingerprint, FaExclamationTriangle, FaInfoCircle, FaLaptop } from "react-icons/fa";
 import { jwtDecode } from "jwt-decode";
 import { startRegistration } from '@simplewebauthn/browser';
 
@@ -19,12 +19,13 @@ interface WebAuthnSupportInfo {
   reason?: string;
   available: boolean;
   simulationMode: boolean;
+  hasPlatformAuthenticator: boolean;
 }
 
 export default function Profile() {
   const [user, setUser] = useState<UserInfo | null>(null);
   const [selectedBiometric, setSelectedBiometric] = useState<
-    "facial" | "fingerprint" | null
+    "device" | "fingerprint" | null
   >(null);
   const [registrationStatus, setRegistrationStatus] = useState<
     "idle" | "registering" | "success" | "error"
@@ -34,7 +35,8 @@ export default function Profile() {
     supported: false,
     secureContext: false,
     available: false,
-    simulationMode: false
+    simulationMode: false,
+    hasPlatformAuthenticator: false
   });
 
   // Función para simular un registro WebAuthn
@@ -50,7 +52,7 @@ export default function Profile() {
             clientDataJSON: "simulated-client-data-" + Date.now()
           },
           type: "public-key",
-          authenticatorAttachment: selectedBiometric === "facial" ? "platform-facial" : "platform-fingerprint"
+          authenticatorAttachment: selectedBiometric === "device" ? "cross-platform" : "platform"
         });
       }, 2000);
     });
@@ -73,12 +75,13 @@ export default function Profile() {
   }, []);
 
   // Verificación más completa del soporte de WebAuthn
-  const checkWebAuthnSupport = () => {
+  const checkWebAuthnSupport = async () => {
     const info: WebAuthnSupportInfo = {
       supported: false,
       secureContext: window.isSecureContext,
       available: false,
-      simulationMode: false // Activar modo simulación por defecto para desarrollo
+      simulationMode: false,
+      hasPlatformAuthenticator: false
     };
 
     // Verificar si estamos en un contexto seguro (HTTPS o localhost)
@@ -102,15 +105,27 @@ export default function Profile() {
       return;
     }
 
+    // Verificar si el dispositivo tiene autenticadores de plataforma (biometría)
+    try {
+      if (window.PublicKeyCredential && 
+          typeof window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === 'function') {
+        const hasPlatformAuth = await window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+        info.hasPlatformAuthenticator = hasPlatformAuth;
+      }
+    } catch (error) {
+      console.error("Error al verificar autenticadores de plataforma:", error);
+    }
+
     // Todo parece estar bien, pero seguimos en modo simulación para desarrollo
     info.supported = true;
     info.available = true;
+    // info.simulationMode = true; // Descomentar para activar simulación
     setSupportInfo(info);
     
-    console.log("WebAuthn parece estar disponible en este navegador, usando modo simulado para desarrollo", info);
+    console.log("Estado de WebAuthn:", info);
   };
 
-  const handleBiometricSelection = (type: "facial" | "fingerprint") => {
+  const handleBiometricSelection = (type: "device" | "fingerprint") => {
     setSelectedBiometric(type);
     setRegistrationStatus("idle");
     setErrorMessage("");
@@ -158,7 +173,7 @@ export default function Profile() {
         
         // Determinar tipo de autenticador basado en la selección
         const authenticatorAttachment = 
-          selectedBiometric === "facial" || selectedBiometric === "fingerprint" 
+          selectedBiometric === "fingerprint" 
             ? 'platform' 
             : 'cross-platform';
         
@@ -215,8 +230,9 @@ export default function Profile() {
           setErrorMessage('La operación ha expirado. Intenta nuevamente.');
         } else if (error.message.includes('already registered')) {
           setErrorMessage('Esta credencial ya está registrada.');
-        } else if (error.message.includes('platform authenticator')) {
-          setErrorMessage('No se pudo acceder al autenticador biométrico del dispositivo.');
+        } else if (error.message.includes('platform authenticator') || 
+                  error.message.includes('not allowed by the user agent')) {
+          setErrorMessage('Este dispositivo no tiene capacidades biométricas o no están disponibles. Por favor, elige la opción "Llave de Dispositivo" o intenta desde otro dispositivo.');
         } else {
           setErrorMessage(error.message);
         }
@@ -238,9 +254,9 @@ export default function Profile() {
   const lastName = nameParts.slice(1).join(" ") || "";
 
   return (
-    <div className="bg-primary-gradient text-white p-4 flex flex-col items-center">
+    <div className="p-4">
       <div className="container mx-auto p-4 max-w-4xl">
-        <h1 className="text-2xl font-bold text-light mb-6">
+        <h1 className="text-2xl font-bold text-white mb-6">
           Perfil de Usuario
         </h1>
 
@@ -248,7 +264,7 @@ export default function Profile() {
         <div className="bg-white rounded-lg shadow-md mb-6 overflow-hidden">
           <div className="bg-primary-800 text-white p-3 flex items-center">
             <span className="text-lg font-medium">
-              Identificación Biométrica
+              Autenticación de Dispositivo
             </span>
           </div>
 
@@ -269,7 +285,7 @@ export default function Profile() {
                 <FaExclamationTriangle className="text-red-500 mr-2 mt-1 flex-shrink-0" />
                 <div>
                   <p className="font-bold mb-1">WebAuthn no disponible</p>
-                  <p>{supportInfo.reason || "Tu navegador no soporta autenticación biométrica WebAuthn."}</p>
+                  <p>{supportInfo.reason || "Tu navegador no soporta autenticación WebAuthn."}</p>
                   {!supportInfo.secureContext && (
                     <p className="mt-2">
                       <strong>Sugerencia:</strong> WebAuthn requiere HTTPS. Prueba acceder a esta página 
@@ -280,39 +296,52 @@ export default function Profile() {
               </div>
             )}
             
-            <p className="text-sm text-gray-600 mb-4">Selecciona una opción:</p>
+            <p className="text-sm text-gray-600 mb-4">Selecciona un método de autenticación:</p>
 
             <div className="flex justify-around mb-6">
-              {/* Opción de Reconocimiento Facial */}
+              {/* Opción de Llave de Dispositivo */}
               <div
                 className={`flex flex-col items-center cursor-pointer p-4 rounded-lg ${
-                  selectedBiometric === "facial"
+                  selectedBiometric === "device"
                     ? "bg-blue-100 border-2 border-blue-500"
                     : ""
                 }`}
-                onClick={() => handleBiometricSelection("facial")}
+                onClick={() => handleBiometricSelection("device")}
               >
                 <div className="w-20 h-20 rounded-full bg-blue-50 flex items-center justify-center mb-3">
-                  <FaUser className="text-blue-500 text-3xl" />
+                  <FaLaptop className="text-blue-500 text-3xl" />
                 </div>
                 <span className="text-sm text-gray-700">
-                  Reconocimiento Facial
+                  Llave de Dispositivo
+                </span>
+                <span className="text-xs text-gray-500 text-center mt-1">
+                  Compatible con todos los dispositivos
                 </span>
               </div>
 
-              {/* Opción de Huella Digital */}
+              {/* Opción de Huella Digital - solo visible si el dispositivo lo soporta */}
               <div
                 className={`flex flex-col items-center cursor-pointer p-4 rounded-lg ${
+                  !supportInfo.hasPlatformAuthenticator && !supportInfo.simulationMode ? "opacity-50 pointer-events-none" : ""
+                } ${
                   selectedBiometric === "fingerprint"
                     ? "bg-blue-100 border-2 border-blue-500"
                     : ""
                 }`}
-                onClick={() => handleBiometricSelection("fingerprint")}
+                onClick={() => supportInfo.hasPlatformAuthenticator || supportInfo.simulationMode ? 
+                  handleBiometricSelection("fingerprint") : null}
               >
                 <div className="w-20 h-20 rounded-full bg-blue-50 flex items-center justify-center mb-3">
                   <FaFingerprint className="text-blue-500 text-3xl" />
                 </div>
-                <span className="text-sm text-gray-700">Huella Digital</span>
+                <span className="text-sm text-gray-700">
+                  Huella Digital
+                </span>
+                <span className="text-xs text-gray-500 text-center mt-1">
+                  {supportInfo.hasPlatformAuthenticator || supportInfo.simulationMode ? 
+                    "Requiere sensor biométrico" : 
+                    "No disponible en este dispositivo"}
+                </span>
               </div>
             </div>
 
@@ -324,7 +353,7 @@ export default function Profile() {
 
             {registrationStatus === "success" && (
               <div className="text-green-500 text-sm mb-4 bg-green-50 p-2 rounded">
-                ¡Credencial biométrica registrada con éxito!
+                ¡Autenticación registrada con éxito!
               </div>
             )}
 
@@ -348,7 +377,7 @@ export default function Profile() {
           </div>
         </div>
 
-        {/* Información Personal */}
+        {/* Información Personal - sin cambios */}
         <div className="bg-white rounded-lg shadow-md mb-6 overflow-hidden">
           <div className="bg-primary-800 text-white p-3 flex items-center">
             <span className="text-lg font-medium">Información Personal</span>
