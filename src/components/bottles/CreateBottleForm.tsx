@@ -1,10 +1,14 @@
 import React, { useState } from 'react';
 import { useBottles } from '@/context/BottlesContext';
 import { bottleCategories, bottleColors, bottleTypes, type Bottle } from '@/core/models/bottle';
-import CountrySelector, { type SelectMenuOption } from '../ui/countrySelector';
+import CountrySelector, { type SelectMenuOption } from '@/components/ui/countrySelector';
 import { COUNTRIES } from '@/data/countries';
-import { DateInput } from '../ui/DateInput';
-import { FormField } from '../ui/FormField';
+import { FormField } from '@/components/ui/FormField';
+import { TextInput } from '@/components/ui/TextInput2';
+import { Select } from '@/components/ui/Select';
+import { DateInput } from '@/components/ui/DateInput';
+import { Button } from '@/components/ui/Button';
+import { FaTimes, FaWineBottle } from 'react-icons/fa';
 
 interface CreateBottleFormProps {
     onClose: () => void;
@@ -30,13 +34,44 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({ onClose, onSuccess,
         retailPrice: 0,
         container: 'Bottle',
         QRCode: '',
-        productionDate: new Date().toISOString().split('T')[0], // Formato YYYY-MM-DD
+        productionDate: new Date().toISOString().split('T')[0],
     });
 
+    const [errors, setErrors] = useState<Record<string, string>>({});
 
+    const validateForm = () => {
+        const newErrors: Record<string, string> = {};
+
+        if (!formData.name?.trim()) {
+            newErrors.name = 'Name is required';
+        }
+        if (!formData.brand?.trim()) {
+            newErrors.brand = 'Brand is required';
+        }
+        if (!formData.milliliters || formData.milliliters <= 0) {
+            newErrors.milliliters = 'Volume must be greater than 0';
+        }
+        if (!formData.height || formData.height <= 0) {
+            newErrors.height = 'Height must be greater than 0';
+        }
+        if (!formData.cost || formData.cost < 0) {
+            newErrors.cost = 'Cost cannot be negative';
+        }
+        if (!formData.retailPrice || formData.retailPrice < 0) {
+            newErrors.retailPrice = 'Retail price cannot be negative';
+        }
+
+        setErrors(newErrors);
+        return Object.keys(newErrors).length === 0;
+    };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        
+        if (!validateForm()) {
+            return;
+        }
+
         try {
             const submitData = {
                 ...formData,
@@ -56,31 +91,27 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({ onClose, onSuccess,
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
+        
+        // Clear error when user starts typing
+        if (errors[name]) {
+            setErrors(prev => ({ ...prev, [name]: '' }));
+        }
 
         const numericFields = ['milliliters', 'height', 'cost', 'retailPrice'];
 
         if (numericFields.includes(name)) {
-            // Solo permitir números, punto decimal y string vacío
             const numericRegex = /^[0-9]*\.?[0-9]*$/;
-
-            // Si contiene letras u otros caracteres inválidos, SALIR inmediatamente
             if (value !== '' && !numericRegex.test(value)) {
                 return;
             }
-
-            setFormData(prev => ({
-                ...prev,
-                [name]: value
-            }));
-            return;
         }
 
-        // Para campos no numéricos
         setFormData(prev => ({
             ...prev,
             [name]: value
         }));
     };
+
     const handleCountryChange = (field: 'countryOfOrigin' | 'manufacture') => (value: string) => {
         setFormData(prev => ({
             ...prev,
@@ -88,251 +119,270 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({ onClose, onSuccess,
         }));
     };
 
-
     if (!isOpen) return null;
 
+    // Transform bottle types to options
+    const typeOptions = Object.entries(bottleTypes).map(([key, value]) => ({
+        value: key,
+        label: value
+    }));
+
+    const categoryOptions = Object.entries(bottleCategories).map(([key, value]) => ({
+        value: key,
+        label: value
+    }));
+
+    const colorOptions = Object.entries(bottleColors).map(([key, value]) => ({
+        value: key,
+        label: value
+    }));
+
     return (
-        <div className="fixed inset-0 bg-black/90 flex items-center justify-center z-50 p-4 drop-shadow-xl">
-            <div className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+                {/* Header */}
+                <div className="bg-primary-gradient text-white p-6 rounded-t-2xl">
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-3">
+                            <div className="p-2 bg-white/20 rounded-lg">
+                                <FaWineBottle className="text-2xl" />
+                            </div>
+                            <div>
+                                <h2 className="text-2xl font-bold">Add New Bottle</h2>
+                                <p className="text-white/80 text-sm">Create a new bottle entry for your inventory</p>
+                            </div>
+                        </div>
+                        <button
+                            onClick={onClose}
+                            className="p-2 hover:bg-white/20 rounded-lg transition-colors"
+                            disabled={loading}
+                        >
+                            <FaTimes className="text-xl" />
+                        </button>
+                    </div>
+                </div>
+
+                {/* Form */}
                 <div className="p-6">
-                    <h2 className="text-2xl font-bold text-gray-800 mb-6">Add New Bottle</h2>
+                    <form onSubmit={handleSubmit} className="space-y-6">
+                        {/* Basic Information */}
+                        <div className="space-y-4">
+                            <h3 className="text-lg font-semibold text-primary border-b border-gray-200 pb-2">
+                                Basic Information
+                            </h3>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <FormField label="Name" required error={errors.name}>
+                                    <TextInput
+                                        name="name"
+                                        value={formData.name || ''}
+                                        onChange={handleInputChange}
+                                        placeholder="Enter bottle name"
+                                        required
+                                    />
+                                </FormField>
 
-                    <form onSubmit={handleSubmit} className="space-y-4">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">
-                                    Name *
-                                </label>
-                                <input
-                                    type="text"
-                                    name="name"
-                                    value={formData.name}
-                                    onChange={handleInputChange}
-                                    required
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                />
+                                <FormField label="Brand" required error={errors.brand}>
+                                    <TextInput
+                                        name="brand"
+                                        value={formData.brand || ''}
+                                        onChange={handleInputChange}
+                                        placeholder="Enter brand name"
+                                        required
+                                    />
+                                </FormField>
+
+                                <FormField label="Type" required>
+                                    <Select
+                                        name="type"
+                                        value={formData.type || ''}
+                                        onChange={handleInputChange}
+                                        options={typeOptions}
+                                        required
+                                    />
+                                </FormField>
+
+                                <FormField label="Category" required>
+                                    <Select
+                                        name="category"
+                                        value={formData.category || ''}
+                                        onChange={handleInputChange}
+                                        options={categoryOptions}
+                                        required
+                                    />
+                                </FormField>
                             </div>
+                        </div>
 
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">
-                                    Brand *
-                                </label>
-                                <input
-                                    type="text"
-                                    name="brand"
-                                    value={formData.brand}
-                                    onChange={handleInputChange}
-                                    required
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                />
+                        {/* Physical Properties */}
+                        <div className="space-y-4">
+                            <h3 className="text-lg font-semibold text-primary border-b border-gray-200 pb-2">
+                                Physical Properties
+                            </h3>
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <FormField label="Volume (ml)" required error={errors.milliliters}>
+                                    <TextInput
+                                        name="milliliters"
+                                        value={formData.milliliters || ''}
+                                        onChange={handleInputChange}
+                                        type="number"
+                                        min="1"
+                                        placeholder="750"
+                                        required
+                                    />
+                                </FormField>
+
+                                <FormField label="Height (cm)" required error={errors.height}>
+                                    <TextInput
+                                        name="height"
+                                        value={formData.height || ''}
+                                        onChange={handleInputChange}
+                                        type="number"
+                                        min="1"
+                                        step="0.1"
+                                        placeholder="25.0"
+                                        required
+                                    />
+                                </FormField>
+
+                                <FormField label="Color" required>
+                                    <Select
+                                        name="color"
+                                        value={formData.color || ''}
+                                        onChange={handleInputChange}
+                                        options={colorOptions}
+                                        required
+                                    />
+                                </FormField>
                             </div>
+                        </div>
 
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">
-                                    Type *
-                                </label>
-                                <select
-                                    name="type"
-                                    value={formData.type}
-                                    onChange={handleInputChange}
-                                    required
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                >
-                                    {
-                                        bottleTypes && Object.entries(bottleTypes).map(([key, value]) => (
-                                            <option key={key} value={key}>
-                                                {value}
-                                            </option>
-                                        ))
-                                    }
-                                </select>
+                        {/* Origin Information */}
+                        <div className="space-y-4">
+                            <h3 className="text-lg font-semibold text-primary border-b border-gray-200 pb-2">
+                                Origin Information
+                            </h3>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <FormField label="Country of Origin">
+                                    <CountrySelector
+                                        id="countryOfOrigin"
+                                        onChange={handleCountryChange('countryOfOrigin')}
+                                        name="countryOfOrigin"
+                                        selectedValue={
+                                            COUNTRIES.find(option => option.value === formData.countryOfOrigin) ||
+                                            COUNTRIES[0]
+                                        }
+                                    />
+                                </FormField>
+
+                                <FormField label="Manufacture">
+                                    <CountrySelector
+                                        id="manufacture"
+                                        onChange={handleCountryChange('manufacture')}
+                                        name="manufacture"
+                                        selectedValue={
+                                            COUNTRIES.find(option => option.value === formData.manufacture) as SelectMenuOption
+                                        }
+                                    />
+                                </FormField>
                             </div>
+                        </div>
 
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">
-                                    Category *
-                                </label>
-                                <select
-                                    name="category"
-                                    value={formData.category}
-                                    onChange={handleInputChange}
-                                    required
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                >
-                                    {
-                                        bottleCategories && Object.entries(bottleCategories).map(([key, value]) => (
-                                            <option key={key} value={key}>
-                                                {value}
-                                            </option>
-                                        ))
-                                    }
-                                </select>
+                        {/* Pricing */}
+                        <div className="space-y-4">
+                            <h3 className="text-lg font-semibold text-primary border-b border-gray-200 pb-2">
+                                Pricing
+                            </h3>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <FormField label="Cost" required error={errors.cost}>
+                                    <TextInput
+                                        name="cost"
+                                        value={formData.cost || ''}
+                                        onChange={handleInputChange}
+                                        type="number"
+                                        min="0"
+                                        step="0.01"
+                                        placeholder="0.00"
+                                        required
+                                    />
+                                </FormField>
+
+                                <FormField label="Retail Price" required error={errors.retailPrice}>
+                                    <TextInput
+                                        name="retailPrice"
+                                        value={formData.retailPrice || ''}
+                                        onChange={handleInputChange}
+                                        type="number"
+                                        min="0"
+                                        step="0.01"
+                                        placeholder="0.00"
+                                        required
+                                    />
+                                </FormField>
                             </div>
+                        </div>
 
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">
-                                    Color *
-                                </label>
-                                <select
-                                    name="color"
-                                    value={formData.color}
-                                    onChange={handleInputChange}
-                                    required
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                >
-                                    {
-                                        bottleColors && Object.entries(bottleColors).map(([key, value]) => (
-                                            <option key={key} value={key}>
-                                                {value}
-                                            </option>
-                                        ))
-                                    }
-                                </select>
-                            </div>
+                        {/* Additional Information */}
+                        <div className="space-y-4">
+                            <h3 className="text-lg font-semibold text-primary border-b border-gray-200 pb-2">
+                                Additional Information
+                            </h3>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <FormField label="Photo URL">
+                                    <TextInput
+                                        name="photo"
+                                        value={formData.photo || ''}
+                                        onChange={handleInputChange}
+                                        type="url"
+                                        placeholder="https://example.com/image.jpg"
+                                    />
+                                </FormField>
 
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">
-                                    Volume (ml) *
-                                </label>
-                                <input
-                                    name="milliliters"
-                                    value={formData.milliliters}
-                                    onChange={handleInputChange}
-                                    required
-                                    min="1"
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                />
-                            </div>
+                                <FormField label="Container">
+                                    <TextInput
+                                        name="container"
+                                        value={formData.container || ''}
+                                        onChange={handleInputChange}
+                                        placeholder="Bottle"
+                                    />
+                                </FormField>
 
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">
-                                    Height (cm) *
-                                </label>
-                                <input
-                                    name="height"
-                                    value={formData.height}
-                                    onChange={handleInputChange}
-                                    required
-                                    min="1"
-                                    step="0.1"
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                />
-                            </div>
+                                <FormField label="Barcode">
+                                    <TextInput
+                                        name="barcode"
+                                        value={formData.barcode || ''}
+                                        onChange={handleInputChange}
+                                        placeholder="Enter barcode"
+                                    />
+                                </FormField>
 
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">
-                                    Country of Origin
-                                </label>
-                                <CountrySelector
-                                    id={'countryOfOrigin'}
-                                    onChange={handleCountryChange('countryOfOrigin')}
-                                    name="countryOfOrigin"
-                                    selectedValue={
-                                        COUNTRIES.find(option => option.value === formData.countryOfOrigin) ||
-                                        COUNTRIES[0] // Fallback al primer país si no se encuentra
-                                    }
-                                />
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">
-                                    Manufacture
-                                </label>
-
-                                <CountrySelector
-                                    id={'manufacture'}
-                                    onChange={handleCountryChange('manufacture')}
-                                    name="manufacture"
-                                    selectedValue={COUNTRIES.find(option => option.value === formData.manufacture) as SelectMenuOption}
-                                />
-                            </div>
-
-
-
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">
-                                    Photo URL
-                                </label>
-                                <input
-                                    type="url"
-                                    name="photo"
-                                    value={formData.photo}
-                                    onChange={handleInputChange}
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                />
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">
-                                    Cost *
-                                </label>
-                                <input
-                                    name="cost"
-                                    value={formData.cost}
-                                    onChange={handleInputChange}
-                                    required
-                                    min="0"
-                                    step="0.01"
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                />
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">
-                                    Retail Price *
-                                </label>
-                                <input
-                                    name="retailPrice"
-                                    value={formData.retailPrice}
-                                    onChange={handleInputChange}
-                                    required
-                                    min="0"
-                                    step="0.01"
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                />
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">
-                                    Container
-                                </label>
-                                <input
-                                    type="text"
-                                    name="container"
-                                    value={formData.container}
-                                    onChange={handleInputChange}
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                />
-                            </div>
-
-                            {
-                                // Production date field
-                            }
-                                  <FormField label="Production Date">
+                                <FormField label="Production Date">
                                     <DateInput
                                         name="productionDate"
                                         value={formData.productionDate || ''}
                                         onChange={handleInputChange}
                                     />
                                 </FormField>
+                            </div>
                         </div>
 
-                        <div className="flex justify-end space-x-3 pt-6">
-                            <button
+                        {/* Action Buttons */}
+                        <div className="flex justify-end space-x-3 pt-6 border-t border-gray-200">
+                            <Button
                                 type="button"
+                                variant="secondary"
                                 onClick={onClose}
-                                className="px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
                                 disabled={loading}
                             >
                                 Cancel
-                            </button>
-                            <button
+                            </Button>
+                            <Button
                                 type="submit"
+                                variant="primary"
+                                loading={loading}
                                 disabled={loading}
-                                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50"
                             >
-                                {loading ? 'Creating...' : 'Create Bottle'}
-                            </button>
+                                Create Bottle
+                            </Button>
                         </div>
                     </form>
                 </div>
