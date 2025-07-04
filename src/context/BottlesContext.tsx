@@ -7,7 +7,7 @@ interface BottlesContextType {
   loading: boolean;
   error: string | null;
   refreshData: () => Promise<void>;
-//   addUser: (user: Omit<User, "id">) => Promise<void>;
+  createBottle: (user: Omit<Bottle, "id">) => Promise<void>;
 //   updateUser: (user: User) => Promise<void>;
 //   deleteUser: (userId: number) => Promise<void>;
 //   changePassword: (dni: string, newPassword: string) => Promise<void>;
@@ -27,7 +27,11 @@ export function BottlesProvider({ children }: { children: React.ReactNode }) {
     setLoading(true);
     try {
       const data = await bottlesService.getBottles();
-      setBottles(data.data || []);
+      console.log("Bottles fetched successfully!!!:", data);
+
+      const bottlesApi = data.data || [];
+    
+      setBottles(bottlesApi);
       setError(null);
     } catch (err) {
       setError("Error al cargar los usuarios");
@@ -37,21 +41,21 @@ export function BottlesProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-//   // Agregar usuario
-//   const addUser = async (userData: Omit<User, "id">) => {
-//     setLoading(true);
-//     try {
-//       const newUser = await userService.addUser(userData);
-//       setUsers(prev => [...prev, newUser]);
-//       setError(null);
-//     } catch (err) {
-//       setError("Error al agregar el usuario");
-//       console.error("Error adding user:", err);
-//       throw err;
-//     } finally {
-//       setLoading(false);
-//     }
-//   };
+  // Crear botella
+  const createBottle = async (bottleData: Omit<Bottle, "id">) => {
+    setLoading(true);
+    try {
+      const newBottle = await bottlesService.createBottle(bottleData);
+      setBottles(prev => [...prev, newBottle]);
+      setError(null);
+    } catch (err) {
+      setError("Error al agregar el usuario");
+      console.error("Error adding user:", err);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  };
 
 //   // Actualizar usuario
 //   const updateUser = async (userData: User) => {
@@ -102,6 +106,7 @@ export function BottlesProvider({ children }: { children: React.ReactNode }) {
     loading,
     error,
     refreshData,
+    createBottle
   };
 
   return (

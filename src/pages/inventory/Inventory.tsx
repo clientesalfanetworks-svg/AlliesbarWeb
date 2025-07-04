@@ -3,6 +3,7 @@ import { FaPlus, FaDownload, FaWineBottle } from 'react-icons/fa';
 import BottleCard from "@/components/ui/BottleCard";
 import BottleFilters from "@/components/bottles/BottleFilters"
 import { useBottles } from '@/context/BottlesContext';
+import CreateBottleForm from '@/components/bottles/CreateBottleForm';
 
 export default function Inventory() {
   // const [bottles] = useState(mockBottles);
@@ -14,6 +15,7 @@ export default function Inventory() {
     priceRange: [0, 1000] as [number, number],
     sortBy: 'name'
   });
+  const [isCreateBottle, setIsCreateBottle] = useState(false);
 
 
   // Filtrar y ordenar botellas
@@ -23,9 +25,9 @@ export default function Inventory() {
         bottle.brand.toLowerCase().includes(filters.search.toLowerCase());
       const matchesType = !filters.type || bottle.type === filters.type;
       const matchesStatus = !filters.status || bottle.status === filters.status;
-      const matchesPrice = bottle.price >= filters.priceRange[0] && bottle.price <= filters.priceRange[1];
+      // const matchesPrice = bottle.retailPrice >= filters.priceRange[0] && // bottle.retailPrice <= filters.priceRange[1];
 
-      return matchesSearch && matchesType && matchesStatus && matchesPrice;
+      return matchesSearch && matchesType && matchesStatus;
     });
 
     // Ordenar
@@ -34,13 +36,14 @@ export default function Inventory() {
         case 'name-desc':
           return b.name.localeCompare(a.name);
         case 'price':
-          return a.price - b.price;
+          return a.retailPrice - b.retailPrice;
         case 'price-desc':
-          return b.price - a.price;
+          return b.retailPrice - a.retailPrice;
         default:
           return a.name.localeCompare(b.name);
       }
     });
+
 
     return filtered;
   }, [bottles, filters]);
@@ -86,7 +89,9 @@ export default function Inventory() {
                 Export
               </button>
 
-              <button className="flex items-center px-6 py-2 bg-accent-gradient text-dark font-semibold rounded-lg hover:shadow-lg hover:scale-105 transform transition-all duration-200">
+              <button className="flex items-center px-6 py-2 bg-accent-gradient text-dark font-semibold rounded-lg hover:shadow-lg hover:scale-105 transform transition-all duration-200"
+              onClick={() => setIsCreateBottle(true)} title="Add Bottle"
+              >
                 <FaPlus className="mr-2" />
                 Add Bottle
               </button>
@@ -94,8 +99,6 @@ export default function Inventory() {
           </div>
         </div>
 
-        {/* Stats */}
-        {/* <BottleStats stats={stats} /> */}
 
         {/* Filters */}
         <BottleFilters
@@ -115,7 +118,6 @@ export default function Inventory() {
             </p>
           )}
         </div>
-
         {/* Bottles Grid/List */}
         {filteredBottles.length === 0 ? (
           <div className="text-center py-16 bg-white rounded-xl shadow-lg">
@@ -129,7 +131,6 @@ export default function Inventory() {
           >
             {filteredBottles.map(bottle => (
               <>
-              {console.log(bottle)}
                 <BottleCard
                   key={bottle.id}
                   {...bottle}
@@ -142,6 +143,8 @@ export default function Inventory() {
           </div>
         )}
       </div>
+
+      <CreateBottleForm isOpen={isCreateBottle} onClose={() => setIsCreateBottle(false)} onSuccess={() => setIsCreateBottle(false)} />
     </div>
   );
 }
