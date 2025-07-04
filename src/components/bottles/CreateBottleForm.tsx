@@ -1,14 +1,40 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { useBottles } from '@/context/BottlesContext';
 import { bottleCategories, bottleColors, bottleTypes, type Bottle } from '@/core/models/bottle';
 import CountrySelector, { type SelectMenuOption } from '@/components/ui/countrySelector';
 import { COUNTRIES } from '@/data/countries';
 import { FormField } from '@/components/ui/FormField';
-import { TextInput } from '@/components/ui/TextInput2';
+import { FloatingInput } from '@/components/ui/FloatingInput';
+import { TextInput } from '@/components/ui/TextInput';
 import { Select } from '@/components/ui/Select';
 import { DateInput } from '@/components/ui/DateInput';
 import { Button } from '@/components/ui/Button';
-import { FaTimes, FaWineBottle } from 'react-icons/fa';
+import { FaTimes, FaWineBottle, FaTag, FaBarcode, FaCube, FaRuler, FaDollarSign, FaImage, FaBox } from 'react-icons/fa';
+
+// Schema de validación
+const bottleSchema = z.object({
+  name: z.string().min(1, 'Name is required'),
+  brand: z.string().min(1, 'Brand is required'),
+  type: z.string().min(1, 'Type is required'),
+  category: z.string().min(1, 'Category is required'),
+  color: z.string().min(1, 'Color is required'),
+  milliliters: z.number().min(1, 'Volume must be greater than 0'),
+  height: z.number().min(0.1, 'Height must be greater than 0'),
+  countryOfOrigin: z.string(),
+  manufacture: z.string(),
+  cost: z.number().min(0, 'Cost cannot be negative'),
+  retailPrice: z.number().min(0, 'Retail price cannot be negative'),
+  barcode: z.string().optional(),
+  photo: z.string().url().optional().or(z.literal('')),
+  container: z.string().optional(),
+  QRCode: z.string().optional(),
+  productionDate: z.string().optional(),
+});
+
+type BottleFormData = z.infer<typeof bottleSchema>;
 
 interface CreateBottleFormProps {
     onClose: () => void;
@@ -18,70 +44,32 @@ interface CreateBottleFormProps {
 
 const CreateBottleForm: React.FC<CreateBottleFormProps> = ({ onClose, onSuccess, isOpen }) => {
     const { createBottle, loading } = useBottles();
-    const [formData, setFormData] = useState<Partial<Bottle>>({
-        name: '',
-        brand: '',
-        type: 'DARK_BEER',
-        category: 'WHISKEY',
-        color: 'BLACK',
-        milliliters: 750,
-        height: 25,
-        countryOfOrigin: 'US',
-        manufacture: 'US',
-        barcode: '',
-        photo: '',
-        cost: 0,
-        retailPrice: 0,
-        container: 'Bottle',
-        QRCode: '',
-        productionDate: new Date().toISOString().split('T')[0],
+    
+    const form = useForm<BottleFormData>({
+        resolver: zodResolver(bottleSchema),
+        defaultValues: {
+            name: '',
+            brand: '',
+            type: 'DARK_BEER',
+            category: 'WHISKEY',
+            color: 'BLACK',
+            milliliters: 750,
+            height: 25,
+            countryOfOrigin: 'US',
+            manufacture: 'US',
+            barcode: '',
+            photo: '',
+            cost: 0,
+            retailPrice: 0,
+            container: 'Bottle',
+            QRCode: '',
+            productionDate: new Date().toISOString().split('T')[0],
+        }
     });
 
-    const [errors, setErrors] = useState<Record<string, string>>({});
-
-    const validateForm = () => {
-        const newErrors: Record<string, string> = {};
-
-        if (!formData.name?.trim()) {
-            newErrors.name = 'Name is required';
-        }
-        if (!formData.brand?.trim()) {
-            newErrors.brand = 'Brand is required';
-        }
-        if (!formData.milliliters || formData.milliliters <= 0) {
-            newErrors.milliliters = 'Volume must be greater than 0';
-        }
-        if (!formData.height || formData.height <= 0) {
-            newErrors.height = 'Height must be greater than 0';
-        }
-        if (!formData.cost || formData.cost < 0) {
-            newErrors.cost = 'Cost cannot be negative';
-        }
-        if (!formData.retailPrice || formData.retailPrice < 0) {
-            newErrors.retailPrice = 'Retail price cannot be negative';
-        }
-
-        setErrors(newErrors);
-        return Object.keys(newErrors).length === 0;
-    };
-
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        
-        if (!validateForm()) {
-            return;
-        }
-
+    const onSubmit = async (data: BottleFormData) => {
         try {
-            const submitData = {
-                ...formData,
-                milliliters: Number(formData.milliliters) || 0,
-                height: Number(formData.height) || 0,
-                cost: formData.cost || '0',
-                retailPrice: formData.retailPrice || '0',
-            };
-
-            await createBottle(submitData as Omit<Bottle, "id">);
+            await createBottle(data as Omit<Bottle, "id">);
             onSuccess?.();
             onClose();
         } catch (error) {
@@ -89,39 +77,13 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({ onClose, onSuccess,
         }
     };
 
-    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-        const { name, value } = e.target;
-        
-        // Clear error when user starts typing
-        if (errors[name]) {
-            setErrors(prev => ({ ...prev, [name]: '' }));
-        }
-
-        const numericFields = ['milliliters', 'height', 'cost', 'retailPrice'];
-
-        if (numericFields.includes(name)) {
-            const numericRegex = /^[0-9]*\.?[0-9]*$/;
-            if (value !== '' && !numericRegex.test(value)) {
-                return;
-            }
-        }
-
-        setFormData(prev => ({
-            ...prev,
-            [name]: value
-        }));
-    };
-
     const handleCountryChange = (field: 'countryOfOrigin' | 'manufacture') => (value: string) => {
-        setFormData(prev => ({
-            ...prev,
-            [field]: value
-        }));
+        form.setValue(field, value);
     };
 
     if (!isOpen) return null;
 
-    // Transform bottle types to options
+    // Transform options
     const typeOptions = Object.entries(bottleTypes).map(([key, value]) => ({
         value: key,
         label: value
@@ -164,38 +126,36 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({ onClose, onSuccess,
 
                 {/* Form */}
                 <div className="p-6">
-                    <form onSubmit={handleSubmit} className="space-y-6">
+                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                         {/* Basic Information */}
                         <div className="space-y-4">
                             <h3 className="text-lg font-semibold text-primary border-b border-gray-200 pb-2">
                                 Basic Information
                             </h3>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <FormField label="Name" required error={errors.name}>
-                                    <TextInput
-                                        name="name"
-                                        value={formData.name || ''}
-                                        onChange={handleInputChange}
-                                        placeholder="Enter bottle name"
-                                        required
-                                    />
-                                </FormField>
+                                <FloatingInput
+                                    id="name"
+                                    label="Name"
+                                    registration={form.register("name")}
+                                    error={form.formState.errors.name}
+                                    icon={<FaTag />}
+                                    required
+                                />
 
-                                <FormField label="Brand" required error={errors.brand}>
-                                    <TextInput
-                                        name="brand"
-                                        value={formData.brand || ''}
-                                        onChange={handleInputChange}
-                                        placeholder="Enter brand name"
-                                        required
-                                    />
-                                </FormField>
+                                <FloatingInput
+                                    id="brand"
+                                    label="Brand"
+                                    registration={form.register("brand")}
+                                    error={form.formState.errors.brand}
+                                    icon={<FaTag />}
+                                    required
+                                />
 
                                 <FormField label="Type" required>
                                     <Select
                                         name="type"
-                                        value={formData.type || ''}
-                                        onChange={handleInputChange}
+                                        value={form.watch("type")}
+                                        onChange={(e) => form.setValue("type", e.target.value)}
                                         options={typeOptions}
                                         required
                                     />
@@ -204,8 +164,8 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({ onClose, onSuccess,
                                 <FormField label="Category" required>
                                     <Select
                                         name="category"
-                                        value={formData.category || ''}
-                                        onChange={handleInputChange}
+                                        value={form.watch("category")}
+                                        onChange={(e) => form.setValue("category", e.target.value)}
                                         options={categoryOptions}
                                         required
                                     />
@@ -219,11 +179,11 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({ onClose, onSuccess,
                                 Physical Properties
                             </h3>
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                <FormField label="Volume (ml)" required error={errors.milliliters}>
+                                <FormField label="Volume (ml)" required error={form.formState.errors.milliliters?.message}>
                                     <TextInput
                                         name="milliliters"
-                                        value={formData.milliliters || ''}
-                                        onChange={handleInputChange}
+                                        value={form.watch("milliliters")}
+                                        onChange={(e) => form.setValue("milliliters", Number(e.target.value))}
                                         type="number"
                                         min="1"
                                         placeholder="750"
@@ -231,13 +191,13 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({ onClose, onSuccess,
                                     />
                                 </FormField>
 
-                                <FormField label="Height (cm)" required error={errors.height}>
+                                <FormField label="Height (cm)" required error={form.formState.errors.height?.message}>
                                     <TextInput
                                         name="height"
-                                        value={formData.height || ''}
-                                        onChange={handleInputChange}
+                                        value={form.watch("height")}
+                                        onChange={(e) => form.setValue("height", Number(e.target.value))}
                                         type="number"
-                                        min="1"
+                                        min="0.1"
                                         step="0.1"
                                         placeholder="25.0"
                                         required
@@ -247,8 +207,8 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({ onClose, onSuccess,
                                 <FormField label="Color" required>
                                     <Select
                                         name="color"
-                                        value={formData.color || ''}
-                                        onChange={handleInputChange}
+                                        value={form.watch("color")}
+                                        onChange={(e) => form.setValue("color", e.target.value)}
                                         options={colorOptions}
                                         required
                                     />
@@ -268,7 +228,7 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({ onClose, onSuccess,
                                         onChange={handleCountryChange('countryOfOrigin')}
                                         name="countryOfOrigin"
                                         selectedValue={
-                                            COUNTRIES.find(option => option.value === formData.countryOfOrigin) ||
+                                            COUNTRIES.find(option => option.value === form.watch("countryOfOrigin")) ||
                                             COUNTRIES[0]
                                         }
                                     />
@@ -280,7 +240,7 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({ onClose, onSuccess,
                                         onChange={handleCountryChange('manufacture')}
                                         name="manufacture"
                                         selectedValue={
-                                            COUNTRIES.find(option => option.value === formData.manufacture) as SelectMenuOption
+                                            COUNTRIES.find(option => option.value === form.watch("manufacture")) as SelectMenuOption
                                         }
                                     />
                                 </FormField>
@@ -293,11 +253,11 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({ onClose, onSuccess,
                                 Pricing
                             </h3>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <FormField label="Cost" required error={errors.cost}>
+                                <FormField label="Cost" required error={form.formState.errors.cost?.message}>
                                     <TextInput
                                         name="cost"
-                                        value={formData.cost || ''}
-                                        onChange={handleInputChange}
+                                        value={form.watch("cost")}
+                                        onChange={(e) => form.setValue("cost", Number(e.target.value))}
                                         type="number"
                                         min="0"
                                         step="0.01"
@@ -306,11 +266,11 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({ onClose, onSuccess,
                                     />
                                 </FormField>
 
-                                <FormField label="Retail Price" required error={errors.retailPrice}>
+                                <FormField label="Retail Price" required error={form.formState.errors.retailPrice?.message}>
                                     <TextInput
                                         name="retailPrice"
-                                        value={formData.retailPrice || ''}
-                                        onChange={handleInputChange}
+                                        value={form.watch("retailPrice")}
+                                        onChange={(e) => form.setValue("retailPrice", Number(e.target.value))}
                                         type="number"
                                         min="0"
                                         step="0.01"
@@ -327,39 +287,37 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({ onClose, onSuccess,
                                 Additional Information
                             </h3>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <FormField label="Photo URL">
-                                    <TextInput
-                                        name="photo"
-                                        value={formData.photo || ''}
-                                        onChange={handleInputChange}
-                                        type="url"
-                                        placeholder="https://example.com/image.jpg"
-                                    />
-                                </FormField>
+                                <FloatingInput
+                                    id="photo"
+                                    label="Photo URL"
+                                    type="url"
+                                    registration={form.register("photo")}
+                                    error={form.formState.errors.photo}
+                                    icon={<FaImage />}
+                                    // placeholder="https://example.com/image.jpg"
+                                />
 
-                                <FormField label="Container">
-                                    <TextInput
-                                        name="container"
-                                        value={formData.container || ''}
-                                        onChange={handleInputChange}
-                                        placeholder="Bottle"
-                                    />
-                                </FormField>
+                                <FloatingInput
+                                    id="container"
+                                    label="Container"
+                                    registration={form.register("container")}
+                                    icon={<FaBox />}
+                                    // placeholder="Bottle"
+                                />
 
-                                <FormField label="Barcode">
-                                    <TextInput
-                                        name="barcode"
-                                        value={formData.barcode || ''}
-                                        onChange={handleInputChange}
-                                        placeholder="Enter barcode"
-                                    />
-                                </FormField>
+                                <FloatingInput
+                                    id="barcode"
+                                    label="Barcode"
+                                    registration={form.register("barcode")}
+                                    icon={<FaBarcode />}
+                                    // placeholder="Enter barcode"
+                                />
 
                                 <FormField label="Production Date">
                                     <DateInput
                                         name="productionDate"
-                                        value={formData.productionDate || ''}
-                                        onChange={handleInputChange}
+                                        value={form.watch("productionDate") || ""}
+                                        onChange={(e) => form.setValue("productionDate", e.target.value)}
                                     />
                                 </FormField>
                             </div>
