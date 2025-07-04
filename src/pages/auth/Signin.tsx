@@ -13,7 +13,7 @@ const formSchema = z.object({
   email: z.string().min(2, {
     message: "email must be at least 2 characters.",
   }),
-  password: z.string().min(8, {
+  password: z.string().min(4, {
     message: "Password must be at least 8 characters.",
   }),
 });

@@ -1,5 +1,4 @@
 import { useRef } from "react";
-import { FaCamera, FaImage } from "react-icons/fa";
 import { IoQrCodeOutline } from "react-icons/io5";
 import { IoScan } from "react-icons/io5";
 
