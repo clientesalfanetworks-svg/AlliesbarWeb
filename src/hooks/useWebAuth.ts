@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { startRegistration } from '@simplewebauthn/browser';
 import type { BiometricType, RegistrationStatus, UserInfo, WebAuthnSupportInfo } from "../core/models/types";
+import type { WebAuthnCredential } from "@/core/models/user";
 
 export const useWebAuthn = (user: UserInfo | null) => {
   const [selectedBiometric, setSelectedBiometric] = useState<BiometricType>(null);
@@ -14,29 +15,10 @@ export const useWebAuthn = (user: UserInfo | null) => {
     hasPlatformAuthenticator: false
   });
 
-  // Verificación de soporte WebAuthn
+  // Verificación de soporte WebAuthn al cargar
   useEffect(() => {
     checkWebAuthnSupport();
   }, []);
-
-  // Función para simular un registro WebAuthn
-  const simulateWebAuthnRegistration = async () => {
-    return new Promise((resolve) => {
-      console.log("Simulando registro WebAuthn...");
-      setTimeout(() => {
-        resolve({
-          id: "simulated-credential-" + Math.random().toString(36).substring(2, 15),
-          rawId: btoa(Math.random().toString()),
-          response: {
-            attestationObject: "simulated-attestation-" + Date.now(),
-            clientDataJSON: "simulated-client-data-" + Date.now()
-          },
-          type: "public-key",
-          authenticatorAttachment: selectedBiometric === "device" ? "cross-platform" : "platform"
-        });
-      }, 2000);
-    });
-  };
 
   // Verificación de soporte WebAuthn
   const checkWebAuthnSupport = async () => {
@@ -62,13 +44,6 @@ export const useWebAuthn = (user: UserInfo | null) => {
       return;
     }
 
-    // Verificar si navigator.credentials está disponible
-    if (!navigator.credentials) {
-      info.reason = "Tu navegador no soporta la API Credentials.";
-      setSupportInfo(info);
-      return;
-    }
-
     // Verificar si el dispositivo tiene autenticadores de plataforma (biometría)
     try {
       if (window.PublicKeyCredential && 
@@ -80,13 +55,10 @@ export const useWebAuthn = (user: UserInfo | null) => {
       console.error("Error al verificar autenticadores de plataforma:", error);
     }
 
-    // Todo parece estar bien, pero seguimos en modo simulación para desarrollo
+    // Todo parece estar bien
     info.supported = true;
     info.available = true;
-    // info.simulationMode = true; // Descomentar para activar simulación
     setSupportInfo(info);
-    
-    console.log("Estado de WebAuthn:", info);
   };
 
   // Generar un desafío aleatorio para WebAuthn
@@ -102,85 +74,69 @@ export const useWebAuthn = (user: UserInfo | null) => {
   };
 
   // Registrar una credencial WebAuthn
-  const registerWebAuthnCredential = async () => {
+  const registerWebAuthnCredential = async (): Promise<WebAuthnCredential | null> => {
     if (!user) {
       setErrorMessage("Información de usuario no disponible");
       setRegistrationStatus("error");
-      return;
+      return null;
     }
 
     setRegistrationStatus("registering");
 
     try {
-      let attestationResponse;
-      
-      if (supportInfo.simulationMode) {
-        // Usar el modo simulado
-        console.log("Usando modo simulado para WebAuthn");
-        attestationResponse = await simulateWebAuthnRegistration();
-      } else {
-        // Implementación real de WebAuthn
-        if (!supportInfo.supported) {
-          throw new Error(supportInfo.reason || "WebAuthn no es compatible con este navegador");
-        }
-        
-        // Generar opciones de registro localmente
-        const challenge = generateChallenge();
-        
-        const domainName = window.location.hostname;
-        const rpId = domainName.includes(':') ? 'localhost' : domainName;
-        
-        // Determinar tipo de autenticador basado en la selección
-        const authenticatorAttachment = 
-          selectedBiometric === "fingerprint" 
-            ? 'platform' 
-            : 'cross-platform';
-        
-        // Opciones para WebAuthn
-        const registrationOptions = {
-          challenge,
-          rp: {
-            name: 'Allies Bar',
-            id: rpId,
-          },
-          user: {
-            id: btoa(user.email).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''),
-            name: user.email,
-            displayName: user.name,
-          },
-          pubKeyCredParams: [
-            { alg: -7, type: 'public-key' as const }, // ES256
-            { alg: -257, type: 'public-key' as const }, // RS256
-          ],
-          timeout: 60000,
-          attestation: 'none' as const,
-          authenticatorSelection: {
-            authenticatorAttachment: authenticatorAttachment as 'platform' | 'cross-platform',
-            userVerification: 'preferred' as const,
-            requireResidentKey: false,
-          },
-        };
-
-        console.log("Iniciando registro WebAuthn con opciones:", registrationOptions);
-
-        // Registrar credencial usando la biblioteca
-        attestationResponse = await startRegistration({
-          optionsJSON: registrationOptions
-        });
+      // Verificar soporte WebAuthn
+      if (!supportInfo.supported) {
+        throw new Error(supportInfo.reason || "WebAuthn no es compatible con este navegador");
       }
       
-      console.log("CREDENTIAL CAPTURED:", attestationResponse);
+      // Generar opciones de registro localmente
+      const challenge = generateChallenge();
       
-      // Aquí normalmente enviarías la credencial al backend
-      // await sendCredentialToServer(attestationResponse);
+      const domainName = window.location.hostname;
+      const rpId = domainName.includes(':') ? 'localhost' : domainName;
+      
+      // Determinar tipo de autenticador basado en la selección
+      const authenticatorAttachment = 
+        selectedBiometric === "fingerprint" ? 'platform' : 'cross-platform';
+      
+      // Opciones para WebAuthn
+      const registrationOptions = {
+        challenge,
+        rp: {
+          name: 'Allies Bar',
+          id: rpId,
+        },
+        user: {
+          id: btoa(user.email).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''),
+          name: user.email,
+          displayName: user.name,
+        },
+        pubKeyCredParams: [
+          { alg: -7, type: 'public-key' as const }, // ES256
+          { alg: -257, type: 'public-key' as const }, // RS256
+        ],
+        timeout: 60000,
+        attestation: 'none' as const,
+        authenticatorSelection: {
+          authenticatorAttachment: authenticatorAttachment as 'platform' | 'cross-platform',
+          userVerification: 'preferred' as const,
+          requireResidentKey: false,
+        },
+      };
+
+      // Registrar credencial usando la biblioteca
+      const attestationResponse = await startRegistration({
+        optionsJSON: registrationOptions
+      });
       
       setRegistrationStatus("success");
       setTimeout(() => {
         setRegistrationStatus("idle");
       }, 3000);
       
+      return attestationResponse;
+      
     } catch (error) {
-      console.error("Error al registrar la credencial:", error);
       setRegistrationStatus("error");
       
       if (error instanceof Error) {
@@ -198,6 +154,8 @@ export const useWebAuthn = (user: UserInfo | null) => {
       } else {
         setErrorMessage('Error desconocido durante el registro');
       }
+      
+      return null;
     }
   };
 
@@ -207,17 +165,12 @@ export const useWebAuthn = (user: UserInfo | null) => {
     setErrorMessage("");
   };
 
-  const handleRegisterBiometric = () => {
-    if (!selectedBiometric) return;
-    registerWebAuthnCredential();
-  };
-
   return {
     selectedBiometric,
     registrationStatus,
     errorMessage,
     supportInfo,
     handleBiometricSelection,
-    handleRegisterBiometric,
+    registerWebAuthnCredential,
   };
 };

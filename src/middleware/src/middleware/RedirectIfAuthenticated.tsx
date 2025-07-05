@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
-import { authService } from '@/service/auth';
+import { authService } from '@/services/auth';
 
 // Componente de carga mientras verificamos la autenticación
 const LoadingScreen = () => (

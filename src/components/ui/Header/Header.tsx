@@ -8,8 +8,8 @@ import {
 } from "react-icons/fa";
 import { Link, useNavigate } from "react-router-dom";
 import Sidebar from "./Sidebar";
-import { authService } from "@/service/auth";
-import type { DecodedToken } from "@/service/interfaces/DecodeTOken";
+import { authService } from "@/services/auth";
+import type { DecodedToken } from "@/services/interfaces/DecodeTOken";
 
 export default function Header() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);

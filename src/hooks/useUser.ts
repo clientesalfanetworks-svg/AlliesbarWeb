@@ -4,7 +4,7 @@ import type { UserInfo } from "../core/models/types";
 
 export const useUser = () => {
   const [user, setUser] = useState<UserInfo | null>(null);
-  
+
   useEffect(() => {
     // Recuperar y decodificar el token JWT
     const token = localStorage.getItem("token");
@@ -28,7 +28,9 @@ export const useUser = () => {
     return {
       firstName,
       lastName,
-      fullName
+      fullName,
+      hasBiometricKey: !!user?.byometric_key,
+      biometricKey: user?.byometric_key
     };
   };
 

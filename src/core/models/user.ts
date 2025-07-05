@@ -1,0 +1,82 @@
+export enum Status {
+    ACTIVE = 'ACTIVE',
+    SUSPENDED = 'SUSPENDED',
+}
+
+// Modelo para crear un usuario
+export interface CreateUserDto {
+    name: string;
+    lastName: string;
+    email: string;
+    post: string;
+    status: Status;
+    employe_number: string;
+    whatsapp: string;
+    byometric_key?: string;
+    address?: string;
+    blood_type?: string;
+    emergency_number?: string;
+    id_type_user: string;
+    password: string;
+    client_id: number;
+}
+
+// Modelo para actualizar un usuario
+export interface UpdateUserDto {
+    name?: string;
+    lastName?: string;
+    email?: string;
+    post?: string;
+    status?: Status;
+    employe_number?: string;
+    whatsapp?: string;
+    byometric_key?: string;
+    address?: string;
+    blood_type?: string;
+    emergency_number?: string;
+    id_type_user?: string;
+    password?: string;
+    webAuthnCredential?: {
+        publicKey: string;
+        counter: number;
+        authenticatorType: string;
+        deviceName?: string;
+    };
+}
+
+// Modelo de usuario recibido del servidor
+export interface User {
+    id: number;
+    name: string;
+    lastName: string;
+    email: string;
+    post: string;
+    status: Status;
+    employe_number: string;
+    whatsapp: string;
+    byometric_key: string | null;
+    address: string | null;
+    client_id: number;
+    blood_type: string | null;
+    emergency_number: string | null;
+    id_type_user: number;
+    createdAt?: Date;
+    updatedAt?: Date;
+}
+
+export interface WebAuthnCredential {
+  id: string;
+  rawId?: ArrayBuffer | string;
+  response: {
+    attestationObject?: string;
+    clientDataJSON?: string;
+    authenticatorData?: string;
+    signature?: string;
+    userHandle?: string;
+    publicKey?: string;
+    [key: string]: any; // Para cualquier otra propiedad que pueda tener
+  };
+  authenticatorAttachment?: 'platform' | 'cross-platform';
+  type?: string;
+  clientExtensionResults?: any;
+}
