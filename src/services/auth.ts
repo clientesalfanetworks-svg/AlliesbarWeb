@@ -6,10 +6,25 @@ import { jwtDecode } from 'jwt-decode';
 export interface AuthServiceInterface {
     axios: AxiosError;
 }
+// Interfaces para autenticación biométrica
+export interface BiometricChallengeResponse {
+    challengeId: string;
+    challenge: string;
+}
+
+// Interfaz actualizada para adaptarse a los datos del WebAuthn
+export interface BiometricVerifyRequest {
+    challengeId: string;
+    credentialId?: string;
+    clientDataJSON?: ArrayBuffer | string;
+    authenticatorData?: ArrayBuffer | string;
+    signature?: ArrayBuffer | string;
+    keyId?: string; 
+}
 
 class AuthService {
-    private baseUrl = import.meta.env.VITE_API_URL_SERVER || 'http://localhost:3000';
-    
+    private baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+
     async login(credentials: LoginCredentials): Promise<AuthResponse> {
         try {
             const response = await axios.post<AuthResponse>(
@@ -32,7 +47,7 @@ class AuthService {
             throw status;
         }
     }
-    
+
     /**
      * Decodifica el token JWT almacenado en localStorage
      * @returns El token decodificado o null si no hay token o es inválido
@@ -40,11 +55,11 @@ class AuthService {
     async decodeToken(): Promise<DecodedToken | null> {
         try {
             const token = localStorage.getItem("token");
-            
+
             if (!token) {
                 return null;
             }
-            
+
             const decoded = jwtDecode<DecodedToken>(token);
             return decoded;
         } catch (error) {
@@ -62,12 +77,12 @@ class AuthService {
         if (!decoded) {
             return true;
         }
-        
+
         // Convertir a milisegundos y comparar con la hora actual
         const currentTime = Date.now() / 1000;
         return decoded.exp < currentTime;
     }
-    
+
     /**
      * Valida el token contra el endpoint auth/validate-token
      * @returns Objeto con el estado de validez del token y la info del usuario
@@ -75,11 +90,11 @@ class AuthService {
     async validateToken(): Promise<ValidateTokenResponse> {
         try {
             const token = localStorage.getItem("token");
-            
+
             if (!token) {
                 return { isValid: false };
             }
-            
+
             const response = await axios.get<ValidateTokenResponse>(
                 `${this.baseUrl}/auth/validate-token`,
                 {
@@ -88,11 +103,11 @@ class AuthService {
                     }
                 }
             );
-            
+
             return response.data;
         } catch (error) {
             console.error("Error al validar el token:", error);
-            
+
             // Si es un error de autorización (401), retornamos un objeto similar al de la API
             if (axios.isAxiosError(error) && error.response?.status === 401) {
                 return {
@@ -102,7 +117,7 @@ class AuthService {
                     statusCode: 401
                 };
             }
-            
+
             // Para otros errores
             return {
                 isValid: false,
@@ -112,6 +127,65 @@ class AuthService {
             };
         }
     }
+
+       // Nuevo método para iniciar login biométrico
+    async startBiometricLogin(): Promise<BiometricChallengeResponse> {
+        try {
+            const response = await axios.post<BiometricChallengeResponse>(
+                `${this.baseUrl}/auth/login-key/start`
+            );
+            return response.data;
+        } catch (error) {
+            console.error("Error al iniciar autenticación biométrica:", error);
+            if (axios.isAxiosError(error)) {
+                if (error.response) {
+                    throw new Error(error.response.data.message || 'Error al iniciar autenticación biométrica');
+                }
+                throw new Error('No se pudo conectar con el servidor');
+            }
+            throw new Error('Error desconocido en la autenticación biométrica');
+        }
+    }
+    
+    // Nuevo método para verificar login biométrico (CORREGIR LA URL)
+    async verifyBiometricLogin(verifyData: BiometricVerifyRequest): Promise<AuthResponse> {
+        try {
+            // Corregir la URL para que coincida con el resto del servicio (sin /api)
+            const response = await axios.post<AuthResponse>(
+                `${this.baseUrl}/auth/login-key/verify`,
+                verifyData
+            );
+    
+            if (response.data.access_token) {
+                localStorage.setItem("token", response.data.access_token);
+            }
+    
+            return response.data;
+        } catch (error) {
+            console.error("Error en verificación biométrica:", error);
+            if (axios.isAxiosError(error)) {
+                if (error.response) {
+                    throw new Error(error.response.data.message || 'Credencial biométrica inválida');
+                }
+                throw new Error('No se pudo conectar con el servidor');
+            }
+            throw new Error('Error desconocido en la autenticación biométrica');
+        }
+    }
+
+    saveBiometricKey(keyId: string): void {
+        try {
+            localStorage.setItem("biometricKeyId", keyId);
+        } catch (error) {
+            console.error("Error al guardar llave biométrica:", error);
+        }
+    }
+
+    // Método para obtener ID de llave biométrica
+    getBiometricKey(): string | null {
+        return localStorage.getItem("biometricKeyId");
+    }
+
 
     async logout(): Promise<void> {
         try {

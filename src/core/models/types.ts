@@ -3,6 +3,7 @@ export interface UserInfo {
   email: string;
   name: string;
   role: string;
+  byometric_key?: string | null; // Puede ser null si no hay clave biométrica
   clientId: number;
   iat: number;
   exp: number;
