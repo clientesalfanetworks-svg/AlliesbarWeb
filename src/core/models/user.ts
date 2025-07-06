@@ -59,6 +59,7 @@ export interface User {
     client_id: number;
     blood_type: string | null;
     emergency_number: string | null;
+    role?: string; // Asumiendo que el rol es un string
     id_type_user: number;
     createdAt?: Date;
     updatedAt?: Date;

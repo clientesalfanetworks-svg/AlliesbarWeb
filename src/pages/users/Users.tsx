@@ -1,13 +1,179 @@
+import { useState, useEffect } from "react";
+import { UsersHeader } from "@/components/users/UsersHeader";
+import { UsersTable } from "@/components/users/UsersTable";
+import { AddUserModal } from "@/components/users/AddUserModal";
+import { useUserContext } from "../../context/UserContext";
+import { Toast } from "@/components/ui/Toast";
+import type { Status } from "@/core/models/user";
+
 export default function Users() {
-    return(
-        <>
-        <div className="bg-primary-gradient text-white">
-            <div className="p-4 flex flex-col items-center">
-                <h1 className="text-2xl font-bold mb-4">Usuarios</h1>
-                <p className="text-lg mb-8">Esta página está en desarrollo.</p>
-                <p className="text-sm text-gray-300">Pronto podrás gestionar los usuarios de tu aplicación.</p>
-            </div>
-        </div>
-        </>
-    )
+  const [isAddUserModalOpen, setIsAddUserModalOpen] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [toastMessage, setToastMessage] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
+
+  // Usar el contexto para acceder a los datos y funciones
+  const {
+    users,
+    isLoading,
+    error,
+    fetchUsers,
+    createUser,
+    deleteUser,
+    changeUserStatus,
+    clearError,
+  } = useUserContext();
+
+  // Filtrar usuarios según el término de búsqueda
+  const filteredUsers = searchTerm
+    ? users.filter(
+        (user) =>
+          user.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          user.email?.toLowerCase().includes(searchTerm.toLowerCase())
+      )
+    : users;
+
+  // Calcular paginación
+  const totalItems = filteredUsers.length;
+  const totalPages = Math.ceil(totalItems / itemsPerPage);
+  const currentUsers = filteredUsers.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
+
+  // Cargar usuarios al montar el componente
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+  // Mostrar toast cuando hay un error
+  useEffect(() => {
+    if (error) {
+      setToastMessage({
+        type: "error",
+        message: error,
+      });
+
+      // Limpiar después de mostrar
+      const timer = setTimeout(() => {
+        clearError();
+        setToastMessage(null);
+      }, 5000);
+
+      return () => clearTimeout(timer);
+    }
+  }, [error, clearError]);
+
+  const handleOpenAddUserModal = () => {
+    setIsAddUserModalOpen(true);
+  };
+
+  const handleCloseAddUserModal = () => {
+    setIsAddUserModalOpen(false);
+  };
+
+  const handleAddUser = async (userData: any) => {
+    try {
+      await createUser(userData);
+      setIsAddUserModalOpen(false);
+      setToastMessage({
+        type: "success",
+        message: "Usuario creado correctamente",
+      });
+
+      // Limpiar después de mostrar
+      setTimeout(() => setToastMessage(null), 5000);
+    } catch (error) {
+      // El error ya se maneja en el contexto y se mostrará
+    }
+  };
+
+  const handleDeleteUser = async (userId: number) => {
+    if (window.confirm("¿Estás seguro de que deseas eliminar este usuario?")) {
+      try {
+        await deleteUser(userId);
+        setToastMessage({
+          type: "success",
+          message: "Usuario eliminado correctamente",
+        });
+
+        // Ajustar página si es necesario
+        if (currentUsers.length === 1 && currentPage > 1) {
+          setCurrentPage(currentPage - 1);
+        }
+
+        // Limpiar después de mostrar
+        setTimeout(() => setToastMessage(null), 5000);
+      } catch (error) {
+        // El error ya se maneja en el contexto y se mostrará
+      }
+    }
+  };
+
+  const handleChangeStatus = async (userId: number, newStatus: Status) => {
+    try {
+      await changeUserStatus(userId, newStatus);
+      setToastMessage({
+        type: "success",
+        message: `Estado del usuario actualizado a "${newStatus}"`,
+      });
+
+      // Limpiar después de mostrar
+      setTimeout(() => setToastMessage(null), 5000);
+    } catch (error) {
+      // El error ya se maneja en el contexto y se mostrará
+    }
+  };
+
+  const handleSearch = (term: string) => {
+    setSearchTerm(term);
+    setCurrentPage(1); // Restablece a la primera página al buscar
+  };
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+  };
+
+  return (
+    <div className="p-4 bg-gray-50 min-h-screen">
+      <div className="container mx-auto max-w-7xl">
+        <UsersHeader
+          onAddUser={handleOpenAddUserModal}
+          onSearch={handleSearch}
+          totalUsers={totalItems}
+        />
+
+        <UsersTable
+          users={currentUsers}
+          currentPage={currentPage}
+          totalPages={totalPages}
+          itemsPerPage={itemsPerPage}
+          totalItems={totalItems}
+          isLoading={isLoading}
+          onPageChange={handlePageChange}
+          onDeleteUser={handleDeleteUser}
+          onChangeStatus={handleChangeStatus}
+        />
+
+        <AddUserModal
+          isOpen={isAddUserModalOpen}
+          onClose={handleCloseAddUserModal}
+          onAddUser={handleAddUser}
+          isLoading={isLoading}
+        />
+
+        {toastMessage && (
+          <Toast
+            type={toastMessage.type}
+            message={toastMessage.message}
+            onClose={() => setToastMessage(null)}
+          />
+        )}
+      </div>
+    </div>
+  );
 }
