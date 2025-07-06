@@ -1,4 +1,4 @@
-import api from './config/axiosConfig';
+import api from './config/apiConfig';
 import type { CreateUserDto, UpdateUserDto, User } from '../core/models/user';
 import { Status } from '../core/models/user';
 class UserService {

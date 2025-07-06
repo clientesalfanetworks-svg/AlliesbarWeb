@@ -2,8 +2,11 @@ import type { ReactNode } from 'react';
 import { BottlesProvider } from './BottlesContext';
 import { UserProvider } from './UserContext';
 
+import { SensorProvider } from './SensorContext';
+
 export enum Feature {
     BOTTLES = 'bottles',
+    SENSOR = 'sensor',
     USER = 'user',
 }
 
@@ -27,6 +30,9 @@ export function LayeredProviders({ children, features }: LayeredProvidersProps) 
         switch (feature) {
             case Feature.BOTTLES:
                 content = <BottlesProvider>{content}</BottlesProvider>;
+                break;
+            case Feature.SENSOR:
+                content = <SensorProvider>{content}</SensorProvider>;
                 break;
             case Feature.USER:
                 content = <UserProvider>{content}</UserProvider>; 

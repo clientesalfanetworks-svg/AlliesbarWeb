@@ -24,7 +24,7 @@ export default function BottleCard({
   type,
   milliliters,
   retailPrice,
-  cost,
+  // cost,
   photo,
   status,
   onEdit,
