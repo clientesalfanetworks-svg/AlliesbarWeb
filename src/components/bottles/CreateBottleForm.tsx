@@ -12,7 +12,7 @@ import { TextInput } from '@/components/ui/TextInput';
 import { Select } from '@/components/ui/Select';
 import { DateInput } from '@/components/ui/DateInput';
 import { Button } from '@/components/ui/Button';
-import { FaTimes, FaWineBottle, FaTag, FaBarcode, FaCube, FaRuler, FaDollarSign, FaImage, FaBox } from 'react-icons/fa';
+import { FaTimes, FaWineBottle, FaTag, FaBarcode, FaImage, FaBox } from 'react-icons/fa';
 
 // Schema de validación
 const bottleSchema = z.object({
