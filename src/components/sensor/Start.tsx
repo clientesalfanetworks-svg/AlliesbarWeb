@@ -1,5 +1,3 @@
-import { useRef } from "react";
-import { FaCamera, FaImage } from "react-icons/fa";
 import { IoQrCodeOutline } from "react-icons/io5";
 import { IoScan } from "react-icons/io5";
 
@@ -13,20 +11,20 @@ interface StartScreenProps {
 
 const StartScreen = ({
   onStartCamera,
-  onFileSelect,
+  // onFileSelect,
   cameraError,
   bottleCapacity,
   setBottleCapacity
 }: StartScreenProps) => {
   // File input ref
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  // const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Handle file selection
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      onFileSelect(e.target.files[0]);
-    }
-  };
+  // // Handle file selection
+  // const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  //   if (e.target.files && e.target.files.length > 0) {
+  //     onFileSelect(e.target.files[0]);
+  //   }
+  // };
 
   // Handle capacity change
   const handleCapacityChange = (e: React.ChangeEvent<HTMLInputElement>) => {

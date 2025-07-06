@@ -5,21 +5,26 @@ import { MdLockOutline } from "react-icons/md";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { authService } from "@/service/auth";
+import { authService } from "@/services/auth";
 import { FloatingInput } from "@/components/ui/FloatingInput";
 import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { startAuthentication } from "@simplewebauthn/browser";
 
 const formSchema = z.object({
   email: z.string().min(2, {
     message: "email must be at least 2 characters.",
   }),
-  password: z.string().min(8, {
+  password: z.string().min(4, {
     message: "Password must be at least 8 characters.",
   }),
 });
 
 export default function Signin() {
   const navigate = useNavigate();
+  const [isBiometricLoading, setIsBiometricLoading] = useState(false);
+  const [biometricError, setBiometricError] = useState<string | null>(null);
+
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -27,15 +32,74 @@ export default function Signin() {
       password: "",
     },
   });
+
   async function onSubmit(values: z.infer<typeof formSchema>) {
     try {
       const response = await authService.login(values);
-      localStorage.setItem("token", response.access_token);
+      if(!response.access_token) {
+        throw new Error("Login failed: No access token received.");
+      }
       navigate("/dashboard");
-  
-      console.log("Login successful:", response);
     } catch (error) {
+      console.error("Error en inicio de sesión:", error);
+    }
+  }
+
+  // Nueva función para manejar la autenticación biométrica
+  async function handleBiometricLogin() {
+    setIsBiometricLoading(true);
+    setBiometricError(null);
+
+    try {
+      // 1. Obtener desafío del servidor
+      const challengeResponse = await authService.startBiometricLogin();
+
+      // 2. Usar WebAuthn para solicitar la credencial biométrica
+      const authenticationResponse = await startAuthentication({
+        optionsJSON: {
+          challenge: challengeResponse.challenge,
+          allowCredentials: [], // El servidor determinará qué credenciales son válidas
+          timeout: 60000,
+          userVerification: "preferred",
+          rpId: window.location.hostname,
+        },
+      });
+
+
+      // 3. Verificar la autenticación con el servidor
+      const authResult = await authService.verifyBiometricLogin({
+        challengeId: challengeResponse.challengeId,
+        credentialId: authenticationResponse.id,
+        clientDataJSON: authenticationResponse.response.clientDataJSON,
+        authenticatorData: authenticationResponse.response.authenticatorData,
+        signature: authenticationResponse.response.signature,
+      });
+      if (!authResult || !authResult.access_token) {
+        throw new Error("Autenticación biométrica fallida: No se recibió token de acceso.");
+      }
+      // 4. Redirigir al dashboard
+      navigate("/dashboard");
+    } catch (error) {
+      console.error("Error en autenticación biométrica:", error);
+
+      // Mejorar los mensajes de error para ser más informativos
+      if (error instanceof Error) {
+        if (error.name === "AbortError" || error.message.includes("timeout")) {
+          setBiometricError(
+            "La autenticación fue cancelada o expiró. Inténtalo nuevamente."
+          );
+        } else if (error.message.includes("available authenticator")) {
+          setBiometricError(
+            "No se encontraron credenciales biométricas registradas para este dispositivo."
+          );
+        } else {
+          setBiometricError(error.message);
+        }
+      } else {
+        setBiometricError("Error desconocido en la autenticación biométrica");
+      }
     } finally {
+      setIsBiometricLoading(false);
     }
   }
 
@@ -61,16 +125,38 @@ export default function Signin() {
         </header>
 
         <form className="w-full" onSubmit={form.handleSubmit(onSubmit)}>
-          <button className="w-full group">
+          {/* AQUÍ AÑADIMOS onClick Y EL ESTADO LOADING */}
+          <button
+            className="w-full group"
+            type="button"
+            onClick={handleBiometricLogin}
+            disabled={isBiometricLoading}
+          >
             <div
-              className="flex items-center justify-center bg-primary text-white px-4 py-3 rounded-lg shadow 
+              className={`flex items-center justify-center bg-primary text-white px-4 py-3 rounded-lg shadow 
                    hover:bg-primary-800 transition-all duration-300 ease-out font-bold 
-                   group-hover:shadow-lg group-hover:scale-105 transform hover:cursor-pointer"
+                   group-hover:shadow-lg group-hover:scale-105 transform hover:cursor-pointer
+                   ${
+                     isBiometricLoading ? "opacity-70 cursor-not-allowed" : ""
+                   }`}
             >
-              <IoIosFingerPrint className="text-xl mr-2 group-hover:animate-pulse" />
-              Biometric Access
+              <IoIosFingerPrint
+                className={`text-xl mr-2 ${
+                  isBiometricLoading
+                    ? "animate-pulse"
+                    : "group-hover:animate-pulse"
+                }`}
+              />
+              {isBiometricLoading ? "Autenticando..." : "Biometric Access"}
             </div>
           </button>
+
+          {/* Mostrar errores de autenticación biométrica */}
+          {biometricError && (
+            <p className="text-red-500 text-sm mt-2 text-center">
+              {biometricError}
+            </p>
+          )}
 
           <div className="flex items-center my-4">
             <hr className="flex-1 border-t border-secondary" />
@@ -80,6 +166,7 @@ export default function Signin() {
             <hr className="flex-1 border-t border-secondary" />
           </div>
 
+          {/* Resto del formulario igual */}
           <div className="flex flex-col gap-4 mb-6">
             <FloatingInput
               id="email"

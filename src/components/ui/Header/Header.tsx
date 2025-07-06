@@ -3,39 +3,13 @@ import {
   FaBars,
   FaBell,
   FaSearch,
-  FaHome,
-  FaBoxOpen,
-  FaWineBottle,
-  FaTag,
-  FaUsers,
-  FaServer,
-  FaCalendarAlt,
-  FaCog,
-  FaFileExport,
-  FaChartBar,
   FaSignOutAlt,
   FaUserCircle,
-  FaChartPie,
-  FaUsersCog,
-  FaThLarge,
 } from "react-icons/fa";
 import { Link, useNavigate } from "react-router-dom";
 import Sidebar from "./Sidebar";
-import type { IconType } from "react-icons";
-import { authService } from "@/service/auth";
-import type { DecodedToken } from "@/service/interfaces/DecodeTOken";
-
-interface MenuItem {
-  name: string;
-  path: string;
-  icon?: IconType;
-}
-
-interface MenuSection {
-  title: string;
-  icon?: IconType;
-  items: MenuItem[];
-}
+import { authService } from "@/services/auth";
+import type { DecodedToken } from "@/services/interfaces/DecodeTOken";
 
 export default function Header() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -126,38 +100,6 @@ export default function Header() {
     return "Usuario";
   };
 
-  // Opciones del menú lateral con iconos
-  const menuSections: MenuSection[] = [
-    {
-      title: "Main",
-      icon: FaThLarge, // Icono de cuadrícula para la sección principal
-      items: [
-        { name: "Dashboard", path: "/dashboard", icon: FaHome },
-        { name: "Inventory", path: "/inventory", icon: FaBoxOpen },
-        { name: "Bottle reading", path: "/bottle-reading", icon: FaWineBottle },
-        { name: "Labels", path: "/labels", icon: FaTag },
-      ],
-    },
-    {
-      title: "Administration",
-      icon: FaUsersCog, // Icono de administración de usuarios
-      items: [
-        { name: "Users", path: "/users", icon: FaUsers },
-        { name: "Stations", path: "/stations", icon: FaServer },
-        { name: "Events", path: "/events", icon: FaCalendarAlt },
-        { name: "Alerts", path: "/alerts", icon: FaBell },
-        { name: "Settings", path: "/settings", icon: FaCog },
-      ],
-    },
-    {
-      title: "Reports",
-      icon: FaChartPie, // Icono de gráficas para reportes
-      items: [
-        { name: "Exports", path: "/exports", icon: FaFileExport },
-        { name: "Analytics", path: "/analytics", icon: FaChartBar },
-      ],
-    },
-  ];
 
   // Cerrar el menú de usuario cuando se hace clic fuera de él
   useEffect(() => {
@@ -293,7 +235,6 @@ export default function Header() {
       <Sidebar
         isOpen={isSidebarOpen}
         onClose={closeSidebar}
-        menuSections={menuSections}
       />
 
       {/* Spacer for fixed header */}

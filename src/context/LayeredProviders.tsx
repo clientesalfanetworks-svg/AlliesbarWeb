@@ -1,0 +1,47 @@
+import type { ReactNode } from 'react';
+import { BottlesProvider } from './BottlesContext';
+import { UserProvider } from './UserContext';
+
+import { SensorProvider } from './SensorContext';
+
+export enum Feature {
+    BOTTLES = 'bottles',
+    SENSOR = 'sensor',
+    USER = 'user',
+}
+
+type FeatureType = Feature;
+
+interface LayeredProvidersProps {
+    children: ReactNode;
+    features: FeatureType[];
+}
+
+
+
+export function LayeredProviders({ children, features }: LayeredProvidersProps) {
+    // Start with the children
+    let content = children;
+
+    // Envuelve el contenido en los providers necesarios (en orden inverso)
+    for (let i = features.length - 1; i >= 0; i--) {
+        const feature = features[i];
+
+        switch (feature) {
+            case Feature.BOTTLES:
+                content = <BottlesProvider>{content}</BottlesProvider>;
+                break;
+            case Feature.SENSOR:
+                content = <SensorProvider>{content}</SensorProvider>;
+                break;
+            case Feature.USER:
+                content = <UserProvider>{content}</UserProvider>; 
+                break;   
+            default:
+                console.error(`¡Feature desconocida: ${feature}!`);
+                break;
+        }
+    }
+
+    return <>{content}</>;
+}

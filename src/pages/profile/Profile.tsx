@@ -1,377 +1,104 @@
-import { useState, useEffect } from "react";
-import { FaUser, FaFingerprint, FaExclamationTriangle, FaInfoCircle } from "react-icons/fa";
-import { jwtDecode } from "jwt-decode";
-import { startRegistration } from '@simplewebauthn/browser';
-
-interface UserInfo {
-  sub: number;
-  email: string;
-  name: string;
-  role: string;
-  clientId: number;
-  iat: number;
-  exp: number;
-}
-
-interface WebAuthnSupportInfo {
-  supported: boolean;
-  secureContext: boolean;
-  reason?: string;
-  available: boolean;
-  simulationMode: boolean;
-}
+import { useState } from "react";
+import { BiometricAuthSection } from "../../components/profile/BiometricAuthSection";
+import { PersonalInfoSection } from "../../components/profile/PersonalInfoSection";
+import { useUser } from "../../hooks/useUser";
+import { useWebAuthn } from "../../hooks/useWebAuth";
+import { useUserContext } from "../../context/UserContext"; // Importar el contexto
 
 export default function Profile() {
-  const [user, setUser] = useState<UserInfo | null>(null);
-  const [selectedBiometric, setSelectedBiometric] = useState<
-    "facial" | "fingerprint" | null
-  >(null);
-  const [registrationStatus, setRegistrationStatus] = useState<
-    "idle" | "registering" | "success" | "error"
-  >("idle");
-  const [errorMessage, setErrorMessage] = useState<string>("");
-  const [supportInfo, setSupportInfo] = useState<WebAuthnSupportInfo>({
-    supported: false,
-    secureContext: false,
-    available: false,
-    simulationMode: false
-  });
+  const { user, firstName, lastName } = useUser();
+  const { registerWebAuthnCredential } = useUserContext(); // Obtener la función del contexto
+  const [registrationSuccess, setRegistrationSuccess] = useState(false);
+  
+  const {
+    selectedBiometric,
+    registrationStatus,
+    errorMessage,
+    supportInfo,
+    handleBiometricSelection,
+    registerWebAuthnCredential: generateWebAuthnCredential, // Renombrar para evitar conflicto
+  } = useWebAuthn(user);
 
-  // Función para simular un registro WebAuthn
-  const simulateWebAuthnRegistration = async () => {
-    return new Promise((resolve) => {
-      console.log("Simulando registro WebAuthn...");
-      setTimeout(() => {
-        resolve({
-          id: "simulated-credential-" + Math.random().toString(36).substring(2, 15),
-          rawId: btoa(Math.random().toString()),
-          response: {
-            attestationObject: "simulated-attestation-" + Date.now(),
-            clientDataJSON: "simulated-client-data-" + Date.now()
-          },
-          type: "public-key",
-          authenticatorAttachment: selectedBiometric === "facial" ? "platform-facial" : "platform-fingerprint"
-        });
-      }, 2000);
-    });
-  };
+  // Comprobar si el usuario ya tiene una llave biométrica registrada
+  const hasExistingBiometric = user?.byometric_key ? true : false;
 
-  useEffect(() => {
-    // Recuperar y decodificar el token JWT
-    const token = localStorage.getItem("token");
-    if (token) {
-      try {
-        const decoded = jwtDecode<UserInfo>(token);
-        setUser(decoded);
-      } catch (error) {
-        console.error("Error al decodificar el token:", error);
-      }
-    }
+  // Función modificada para manejar el registro de la credencial
+  const handleRegisterBiometric = async () => {
+    if (!user || !selectedBiometric) return;
     
-    // Verificación completa de soporte WebAuthn
-    checkWebAuthnSupport();
-  }, []);
-
-  // Verificación más completa del soporte de WebAuthn
-  const checkWebAuthnSupport = () => {
-    const info: WebAuthnSupportInfo = {
-      supported: false,
-      secureContext: window.isSecureContext,
-      available: false,
-      simulationMode: false // Activar modo simulación por defecto para desarrollo
-    };
-
-    // Verificar si estamos en un contexto seguro (HTTPS o localhost)
-    if (!info.secureContext) {
-      info.reason = "No estás en un contexto seguro (HTTPS). WebAuthn requiere HTTPS excepto en localhost.";
-      setSupportInfo(info);
-      return;
-    }
-
-    // Verificar si PublicKeyCredential está disponible
-    if (typeof window.PublicKeyCredential === 'undefined') {
-      info.reason = "Tu navegador no soporta WebAuthn (PublicKeyCredential no está disponible).";
-      setSupportInfo(info);
-      return;
-    }
-
-    // Verificar si navigator.credentials está disponible
-    if (!navigator.credentials) {
-      info.reason = "Tu navegador no soporta la API Credentials.";
-      setSupportInfo(info);
-      return;
-    }
-
-    // Todo parece estar bien, pero seguimos en modo simulación para desarrollo
-    info.supported = true;
-    info.available = true;
-    setSupportInfo(info);
-    
-    console.log("WebAuthn parece estar disponible en este navegador, usando modo simulado para desarrollo", info);
-  };
-
-  const handleBiometricSelection = (type: "facial" | "fingerprint") => {
-    setSelectedBiometric(type);
-    setRegistrationStatus("idle");
-    setErrorMessage("");
-  };
-
-  // Función para generar un desafío aleatorio de 32 bytes en base64
-  const generateChallenge = (): string => {
-    const array = new Uint8Array(32);
-    window.crypto.getRandomValues(array);
-    
-    // Convertir a string base64 y formatear para URL
-    return btoa(String.fromCharCode(...Array.from(array)))
-      .replace(/\+/g, '-')
-      .replace(/\//g, '_')
-      .replace(/=/g, '');
-  };
-
-  const registerWebAuthnCredential = async () => {
-    if (!user) {
-      setErrorMessage("Información de usuario no disponible");
-      setRegistrationStatus("error");
-      return;
-    }
-
-    setRegistrationStatus("registering");
-
     try {
-      let attestationResponse;
+      // 1. Generar la credencial usando WebAuthn
+      const credentialData = await generateWebAuthnCredential();
       
-      if (supportInfo.simulationMode) {
-        // Usar el modo simulado
-        console.log("Usando modo simulado para WebAuthn");
-        attestationResponse = await simulateWebAuthnRegistration();
-      } else {
-        // Implementación real de WebAuthn
-        if (!supportInfo.supported) {
-          throw new Error(supportInfo.reason || "WebAuthn no es compatible con este navegador");
-        }
-        
-        // Generar opciones de registro localmente
-        const challenge = generateChallenge();
-        
-        const domainName = window.location.hostname;
-        const rpId = domainName.includes(':') ? 'localhost' : domainName;
-        
-        // Determinar tipo de autenticador basado en la selección
-        const authenticatorAttachment = 
-          selectedBiometric === "facial" || selectedBiometric === "fingerprint" 
-            ? 'platform' 
-            : 'cross-platform';
-        
-        // Opciones para WebAuthn
-        const registrationOptions = {
-          challenge,
-          rp: {
-            name: 'Allies Bar',
-            id: rpId,
-          },
-          user: {
-            id: btoa(user.email).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''),
-            name: user.email,
-            displayName: user.name,
-          },
-          pubKeyCredParams: [
-            { alg: -7, type: 'public-key' as const }, // ES256
-            { alg: -257, type: 'public-key' as const }, // RS256
-          ],
-          timeout: 60000,
-          attestation: 'none' as const,
-          authenticatorSelection: {
-            authenticatorAttachment: authenticatorAttachment as 'platform' | 'cross-platform',
-            userVerification: 'preferred' as const,
-            requireResidentKey: false,
-          },
-        };
-
-        console.log("Iniciando registro WebAuthn con opciones:", registrationOptions);
-
-        // Registrar credencial usando la biblioteca
-        attestationResponse = await startRegistration({
-          optionsJSON: registrationOptions
-        });
+      if (!credentialData) {
+        console.error("No se pudo generar la credencial");
+        return;
       }
       
-      console.log("CREDENTIAL CAPTURED:", attestationResponse);
+      // 2. Registrar la credencial en el backend usando el contexto
+      await registerWebAuthnCredential(user.sub, {
+        id: credentialData.id,
+        response: credentialData.response,
+        authenticatorAttachment: credentialData.authenticatorAttachment || 
+                               (selectedBiometric === "fingerprint" ? "platform" : "cross-platform"),
+        deviceName: selectedBiometric === "fingerprint" ? "Huella Digital" : "Llave de Dispositivo"
+      });
       
-      // Aquí normalmente enviarías la credencial al backend
-      // await sendCredentialToServer(attestationResponse);
+      // 3. Guardar también en localStorage para el inicio de sesión biométrico
+      try {
+        localStorage.setItem("biometricKeyId", credentialData.id);
+      } catch (e) {
+        console.warn("No se pudo guardar la llave biométrica en localStorage", e);
+      }
       
-      setRegistrationStatus("success");
-      setTimeout(() => {
-        setRegistrationStatus("idle");
-      }, 3000);
+      // 4. Mostrar mensaje de éxito
+      setRegistrationSuccess(true);
+      setTimeout(() => setRegistrationSuccess(false), 3000);
       
     } catch (error) {
-      console.error("Error al registrar la credencial:", error);
-      setRegistrationStatus("error");
-      
-      if (error instanceof Error) {
-        // Mensajes más amigables para errores comunes
-        if (error.message.includes('The operation either timed out')) {
-          setErrorMessage('La operación ha expirado. Intenta nuevamente.');
-        } else if (error.message.includes('already registered')) {
-          setErrorMessage('Esta credencial ya está registrada.');
-        } else if (error.message.includes('platform authenticator')) {
-          setErrorMessage('No se pudo acceder al autenticador biométrico del dispositivo.');
-        } else {
-          setErrorMessage(error.message);
-        }
-      } else {
-        setErrorMessage('Error desconocido durante el registro');
-      }
+      console.error("Error al registrar la credencial biométrica:", error);
     }
   };
 
-  const handleRegisterBiometric = () => {
-    if (!selectedBiometric) return;
-    registerWebAuthnCredential();
-  };
-
-  // Extraer nombre y apellido del campo name del JWT
-  const fullName = user?.name || "";
-  const nameParts = fullName.split(" ");
-  const firstName = nameParts[0] || "";
-  const lastName = nameParts.slice(1).join(" ") || "";
+  // Determinar el nombre del tipo de autenticación ya registrada (si existe)
+  let biometricKeyName = "";
+  if (user?.byometric_key) {
+    // Aquí podrías obtener el nombre real desde algún lugar si lo tienes almacenado
+    // Por ahora usamos un valor genérico según el tipo de usuario
+    biometricKeyName = user.role === "admin" ? "Llave de Administrador" : "Llave de Usuario";
+  }
 
   return (
-    <div className="bg-primary-gradient text-white p-4 flex flex-col items-center">
+    <div className="p-4">
       <div className="container mx-auto p-4 max-w-4xl">
-        <h1 className="text-2xl font-bold text-light mb-6">
+        <h1 className="text-2xl font-bold text-white mb-6">
           Perfil de Usuario
         </h1>
 
-        {/* Sección de Identificación Biométrica */}
-        <div className="bg-white rounded-lg shadow-md mb-6 overflow-hidden">
-          <div className="bg-primary-800 text-white p-3 flex items-center">
-            <span className="text-lg font-medium">
-              Identificación Biométrica
-            </span>
+        {registrationSuccess && (
+          <div className="mb-4 p-3 bg-green-100 text-green-700 rounded-md">
+            {hasExistingBiometric 
+              ? '¡Llave biométrica actualizada con éxito!' 
+              : '¡Credencial biométrica registrada con éxito!'}
           </div>
+        )}
 
-          <div className="p-4">
-            {supportInfo.simulationMode && (
-              <div className="text-blue-600 text-sm mb-4 bg-blue-50 p-4 rounded flex items-start">
-                <FaInfoCircle className="text-blue-600 mr-2 mt-1 flex-shrink-0" />
-                <div>
-                  <p className="font-bold mb-1">Modo Simulación Activo</p>
-                  <p>La autenticación biométrica real está desactivada en el entorno de desarrollo. 
-                     Se utilizará una simulación para probar el flujo de registro.</p>
-                </div>
-              </div>
-            )}
+        <BiometricAuthSection
+          selectedBiometric={selectedBiometric}
+          registrationStatus={registrationStatus}
+          errorMessage={errorMessage}
+          supportInfo={supportInfo}
+          hasExistingBiometric={hasExistingBiometric}
+          biometricKeyName={biometricKeyName}
+          onBiometricSelection={handleBiometricSelection}
+          onRegister={handleRegisterBiometric} // Usar la nueva función
+        />
 
-            {!supportInfo.supported && !supportInfo.simulationMode && (
-              <div className="text-red-500 text-sm mb-4 bg-red-50 p-4 rounded flex items-start">
-                <FaExclamationTriangle className="text-red-500 mr-2 mt-1 flex-shrink-0" />
-                <div>
-                  <p className="font-bold mb-1">WebAuthn no disponible</p>
-                  <p>{supportInfo.reason || "Tu navegador no soporta autenticación biométrica WebAuthn."}</p>
-                  {!supportInfo.secureContext && (
-                    <p className="mt-2">
-                      <strong>Sugerencia:</strong> WebAuthn requiere HTTPS. Prueba acceder a esta página 
-                      usando https:// o a través de localhost.
-                    </p>
-                  )}
-                </div>
-              </div>
-            )}
-            
-            <p className="text-sm text-gray-600 mb-4">Selecciona una opción:</p>
-
-            <div className="flex justify-around mb-6">
-              {/* Opción de Reconocimiento Facial */}
-              <div
-                className={`flex flex-col items-center cursor-pointer p-4 rounded-lg ${
-                  selectedBiometric === "facial"
-                    ? "bg-blue-100 border-2 border-blue-500"
-                    : ""
-                }`}
-                onClick={() => handleBiometricSelection("facial")}
-              >
-                <div className="w-20 h-20 rounded-full bg-blue-50 flex items-center justify-center mb-3">
-                  <FaUser className="text-blue-500 text-3xl" />
-                </div>
-                <span className="text-sm text-gray-700">
-                  Reconocimiento Facial
-                </span>
-              </div>
-
-              {/* Opción de Huella Digital */}
-              <div
-                className={`flex flex-col items-center cursor-pointer p-4 rounded-lg ${
-                  selectedBiometric === "fingerprint"
-                    ? "bg-blue-100 border-2 border-blue-500"
-                    : ""
-                }`}
-                onClick={() => handleBiometricSelection("fingerprint")}
-              >
-                <div className="w-20 h-20 rounded-full bg-blue-50 flex items-center justify-center mb-3">
-                  <FaFingerprint className="text-blue-500 text-3xl" />
-                </div>
-                <span className="text-sm text-gray-700">Huella Digital</span>
-              </div>
-            </div>
-
-            {registrationStatus === "error" && (
-              <div className="text-red-500 text-sm mb-4 bg-red-50 p-2 rounded">
-                {errorMessage}
-              </div>
-            )}
-
-            {registrationStatus === "success" && (
-              <div className="text-green-500 text-sm mb-4 bg-green-50 p-2 rounded">
-                ¡Credencial biométrica registrada con éxito!
-              </div>
-            )}
-
-            <div className="flex justify-end">
-              <button
-                className={`py-2 px-5 rounded-lg ${
-                  selectedBiometric && registrationStatus !== "registering"
-                    ? "bg-amber-400 hover:bg-amber-500 text-white"
-                    : "bg-gray-200 text-gray-500 cursor-not-allowed"
-                }`}
-                disabled={
-                  !selectedBiometric || registrationStatus === "registering"
-                }
-                onClick={handleRegisterBiometric}
-              >
-                {registrationStatus === "registering"
-                  ? "Registrando..."
-                  : "Registrar Ahora"}
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Información Personal */}
-        <div className="bg-white rounded-lg shadow-md mb-6 overflow-hidden">
-          <div className="bg-primary-800 text-white p-3 flex items-center">
-            <span className="text-lg font-medium">Información Personal</span>
-          </div>
-          <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="text-sm text-gray-600">
-              <p className="font-medium mb-1">Nombre:</p>
-              <p className="border p-2 rounded">{firstName}</p>
-            </div>
-            <div className="text-sm text-gray-600">
-              <p className="font-medium mb-1">Apellidos:</p>
-              <p className="border p-2 rounded">{lastName}</p>
-            </div>
-            <div className="text-sm text-gray-600">
-              <p className="font-medium mb-1">Email:</p>
-              <p className="border p-2 rounded">{user?.email || ""}</p>
-            </div>
-            <div className="text-sm text-gray-600">
-              <p className="font-medium mb-1">Rol:</p>
-              <p className="border p-2 rounded">{user?.role || ""}</p>
-            </div>
-          </div>
-        </div>
+        <PersonalInfoSection
+          user={user}
+          firstName={firstName}
+          lastName={lastName}
+        />
       </div>
     </div>
   );
