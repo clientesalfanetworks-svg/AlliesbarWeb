@@ -1,5 +1,5 @@
 import type { Bottle } from "@/core/models/bottle";
-import api from "./config/axiosConfig";
+import api from "./config/apiConfig";
 
 class BottlesService {
     async getBottles(): Promise<any> {

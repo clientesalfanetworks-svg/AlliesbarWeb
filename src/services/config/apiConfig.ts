@@ -68,7 +68,7 @@ api.interceptors.response.use(
       // Token inválido o expirado
       localStorage.removeItem("token");
       // Redireccionar al login o mostrar mensaje
-      window.location.href = "/CargoPlanner-Web/login";
+      window.location.href = "/login";
     }
     
     return Promise.reject(error);
