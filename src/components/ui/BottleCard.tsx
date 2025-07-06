@@ -7,9 +7,9 @@ import { MdLiquor } from 'react-icons/md';
   name: string;
   brand: string;
   type: string;
-  volume: number;
-  price: number;
-  imageUrl?: string;
+  milliliters: number;
+  retailPrice: number;
+  photo?: string;
   cost: number;
   status: "IN_STOCK" | "LOW" | "EMPTY";
   onEdit?: (id: string) => void;
@@ -22,10 +22,10 @@ export default function BottleCard({
   name,
   brand,
   type,
-  volume,
-  price,
-  cost,
-  imageUrl,
+  milliliters,
+  retailPrice,
+  // cost,
+  photo,
   status,
   onEdit,
   onDelete,
@@ -62,9 +62,9 @@ export default function BottleCard({
 
       {/* Image Container */}
       <div className="relative h-48 bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center overflow-hidden">
-        {imageUrl && !imageError ? (
+        {photo && !imageError ? (
           <img 
-            src={imageUrl} 
+            src={photo} 
             alt={name}
             className="h-40 w-auto object-contain group-hover:scale-110 transition-transform duration-300"
             onError={() => setImageError(true)}
@@ -122,14 +122,14 @@ export default function BottleCard({
           <span className="text-sm text-secondary font-medium">{type}</span>
           <div className="flex items-center text-xs text-secondary">
             <MdLiquor className="mr-1" />
-            {volume}ml
+            {milliliters}ml
           </div>
         </div>
 
         {/* Price & Actions */}
         <div className="flex items-center justify-between">
           <div>
-            <span className="text-2xl font-bold text-primary">${price.toFixed(2)}</span>
+            <span className="text-2xl font-bold text-primary">${retailPrice.toFixed(2)}</span>
           
           </div>
           <button
