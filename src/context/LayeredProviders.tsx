@@ -1,10 +1,13 @@
 import type { ReactNode } from 'react';
 import { BottlesProvider } from './BottlesContext';
+import { UserProvider } from './UserContext';
+
 import { SensorProvider } from './SensorContext';
 
 export enum Feature {
     BOTTLES = 'bottles',
     SENSOR = 'sensor',
+    USER = 'user',
 }
 
 type FeatureType = Feature;
@@ -31,6 +34,9 @@ export function LayeredProviders({ children, features }: LayeredProvidersProps) 
             case Feature.SENSOR:
                 content = <SensorProvider>{content}</SensorProvider>;
                 break;
+            case Feature.USER:
+                content = <UserProvider>{content}</UserProvider>; 
+                break;   
             default:
                 console.error(`¡Feature desconocida: ${feature}!`);
                 break;

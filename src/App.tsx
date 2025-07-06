@@ -27,22 +27,38 @@ function App() {
         <Route element={<ProtectedRoute />}>
           <Route element={<Home />}>
             <Route path="/bottle-reading" element={
-              
                <LayeredProviders features={[Feature.SENSOR]}>
                 <Sensor />
               </LayeredProviders>
             }
                />
-            <Route path="/profile" element={<Profile />} />
-            <Route path="/inventory" element={
-              <LayeredProviders features={[Feature.BOTTLES]}>
-                <Inventory />
-              </LayeredProviders>
-            } />
+            <Route
+              path="/profile"
+              element={
+                <LayeredProviders features={[Feature.USER]}>
+                  <Profile />
+                </LayeredProviders>
+              }
+            />
+            <Route
+              path="/inventory"
+              element={
+                <LayeredProviders features={[Feature.BOTTLES]}>
+                  <Inventory />
+                </LayeredProviders>
+              }
+            />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/labels" element={<Labels />} />
             <Route path="/events" element={<Events />} />
-            <Route path="/users" element={<Users/>} />
+            <Route
+              path="/users"
+              element={
+                <LayeredProviders features={[Feature.USER]}>
+                  <Users />
+                </LayeredProviders>
+              }
+            />
             <Route path="/analytics" element={<Analytics />} />
             <Route path="/exports" element={<Exports />} />
             <Route path="/settings" element={<Settings />} />
