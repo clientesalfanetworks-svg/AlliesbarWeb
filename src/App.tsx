@@ -26,7 +26,13 @@ function App() {
         </Route>
         <Route element={<ProtectedRoute />}>
           <Route element={<Home />}>
-            <Route path="/bottle-reading" element={<Sensor />} />
+            <Route path="/bottle-reading" element={
+              
+               <LayeredProviders features={[Feature.SENSOR]}>
+                <Sensor />
+              </LayeredProviders>
+            }
+               />
             <Route path="/profile" element={<Profile />} />
             <Route path="/inventory" element={
               <LayeredProviders features={[Feature.BOTTLES]}>
