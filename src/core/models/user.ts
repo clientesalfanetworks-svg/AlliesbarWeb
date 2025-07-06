@@ -80,4 +80,18 @@ export interface WebAuthnCredential {
   authenticatorAttachment?: 'platform' | 'cross-platform';
   type?: string;
   clientExtensionResults?: any;
+  
+  // Nuevas propiedades necesarias
+  isDiscoverable?: boolean;    // Indica si la credencial es "discoverable" (resident key)
+  deviceType?: string;         // Tipo de dispositivo (móvil, desktop, etc.)
+  
+  // Propiedades adicionales útiles
+  counter?: number;            // Contador de uso para la credencial
+  deviceInfo?: {               // Información detallada del dispositivo
+    isMobile?: boolean;
+    hasPlatformAuthenticator?: boolean;
+    deviceType?: string;
+    userAgent?: string;
+    [key: string]: any;
+  };
 }
