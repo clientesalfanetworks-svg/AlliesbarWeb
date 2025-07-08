@@ -136,39 +136,38 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
   const location = useLocation();
   const currentPath = location.pathname;
 
-    // Opciones del menú lateral con iconos
-    const menuSections: MenuSection[] = [
-      {
-        title: "Main",
-        icon: FaThLarge, // Icono de cuadrícula para la sección principal
-        items: [
-          { name: "Dashboard", path: "/dashboard", icon: FaHome },
-          { name: "Inventory", path: "/inventory", icon: FaBoxOpen },
-          { name: "Bottle reading", path: "/bottle-reading", icon: TbRulerMeasure2},
-          { name: "Labels", path: "/labels", icon: FaTag },
-        ],
-      },
-      {
-        title: "Administration",
-        icon: FaUsersCog, // Icono de administración de usuarios
-        items: [
-          { name: "Users", path: "/users", icon: FaUsers },
-          { name: "Stations", path: "/stations", icon: FaServer },
-          { name: "Events", path: "/events", icon: FaCalendarAlt },
-          { name: "Alerts", path: "/alerts", icon: FaBell },
-          { name: "Settings", path: "/settings", icon: FaCog },
-        ],
-      },
-      {
-        title: "Reports",
-        icon: FaChartPie, // Icono de gráficas para reportes
-        items: [
-          { name: "Exports", path: "/exports", icon: FaFileExport },
-          { name: "Analytics", path: "/analytics", icon: FaChartBar },
-        ],
-      },
-    ];
-  
+  // Opciones del menú lateral con iconos
+  const menuSections: MenuSection[] = [
+    {
+      title: "Main",
+      icon: FaThLarge, // Icono de cuadrícula para la sección principal
+      items: [
+        { name: "Dashboard", path: "/dashboard", icon: FaHome },
+        { name: "Inventory", path: "/inventory", icon: FaBoxOpen },
+        { name: "Bottle reading", path: "/bottle-reading", icon: TbRulerMeasure2},
+        { name: "Labels", path: "/labels", icon: FaTag },
+      ],
+    },
+    {
+      title: "Administration",
+      icon: FaUsersCog, // Icono de administración de usuarios
+      items: [
+        { name: "Users", path: "/users", icon: FaUsers },
+        { name: "Stations", path: "/stations", icon: FaServer },
+        { name: "Events", path: "/events", icon: FaCalendarAlt },
+        { name: "Alerts", path: "/alerts", icon: FaBell },
+        { name: "Settings", path: "/settings", icon: FaCog },
+      ],
+    },
+    {
+      title: "Reports",
+      icon: FaChartPie, // Icono de gráficas para reportes
+      items: [
+        { name: "Exports", path: "/exports", icon: FaFileExport },
+        { name: "Analytics", path: "/analytics", icon: FaChartBar },
+      ],
+    },
+  ];
 
   return (
     <>
@@ -183,8 +182,15 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
                ${isOpen ? "translate-x-0" : "-translate-x-full"}
                shadow-lg shadow-black/20`}
       >
-        {/* Contenido del sidebar con secciones */}
-        <div className="px-3 py-3 overflow-y-auto h-full">
+        {/* Contenido del sidebar con secciones - SCROLL PERSONALIZADO */}
+        <div 
+          className="px-3 py-3 overflow-y-auto h-full"
+          style={{
+            scrollbarWidth: 'thin',
+            scrollbarColor: '#fcd34d #092360', // Color de thumb y track (amber y azul)
+            msOverflowStyle: 'none' // Para Internet Explorer
+          }}
+        >
           {menuSections.map((section, index) => (
             <MenuSectionComponent
               key={index}

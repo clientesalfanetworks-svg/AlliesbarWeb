@@ -3,12 +3,13 @@ import { BiometricAuthSection } from "../../components/profile/BiometricAuthSect
 import { PersonalInfoSection } from "../../components/profile/PersonalInfoSection";
 import { useUser } from "../../hooks/useUser";
 import { useWebAuthn } from "../../hooks/useWebAuth";
-import { useUserContext } from "../../context/UserContext"; // Importar el contexto
+import { useUserContext } from "../../context/UserContext";
 
 export default function Profile() {
   const { user, firstName, lastName } = useUser();
-  const { registerWebAuthnCredential } = useUserContext(); // Obtener la función del contexto
+  const { registerWebAuthnCredential } = useUserContext();
   const [registrationSuccess, setRegistrationSuccess] = useState(false);
+  const [registrationDetails, setRegistrationDetails] = useState<string>("");
   
   const {
     selectedBiometric,
@@ -16,7 +17,7 @@ export default function Profile() {
     errorMessage,
     supportInfo,
     handleBiometricSelection,
-    registerWebAuthnCredential: generateWebAuthnCredential, // Renombrar para evitar conflicto
+    registerWebAuthnCredential: generateWebAuthnCredential,
   } = useWebAuthn(user);
 
   // Comprobar si el usuario ya tiene una llave biométrica registrada
@@ -35,25 +36,53 @@ export default function Profile() {
         return;
       }
       
+      console.log("Datos de credencial para registro:", credentialData);
+      
+      // Determinar el tipo de dispositivo y autenticador para el nombre descriptivo
+      const isMobile = supportInfo.isMobile;
+      const deviceTypeDesc = isMobile ? "Móvil" : "Computadora";
+      const authTypeDesc = selectedBiometric === "fingerprint" ? 
+                          (isMobile ? "Huella Digital" : "Biométrico") : 
+                          "Llave de Seguridad";
+      
+      const deviceName = `${authTypeDesc} - ${deviceTypeDesc}`;
+      
       // 2. Registrar la credencial en el backend usando el contexto
       await registerWebAuthnCredential(user.sub, {
         id: credentialData.id,
         response: credentialData.response,
         authenticatorAttachment: credentialData.authenticatorAttachment || 
-                               (selectedBiometric === "fingerprint" ? "platform" : "cross-platform"),
-        deviceName: selectedBiometric === "fingerprint" ? "Huella Digital" : "Llave de Dispositivo"
+                               (supportInfo.isMobile && supportInfo.hasPlatformAuthenticator ? "platform" : 
+                               selectedBiometric === "fingerprint" ? "platform" : "cross-platform"),
+        deviceName,
+        // Agregar campos adicionales con información del dispositivo
+        deviceInfo: {
+          isMobile: supportInfo.isMobile,
+          hasPlatformAuthenticator: supportInfo.hasPlatformAuthenticator,
+          isDiscoverable: credentialData.isDiscoverable || false,
+          deviceType: credentialData.deviceType || 'unknown',
+          userAgent: navigator.userAgent
+        }
       });
       
       // 3. Guardar también en localStorage para el inicio de sesión biométrico
       try {
         localStorage.setItem("biometricKeyId", credentialData.id);
+        localStorage.setItem("biometricType", selectedBiometric);
+        localStorage.setItem("biometricRegisteredOn", new Date().toISOString());
       } catch (e) {
         console.warn("No se pudo guardar la llave biométrica en localStorage", e);
       }
       
       // 4. Mostrar mensaje de éxito
       setRegistrationSuccess(true);
-      setTimeout(() => setRegistrationSuccess(false), 3000);
+      setRegistrationDetails(
+        `Tipo: ${deviceName}, ID: ${credentialData.id.substring(0, 8)}...`
+      );
+      setTimeout(() => {
+        setRegistrationSuccess(false);
+        setRegistrationDetails("");
+      }, 5000);
       
     } catch (error) {
       console.error("Error al registrar la credencial biométrica:", error);
@@ -77,9 +106,14 @@ export default function Profile() {
 
         {registrationSuccess && (
           <div className="mb-4 p-3 bg-green-100 text-green-700 rounded-md">
-            {hasExistingBiometric 
-              ? '¡Llave biométrica actualizada con éxito!' 
-              : '¡Credencial biométrica registrada con éxito!'}
+            <p className="font-medium">
+              {hasExistingBiometric 
+                ? '¡Llave biométrica actualizada con éxito!' 
+                : '¡Credencial biométrica registrada con éxito!'}
+            </p>
+            {registrationDetails && (
+              <p className="text-sm mt-1">{registrationDetails}</p>
+            )}
           </div>
         )}
 
@@ -91,7 +125,7 @@ export default function Profile() {
           hasExistingBiometric={hasExistingBiometric}
           biometricKeyName={biometricKeyName}
           onBiometricSelection={handleBiometricSelection}
-          onRegister={handleRegisterBiometric} // Usar la nueva función
+          onRegister={handleRegisterBiometric}
         />
 
         <PersonalInfoSection
