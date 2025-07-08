@@ -9,6 +9,7 @@ export enum Feature {
   SENSOR = "sensor",
   USER = "user",
   NOTIFICATION = "notification",
+  AUTH = 'auth',  
 }
 
 type FeatureType = Feature;
@@ -18,35 +19,37 @@ interface LayeredProvidersProps {
   features: FeatureType[];
 }
 
-export function LayeredProviders({
-  children,
-  features,
-}: LayeredProvidersProps) {
-  // Start with the children
-  let content = children;
 
-  // Envuelve el contenido en los providers necesarios (en orden inverso)
-  for (let i = features.length - 1; i >= 0; i--) {
-    const feature = features[i];
+export function LayeredProviders({ children, features }: LayeredProvidersProps) {
+    // Start with the children
+    let content = children;
 
-    switch (feature) {
-      case Feature.BOTTLES:
-        content = <BottlesProvider>{content}</BottlesProvider>;
-        break;
-      case Feature.SENSOR:
-        content = <SensorProvider>{content}</SensorProvider>;
-        break;
-      case Feature.USER:
-        content = <UserProvider>{content}</UserProvider>;
-        break;
-      case Feature.NOTIFICATION:
-        content = <NotificationProvider>{content}</NotificationProvider>;
-        break;
-      default:
-        console.error(`¡Feature desconocida: ${feature}!`);
-        break;
+    // Envuelve el contenido en los providers necesarios (en orden inverso)
+    for (let i = features.length - 1; i >= 0; i--) {
+        const feature = features[i];
+
+        switch (feature) {
+            case Feature.BOTTLES:
+                content = <BottlesProvider>{content}</BottlesProvider>;
+                break;
+            case Feature.SENSOR:
+                content = <SensorProvider>{content}</SensorProvider>;
+                break;
+            case Feature.USER:
+                content = <UserProvider>{content}</UserProvider>; 
+                break;   
+            case Feature.AUTH:
+                content = <AuthProvider>{content}</AuthProvider>;
+                break;
+            case Feature.NOTIFICATION:
+                content = <NotificationProvider>{content}</NotificationProvider>;
+                break;
+            default:
+                console.error(`¡Feature desconocida: ${feature}!`);
+                break;
+        }
+
     }
-  }
 
   return <>{content}</>;
 }

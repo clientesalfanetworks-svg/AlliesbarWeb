@@ -48,6 +48,29 @@ class AuthService {
         }
     }
 
+    async loginAdmin(credentials: LoginCredentials): Promise<AuthResponse> {
+        try {
+            const response = await axios.post<AuthResponse>(
+                `${this.baseUrl}/auth/login-super`,
+                credentials
+            );
+
+            if (response.data.access_token) {
+                localStorage.setItem("token", response.data.access_token);
+            }
+            return response.data;
+        } catch (error) {
+            const status = (error as AxiosError).response?.data;
+            if (axios.isAxiosError(error)) {
+                if (error.code === "ERR_NETWORK") {
+                    return Promise.reject({ code: "ERR_NETWORK" });
+                }
+                console.error("Error durante el login:", error);
+            }
+            throw status;
+        }
+    }
+
     /**
      * Decodifica el token JWT almacenado en localStorage
      * @returns El token decodificado o null si no hay token o es inválido
@@ -94,6 +117,8 @@ class AuthService {
             if (!token) {
                 return { isValid: false };
             }
+
+            console.log("Validando token:", token);
 
             const response = await axios.get<ValidateTokenResponse>(
                 `${this.baseUrl}/auth/validate-token`,
