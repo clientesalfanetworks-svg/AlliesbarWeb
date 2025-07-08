@@ -3,6 +3,7 @@ import { BottlesProvider } from "./BottlesContext";
 import { UserProvider } from "./UserContext";
 import { SensorProvider } from "./SensorContext";
 import { NotificationProvider } from "./NotificationContext";
+import { AuthProvider } from "./AuthContext";
 
 export enum Feature {
   BOTTLES = "bottles",
