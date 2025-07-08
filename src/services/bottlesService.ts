@@ -29,6 +29,20 @@ class BottlesService {
             throw error;
         }
     }
+
+    async  synchronizeBottles(): Promise<any>{
+        try {
+            const response = await api.post('/client-bottle/sync');
+            if (!response.status || !(response.status >= 200 && response.status < 300)) {
+                
+                throw new Error('Error synchronizing bottles');
+            }
+            return await response.data;
+        } catch (error) {
+            console.error('Error synchronizing bottles+++:', error);
+            throw error;
+        }
+    }
 }
 
 export const bottlesService = new BottlesService();

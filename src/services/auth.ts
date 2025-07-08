@@ -118,6 +118,8 @@ class AuthService {
                 return { isValid: false };
             }
 
+            console.log("Validando token:", token);
+
             const response = await axios.get<ValidateTokenResponse>(
                 `${this.baseUrl}/auth/validate-token`,
                 {
