@@ -6,11 +6,11 @@ interface BottlesContextType {
   bottles: Bottle[];
   loading: boolean;
   error: string | null;
+  successMessage: string | null;
   refreshData: () => Promise<void>;
   createBottle: (user: Omit<Bottle, "id">) => Promise<void>;
-//   updateUser: (user: User) => Promise<void>;
-//   deleteUser: (userId: number) => Promise<void>;
-//   changePassword: (dni: string, newPassword: string) => Promise<void>;
+  synchronizeBottles: () => Promise<void>;
+  clearMessages: () => void;
 }
 
 // Crear el contexto
@@ -21,21 +21,28 @@ export function BottlesProvider({ children }: { children: React.ReactNode }) {
   const [bottles, setBottles] = useState<Bottle[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  // Cargar usuarios
-  const fetchUsers = async () => {
+  // Función para limpiar mensajes
+  const clearMessages = () => {
+    setError(null);
+    setSuccessMessage(null);
+  };
+
+  // Cargar bottles
+  const fetchBottles = async () => {
     setLoading(true);
+    clearMessages();
     try {
       const data = await bottlesService.getBottles();
-      console.log("Bottles fetched successfully!!!:", data);
 
       const bottlesApi = data.data || [];
     
       setBottles(bottlesApi);
       setError(null);
     } catch (err) {
-      setError("Error al cargar los usuarios");
-      console.error("Error fetching users:", err);
+      setError("Error al cargar las botellas");
+      console.error("Error fetching bottles:", err);
     } finally {
       setLoading(false);
     }
@@ -44,69 +51,55 @@ export function BottlesProvider({ children }: { children: React.ReactNode }) {
   // Crear botella
   const createBottle = async (bottleData: Omit<Bottle, "id">) => {
     setLoading(true);
+    clearMessages();
     try {
       const newBottle = await bottlesService.createBottle(bottleData);
       setBottles(prev => [...prev, newBottle]);
       setError(null);
     } catch (err) {
-      setError("Error al agregar el usuario");
-      console.error("Error adding user:", err);
+      setError("Error al crear la botella");
+      console.error("Error creating bottle:", err);
       throw err;
     } finally {
       setLoading(false);
     }
   };
 
-//   // Actualizar usuario
-//   const updateUser = async (userData: User) => {
-//     setLoading(true);
-//     try {
-//       const updatedUser = await userService.updateUser(userData);
-//       setUsers(prev => prev.map(user => 
-//         user.id === updatedUser.id ? updatedUser : user
-//       ));
-//       setError(null);
-//     } catch (err) {
-//       setError("Error al actualizar el usuario");
-//       console.error("Error updating user:", err);
-//       throw err;
-//     } finally {
-//       setLoading(false);
-//     }
-//   };
-
-//   // Eliminar usuario
-//   const deleteUser = async (userId: number) => {
-//     setLoading(true);
-//     try {
-//       await userService.deleteUser(userId);
-//       setUsers(prev => prev.filter(user => user.id !== userId));
-//       setError(null);
-//     } catch (err) {
-//       setError("Error al eliminar el usuario");
-//       console.error("Error deleting user:", err);
-//       throw err;
-//     } finally {
-//       setLoading(false);
-//     }
-//   };
+  // Sincronizar botellas
+  const synchronizeBottles = async () => {
+    setLoading(true);
+    clearMessages();
+    try {
+       await bottlesService.synchronizeBottles();
+       await fetchBottles(); // Refrescar botellas después de sincronizar
+      setError(null);
+    } catch (err) {
+      setError("Error al sincronizar las botellas");
+      console.error("Error synchronizing bottles:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // Refrescar datos
   const refreshData = async () => {
-    await fetchUsers();
+    await fetchBottles();
   };
 
   // Efecto para cargar los usuarios al montar el componente
   useEffect(() => {
-    fetchUsers();
+    fetchBottles();
   }, []);
 
   const value = {
     bottles,
     loading,
     error,
+    successMessage,
     refreshData,
-    createBottle
+    createBottle,
+    synchronizeBottles,
+    clearMessages
   };
 
   return (
@@ -120,7 +113,7 @@ export function BottlesProvider({ children }: { children: React.ReactNode }) {
 export function useBottles() {
   const context = useContext(BottlesContext);
   if (!context) {
-    throw new Error("useUsers must be used within a UsersProvider");
+    throw new Error("useBottles must be used within a BottlesProvider");
   }
   return context;
 }

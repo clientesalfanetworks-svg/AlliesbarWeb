@@ -1,5 +1,5 @@
 import { Route, Routes } from "react-router-dom";
-import "./App.css";
+import "./styles/App.css";
 import Sensor from "./pages/sensor/Sensor";
 import Signin from "./pages/auth/Signin";
 import Home from "./pages/home/Home";
@@ -22,16 +22,26 @@ function App() {
     <>
       <Routes>
         <Route element={<RedirectIfAuthenticated />}>
-          <Route path="" element={<Signin />} />
+          <Route path="" element={<LayeredProviders features={[Feature.AUTH]}>
+            <Signin />
+          </LayeredProviders>} />
         </Route>
         <Route element={<ProtectedRoute />}>
-          <Route element={<Home />}>
-            <Route path="/bottle-reading" element={
-               <LayeredProviders features={[Feature.SENSOR]}>
-                <Sensor />
+          <Route
+            element={
+              <LayeredProviders features={[Feature.NOTIFICATION]}>
+                <Home />
               </LayeredProviders>
             }
-               />
+          >
+            <Route
+              path="/bottle-reading"
+              element={
+                <LayeredProviders features={[Feature.SENSOR]}>
+                  <Sensor />
+                </LayeredProviders>
+              }
+            />
             <Route
               path="/profile"
               element={

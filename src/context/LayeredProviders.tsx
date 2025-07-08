@@ -1,22 +1,24 @@
-import type { ReactNode } from 'react';
-import { BottlesProvider } from './BottlesContext';
-import { UserProvider } from './UserContext';
-
-import { SensorProvider } from './SensorContext';
+import type { ReactNode } from "react";
+import { BottlesProvider } from "./BottlesContext";
+import { UserProvider } from "./UserContext";
+import { SensorProvider } from "./SensorContext";
+import { NotificationProvider } from "./NotificationContext";
+import { AuthProvider } from "./AuthContext";
 
 export enum Feature {
-    BOTTLES = 'bottles',
-    SENSOR = 'sensor',
-    USER = 'user',
+  BOTTLES = "bottles",
+  SENSOR = "sensor",
+  USER = "user",
+  NOTIFICATION = "notification",
+  AUTH = 'auth',  
 }
 
 type FeatureType = Feature;
 
 interface LayeredProvidersProps {
-    children: ReactNode;
-    features: FeatureType[];
+  children: ReactNode;
+  features: FeatureType[];
 }
-
 
 
 export function LayeredProviders({ children, features }: LayeredProvidersProps) {
@@ -37,11 +39,18 @@ export function LayeredProviders({ children, features }: LayeredProvidersProps) 
             case Feature.USER:
                 content = <UserProvider>{content}</UserProvider>; 
                 break;   
+            case Feature.AUTH:
+                content = <AuthProvider>{content}</AuthProvider>;
+                break;
+            case Feature.NOTIFICATION:
+                content = <NotificationProvider>{content}</NotificationProvider>;
+                break;
             default:
                 console.error(`¡Feature desconocida: ${feature}!`);
                 break;
         }
+
     }
 
-    return <>{content}</>;
+  return <>{content}</>;
 }

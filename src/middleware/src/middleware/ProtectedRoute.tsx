@@ -30,8 +30,10 @@ const ProtectedRoute = ({ allowedRoles }: ProtectedRouteProps) => {
   useEffect(() => {
     const checkAuth = async () => {
       try {
+        console.log("Verificando autenticación...");
         // Validar el token contra el servidor
         const validationResult = await authService.validateToken();
+        console.log("Resultado de validación+++:", validationResult);
         
         if (validationResult.isValid && validationResult.user) {
           setIsAuthenticated(true);
