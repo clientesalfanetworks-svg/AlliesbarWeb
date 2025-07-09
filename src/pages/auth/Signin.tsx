@@ -84,8 +84,8 @@ export default function Signin() {
       </button>
 
       <header className="flex flex-col items-center mb-4">
-        <div className="rounded-full bg-accent p-2 shadow-lg mb-8 aspect-square">
-          <PiWineBold className="text-2xl text-primary-600 mb-4" />
+        <div className="flex justify-center items-center rounded-full bg-accent p-2 shadow-lg mb-8 aspect-square">
+          <PiWineBold className="text-2xl text-primary-600 m-1" />
         </div>
         <h1 className="text-6xl font-bold mb-1 text-light luxury-font">
           ALLIES BAR
