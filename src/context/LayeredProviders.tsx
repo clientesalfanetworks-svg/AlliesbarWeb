@@ -4,13 +4,15 @@ import { UserProvider } from "./UserContext";
 import { SensorProvider } from "./SensorContext";
 import { NotificationProvider } from "./NotificationContext";
 import { AuthProvider } from "./AuthContext";
+import { BottleLabelProvider } from "./BottleLabelContext";
 
 export enum Feature {
   BOTTLES = "bottles",
   SENSOR = "sensor",
   USER = "user",
   NOTIFICATION = "notification",
-  AUTH = 'auth',  
+  AUTH = 'auth',
+  BOTTLES_LABEL = 'bottles_label'  // <-- Asegúrate de que coincida con lo que usas en App.tsx
 }
 
 type FeatureType = Feature;
@@ -19,7 +21,6 @@ interface LayeredProvidersProps {
   children: ReactNode;
   features: FeatureType[];
 }
-
 
 export function LayeredProviders({ children, features }: LayeredProvidersProps) {
     // Start with the children
@@ -45,12 +46,14 @@ export function LayeredProviders({ children, features }: LayeredProvidersProps) 
             case Feature.NOTIFICATION:
                 content = <NotificationProvider>{content}</NotificationProvider>;
                 break;
+            case Feature.BOTTLES_LABEL:  // <-- Este case debe coincidir con el enum
+                content = <BottleLabelProvider>{content}</BottleLabelProvider>;
+                break;
             default:
                 console.error(`¡Feature desconocida: ${feature}!`);
                 break;
         }
-
     }
 
-  return <>{content}</>;
+    return <>{content}</>;
 }
