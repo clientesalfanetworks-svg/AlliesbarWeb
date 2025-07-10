@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -12,26 +12,26 @@ import { TextInput } from '@/components/ui/TextInput';
 import { Select } from '@/components/ui/Select';
 import { DateInput } from '@/components/ui/DateInput';
 import { Button } from '@/components/ui/Button';
-import { FaTimes, FaWineBottle, FaTag, FaBarcode, FaImage, FaBox } from 'react-icons/fa';
+import { FaTimes, FaWineBottle, FaTag, FaBarcode, FaBox, FaUpload, FaTrash, FaCube } from 'react-icons/fa';
 
 // Schema de validación
 const bottleSchema = z.object({
-  name: z.string().min(1, 'Name is required'),
-  brand: z.string().min(1, 'Brand is required'),
-  type: z.string().min(1, 'Type is required'),
-  category: z.string().min(1, 'Category is required'),
-  color: z.string().min(1, 'Color is required'),
-  milliliters: z.number().min(1, 'Volume must be greater than 0'),
-  height: z.number().min(0.1, 'Height must be greater than 0'),
-  countryOfOrigin: z.string(),
-  manufacture: z.string(),
-  cost: z.number().min(0, 'Cost cannot be negative'),
-  retailPrice: z.number().min(0, 'Retail price cannot be negative'),
-  barcode: z.string().optional(),
-  photo: z.string().url().optional().or(z.literal('')),
-  container: z.string().optional(),
-  QRCode: z.string().optional(),
-  productionDate: z.string().optional(),
+    name: z.string().min(1, 'Name is required'),
+    brand: z.string().min(1, 'Brand is required'),
+    type: z.string().min(1, 'Type is required'),
+    category: z.string().min(1, 'Category is required'),
+    color: z.string().min(1, 'Color is required'),
+    milliliters: z.number().min(1, 'Volume must be greater than 0'),
+    height: z.number().min(0.1, 'Height must be greater than 0'),
+    countryOfOrigin: z.string(),
+    manufacture: z.string(),
+    cost: z.number().min(0, 'Cost cannot be negative'),
+    retailPrice: z.number().min(0, 'Retail price cannot be negative'),
+    barcode: z.string().optional(),
+    photo: z.string().url().optional().or(z.literal('')),
+    container: z.string().optional(),
+    QRCode: z.string().optional(),
+    productionDate: z.string().optional(),
 });
 
 type BottleFormData = z.infer<typeof bottleSchema>;
@@ -44,7 +44,8 @@ interface CreateBottleFormProps {
 
 const CreateBottleForm: React.FC<CreateBottleFormProps> = ({ onClose, onSuccess, isOpen }) => {
     const { createBottle, loading } = useBottles();
-    
+    const [imagePreview, setImagePreview] = useState<string | null>(null);
+
     const form = useForm<BottleFormData>({
         resolver: zodResolver(bottleSchema),
         defaultValues: {
@@ -61,7 +62,7 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({ onClose, onSuccess,
             photo: '',
             cost: 0,
             retailPrice: 0,
-            container: 'Bottle',
+            container: '',
             QRCode: '',
             productionDate: new Date().toISOString().split('T')[0],
         }
@@ -79,6 +80,41 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({ onClose, onSuccess,
 
     const handleCountryChange = (field: 'countryOfOrigin' | 'manufacture') => (value: string) => {
         form.setValue(field, value);
+    };
+
+    const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file) {
+            // Validar tamaño del archivo (máximo 5MB)
+            if (file.size > 5 * 1024 * 1024) {
+                alert('El archivo es demasiado grande. Máximo 5MB.');
+                return;
+            }
+
+            // Validar tipo de archivo
+            if (!file.type.startsWith('image/')) {
+                alert('Solo se permiten archivos de imagen.');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                const result = reader.result as string;
+                setImagePreview(result);
+                form.setValue("photo", result);
+            };
+            reader.readAsDataURL(file);
+        }
+    };
+
+    const removeImage = () => {
+        setImagePreview(null);
+        form.setValue("photo", "");
+        // Limpiar el input file
+        const fileInput = document.getElementById("photo") as HTMLInputElement;
+        if (fileInput) {
+            fileInput.value = "";
+        }
     };
 
     if (!isOpen) return null;
@@ -180,15 +216,17 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({ onClose, onSuccess,
                             </h3>
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <FormField label="Volume (ml)" required error={form.formState.errors.milliliters?.message}>
-                                    <TextInput
-                                        name="milliliters"
-                                        value={form.watch("milliliters")}
-                                        onChange={(e) => form.setValue("milliliters", Number(e.target.value))}
+                                    <FloatingInput
+                                        id="milliliters"
+                                        label='Milliliters'
                                         type="number"
+                                        registration={form.register("milliliters", { valueAsNumber: true })}
+                                        error={form.formState.errors.milliliters}
+                                        icon={<FaCube />}
                                         min="1"
                                         placeholder="750"
-                                        required
                                     />
+
                                 </FormField>
 
                                 <FormField label="Height (cm)" required error={form.formState.errors.height?.message}>
@@ -281,45 +319,90 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({ onClose, onSuccess,
                             </div>
                         </div>
 
+
                         {/* Additional Information */}
                         <div className="space-y-4">
                             <h3 className="text-lg font-semibold text-primary border-b border-gray-200 pb-2">
                                 Additional Information
                             </h3>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <FloatingInput
-                                    id="photo"
-                                    label="Photo URL"
-                                    type="url"
-                                    registration={form.register("photo")}
-                                    error={form.formState.errors.photo}
-                                    icon={<FaImage />}
-                                    // placeholder="https://example.com/image.jpg"
-                                />
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full ">
+                                {/* Image Upload con Preview - Vertical */}
+                                <div className="md:col-span-1">
+                                    <FormField label="Bottle Photo">
+                                        <div className="space-y-2">
+                                            {!imagePreview && (
+                                                <div
+                                                    className="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center hover:border-primary transition-colors cursor-pointer aspect-[3/4] flex flex-col items-center justify-center"
+                                                    onClick={() => document.getElementById("photo")?.click()}
+                                                >
+                                                    <input
+                                                        type="file"
+                                                        id="photo"
+                                                        accept="image/*"
+                                                        className="hidden"
+                                                        onChange={handleImageUpload}
+                                                    />
+                                                    <div className="flex flex-col items-center space-y-2">
+                                                        <FaUpload className="text-2xl text-gray-400" />
+                                                        <p className="text-xs text-gray-600 text-center">
+                                                            Click to upload
+                                                        </p>
+                                                        <p className="text-xs text-gray-500 text-center">
+                                                            PNG, JPG up to 5MB
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            )}
+                                            {/* Image Preview - Vertical */}
+                                            {imagePreview && (
+                                                <div className="relative">
+                                                    <div className="border border-gray-300 rounded-lg overflow-hidden aspect-[3/4]">
+                                                        <img
+                                                            src={imagePreview}
+                                                            alt="Bottle Preview"
+                                                            className="w-full h-full object-cover"
+                                                        />
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        onClick={removeImage}
+                                                        className="absolute top-2 right-2 p-1 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors shadow-md"
+                                                        title="Remove image"
+                                                    >
+                                                        <FaTrash className="text-xs" />
+                                                    </button>
 
-                                <FloatingInput
-                                    id="container"
-                                    label="Container"
-                                    registration={form.register("container")}
-                                    icon={<FaBox />}
-                                    // placeholder="Bottle"
-                                />
+                                                </div>
+                                            )}
+                                        </div>
+                                    </FormField>
+                                </div>
 
-                                <FloatingInput
-                                    id="barcode"
-                                    label="Barcode"
-                                    registration={form.register("barcode")}
-                                    icon={<FaBarcode />}
-                                    // placeholder="Enter barcode"
-                                />
+                                {/* Campos adicionales - Ocupa 1 columnas */}
+                                <div className="md:col-span-2 flex flex-col gap-10 pt-6 h-full  w-full md:pl-20">
 
-                                <FormField label="Production Date">
-                                    <DateInput
-                                        name="productionDate"
-                                        value={form.watch("productionDate") || ""}
-                                        onChange={(e) => form.setValue("productionDate", e.target.value)}
+                                    <FloatingInput
+                                        id="container"
+                                        label="Container"
+                                        registration={form.register("container")}
+                                        icon={<FaBox />}
                                     />
-                                </FormField>
+
+                                    <FloatingInput
+                                        id="barcode"
+                                        label="Barcode"
+                                        registration={form.register("barcode")}
+                                        icon={<FaBarcode />}
+                                    />
+
+                                    <FormField label="Production Date">
+                                        <DateInput
+                                            name="productionDate"
+                                            value={form.watch("productionDate") || ""}
+                                            onChange={(e) => form.setValue("productionDate", e.target.value)}
+                                        />
+                                    </FormField>
+                                </div>
                             </div>
                         </div>
 
