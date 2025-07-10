@@ -16,6 +16,7 @@ export interface WebAuthnSupportInfo {
   available: boolean;
   simulationMode: boolean;
   hasPlatformAuthenticator: boolean;
+  isMobile: boolean; // Nueva propiedad para detectar dispositivos móviles
 }
 
 export type BiometricType = "device" | "fingerprint" | null;

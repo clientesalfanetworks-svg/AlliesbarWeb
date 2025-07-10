@@ -1,22 +1,25 @@
-import type { ReactNode } from 'react';
-import { BottlesProvider } from './BottlesContext';
-import { UserProvider } from './UserContext';
-
-import { SensorProvider } from './SensorContext';
-import { AuthProvider } from './AuthContext';
+import type { ReactNode } from "react";
+import { BottlesProvider } from "./BottlesContext";
+import { UserProvider } from "./UserContext";
+import { SensorProvider } from "./SensorContext";
+import { NotificationProvider } from "./NotificationContext";
+import { AuthProvider } from "./AuthContext";
+import { BottleLabelProvider } from "./BottleLabelContext";
 
 export enum Feature {
-    BOTTLES = 'bottles',
-    SENSOR = 'sensor',
-    USER = 'user',
-    AUTH = 'auth',
+  BOTTLES = "bottles",
+  SENSOR = "sensor",
+  USER = "user",
+  NOTIFICATION = "notification",
+  AUTH = 'auth',
+  BOTTLES_LABEL = 'bottles_label'  // <-- Asegúrate de que coincida con lo que usas en App.tsx
 }
 
 type FeatureType = Feature;
 
 interface LayeredProvidersProps {
-    children: ReactNode;
-    features: FeatureType[];
+  children: ReactNode;
+  features: FeatureType[];
 }
 
 export function LayeredProviders({ children, features }: LayeredProvidersProps) {
@@ -39,6 +42,12 @@ export function LayeredProviders({ children, features }: LayeredProvidersProps) 
                 break;   
             case Feature.AUTH:
                 content = <AuthProvider>{content}</AuthProvider>;
+                break;
+            case Feature.NOTIFICATION:
+                content = <NotificationProvider>{content}</NotificationProvider>;
+                break;
+            case Feature.BOTTLES_LABEL:  // <-- Este case debe coincidir con el enum
+                content = <BottleLabelProvider>{content}</BottleLabelProvider>;
                 break;
             default:
                 console.error(`¡Feature desconocida: ${feature}!`);

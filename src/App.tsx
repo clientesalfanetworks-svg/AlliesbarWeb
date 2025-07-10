@@ -22,18 +22,31 @@ function App() {
     <>
       <Routes>
         <Route element={<RedirectIfAuthenticated />}>
-          <Route path="" element={<LayeredProviders features={[Feature.AUTH]}>
-            <Signin />
-          </LayeredProviders>} />
-        </Route>
-        <Route element={<ProtectedRoute />}>
-          <Route element={<Home />}>
-            <Route path="/bottle-reading" element={
-               <LayeredProviders features={[Feature.SENSOR]}>
-                <Sensor />
+          <Route
+            path=""
+            element={
+              <LayeredProviders features={[Feature.AUTH]}>
+                <Signin />
               </LayeredProviders>
             }
-               />
+          />
+        </Route>
+        <Route element={<ProtectedRoute />}>
+          <Route
+            element={
+              <LayeredProviders features={[Feature.NOTIFICATION]}>
+                <Home />
+              </LayeredProviders>
+            }
+          >
+            <Route
+              path="/bottle-reading"
+              element={
+                <LayeredProviders features={[Feature.SENSOR]}>
+                  <Sensor />
+                </LayeredProviders>
+              }
+            />
             <Route
               path="/profile"
               element={
@@ -51,7 +64,14 @@ function App() {
               }
             />
             <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/labels" element={<Labels />} />
+            <Route
+              path="/labels"
+              element={
+                <LayeredProviders features={[Feature.BOTTLES_LABEL]}>
+                  <Labels />
+                </LayeredProviders>
+              }
+            />
             <Route path="/events" element={<Events />} />
             <Route
               path="/users"

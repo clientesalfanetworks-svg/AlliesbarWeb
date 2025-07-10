@@ -59,6 +59,7 @@ export interface User {
     client_id: number;
     blood_type: string | null;
     emergency_number: string | null;
+    role?: string; // Asumiendo que el rol es un string
     id_type_user: number;
     createdAt?: Date;
     updatedAt?: Date;
@@ -79,4 +80,18 @@ export interface WebAuthnCredential {
   authenticatorAttachment?: 'platform' | 'cross-platform';
   type?: string;
   clientExtensionResults?: any;
+  
+  // Nuevas propiedades necesarias
+  isDiscoverable?: boolean;    // Indica si la credencial es "discoverable" (resident key)
+  deviceType?: string;         // Tipo de dispositivo (móvil, desktop, etc.)
+  
+  // Propiedades adicionales útiles
+  counter?: number;            // Contador de uso para la credencial
+  deviceInfo?: {               // Información detallada del dispositivo
+    isMobile?: boolean;
+    hasPlatformAuthenticator?: boolean;
+    deviceType?: string;
+    userAgent?: string;
+    [key: string]: any;
+  };
 }
