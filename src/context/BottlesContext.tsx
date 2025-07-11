@@ -37,6 +37,12 @@ export function BottlesProvider({ children }: { children: React.ReactNode }) {
       const data = await bottlesService.getBottles();
 
       const bottlesApi = data.data || [];
+      bottlesApi.forEach((bottle: Bottle) => {
+        // Convertir las fechas de string a Date si es necesario
+        if (bottle.photo) {
+          bottle.photo = import.meta.env.VITE_API_URL + bottle.photo;
+        }
+      });
     
       setBottles(bottlesApi);
       setError(null);

@@ -3,16 +3,17 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useBottles } from '@/context/BottlesContext';
-import { bottleCategories, bottleColors, bottleTypes, type Bottle } from '@/core/models/bottle';
+import { bottleCategories, bottleColors, bottleContainers, bottleTypes, type Bottle } from '@/core/models/bottle';
 import CountrySelector, { type SelectMenuOption } from '@/components/ui/countrySelector';
 import { COUNTRIES } from '@/data/countries';
 import { FormField } from '@/components/ui/FormField';
 import { FloatingInput } from '@/components/ui/FloatingInput';
-import { TextInput } from '@/components/ui/TextInput';
 import { Select } from '@/components/ui/Select';
 import { DateInput } from '@/components/ui/DateInput';
 import { Button } from '@/components/ui/Button';
-import { FaTimes, FaWineBottle, FaTag, FaBarcode, FaBox, FaUpload, FaTrash, FaCube } from 'react-icons/fa';
+import { FaTimes, FaWineBottle, FaTag, FaBarcode, FaUpload, FaTrash, FaCube, FaRuler } from 'react-icons/fa';
+import { MdOutlineAttachMoney } from 'react-icons/md';
+import { IoIosPricetag } from 'react-icons/io';
 
 // Schema de validación
 const bottleSchema = z.object({
@@ -21,12 +22,12 @@ const bottleSchema = z.object({
     type: z.string().min(1, 'Type is required'),
     category: z.string().min(1, 'Category is required'),
     color: z.string().min(1, 'Color is required'),
-    milliliters: z.number().min(1, 'Volume must be greater than 0'),
-    height: z.number().min(0.1, 'Height must be greater than 0'),
+    milliliters: z.number().min(1, 'Volume must be greater than 0').transform(val => Math.round(val * 100) / 100),
+    height: z.number().min(0.1, 'Height must be greater than 0').transform(val => Math.round(val * 100) / 100),
     countryOfOrigin: z.string(),
     manufacture: z.string(),
-    cost: z.number().min(0, 'Cost cannot be negative'),
-    retailPrice: z.number().min(0, 'Retail price cannot be negative'),
+    cost: z.number().min(0, 'Cost cannot be negative').transform(val => Math.round(val * 100) / 100),
+    retailPrice: z.number().min(0, 'Retail price cannot be negative').transform(val => Math.round(val * 100) / 100),
     barcode: z.string().optional(),
     photo: z.string().url().optional().or(z.literal('')),
     container: z.string().optional(),
@@ -45,6 +46,8 @@ interface CreateBottleFormProps {
 const CreateBottleForm: React.FC<CreateBottleFormProps> = ({ onClose, onSuccess, isOpen }) => {
     const { createBottle, loading } = useBottles();
     const [imagePreview, setImagePreview] = useState<string | null>(null);
+    const [selectedFile, setSelectedFile] = useState<File | null>(null); 
+
 
     const form = useForm<BottleFormData>({
         resolver: zodResolver(bottleSchema),
@@ -62,27 +65,19 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({ onClose, onSuccess,
             photo: '',
             cost: 0,
             retailPrice: 0,
-            container: '',
+            container: 'BOTTLE',
             QRCode: '',
             productionDate: new Date().toISOString().split('T')[0],
         }
     });
 
-    const onSubmit = async (data: BottleFormData) => {
-        try {
-            await createBottle(data as Omit<Bottle, "id">);
-            onSuccess?.();
-            onClose();
-        } catch (error) {
-            console.error('Error creating bottle:', error);
-        }
-    };
+ 
 
     const handleCountryChange = (field: 'countryOfOrigin' | 'manufacture') => (value: string) => {
         form.setValue(field, value);
     };
 
-    const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+       const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (file) {
             // Validar tamaño del archivo (máximo 5MB)
@@ -97,11 +92,15 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({ onClose, onSuccess,
                 return;
             }
 
+            // Guardar el archivo para enviar al servidor
+            setSelectedFile(file); // ✅ Guardar el archivo real
+
+            // Crear preview para mostrar en el UI
             const reader = new FileReader();
             reader.onloadend = () => {
                 const result = reader.result as string;
                 setImagePreview(result);
-                form.setValue("photo", result);
+                // NO establecer photo en el formulario aquí
             };
             reader.readAsDataURL(file);
         }
@@ -109,11 +108,28 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({ onClose, onSuccess,
 
     const removeImage = () => {
         setImagePreview(null);
+        setSelectedFile(null); // ✅ Limpiar archivo
         form.setValue("photo", "");
         // Limpiar el input file
         const fileInput = document.getElementById("photo") as HTMLInputElement;
         if (fileInput) {
             fileInput.value = "";
+        }
+    };
+
+    const onSubmit = async (data: BottleFormData) => {
+        try {
+            // Preparar datos con el archivo
+            const bottleData = {
+                ...data,
+                photo: selectedFile || undefined // ✅ Enviar el archivo o undefined
+            };
+            
+            await createBottle(bottleData as any);
+            onSuccess?.();
+            onClose();
+        } catch (error) {
+            console.error('Error creating bottle:', error);
         }
     };
 
@@ -134,6 +150,30 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({ onClose, onSuccess,
         value: key,
         label: value
     }));
+
+    const containerOptions = Object.entries(bottleContainers).map(([key, value]) => ({
+        value: key,
+        label: value
+    }));
+
+        // Handler para limitar decimales en tiempo real
+    const handleNumberInput = (field: keyof BottleFormData) => (e: React.ChangeEvent<HTMLInputElement>) => {
+        let value = e.target.value;
+        
+        // Si hay punto decimal, limitar a 2 decimales
+        if (value.includes('.')) {
+            const parts = value.split('.');
+            if (parts[1] && parts[1].length > 2) {
+                value = parts[0] + '.' + parts[1].substring(0, 2);
+                e.target.value = value;
+            }
+        }
+        
+        // Convertir a número y actualizar el formulario
+        const numValue = parseFloat(value) || 0;
+        form.setValue(field, numValue as any);
+    };
+
 
     return (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
@@ -218,9 +258,9 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({ onClose, onSuccess,
                                 <FormField label="Volume (ml)" required error={form.formState.errors.milliliters?.message}>
                                     <FloatingInput
                                         id="milliliters"
-                                        label='Milliliters'
+                                        label=''
                                         type="number"
-                                        registration={form.register("milliliters", { valueAsNumber: true })}
+                                        registration={form.register("milliliters", { onChange: handleNumberInput('milliliters') })}
                                         error={form.formState.errors.milliliters}
                                         icon={<FaCube />}
                                         min="1"
@@ -230,15 +270,16 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({ onClose, onSuccess,
                                 </FormField>
 
                                 <FormField label="Height (cm)" required error={form.formState.errors.height?.message}>
-                                    <TextInput
-                                        name="height"
-                                        value={form.watch("height")}
-                                        onChange={(e) => form.setValue("height", Number(e.target.value))}
+                                    <FloatingInput
+                                        id='height'
+                                        label=''
+                                        registration={form.register("height", { onChange: handleNumberInput('height')  })}
                                         type="number"
+                                        error={form.formState.errors.height}
+                                        icon={<FaRuler />}
                                         min="0.1"
                                         step="0.1"
                                         placeholder="25.0"
-                                        required
                                     />
                                 </FormField>
 
@@ -291,29 +332,35 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({ onClose, onSuccess,
                                 Pricing
                             </h3>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <FormField label="Cost" required error={form.formState.errors.cost?.message}>
-                                    <TextInput
-                                        name="cost"
-                                        value={form.watch("cost")}
-                                        onChange={(e) => form.setValue("cost", Number(e.target.value))}
+                                 <FormField label="Cost" required error={form.formState.errors.cost?.message}>
+                                    <FloatingInput
+                                        id='cost'
+                                        label=''
+                                        registration={form.register("cost", {
+                                           onChange: handleNumberInput('cost')
+                                        })}
+                                        error={form.formState.errors.cost}
+                                        icon={<MdOutlineAttachMoney />}
                                         type="number"
                                         min="0"
                                         step="0.01"
                                         placeholder="0.00"
-                                        required
                                     />
                                 </FormField>
 
                                 <FormField label="Retail Price" required error={form.formState.errors.retailPrice?.message}>
-                                    <TextInput
-                                        name="retailPrice"
-                                        value={form.watch("retailPrice")}
-                                        onChange={(e) => form.setValue("retailPrice", Number(e.target.value))}
+                                    <FloatingInput
+                                        id='retailPrice'
+                                        label=''
+                                        registration={form.register("retailPrice", {
+                                            onChange: handleNumberInput('retailPrice') 
+                                        })}
+                                        error={form.formState.errors.retailPrice}
                                         type="number"
+                                        icon={<IoIosPricetag />}
                                         min="0"
                                         step="0.01"
                                         placeholder="0.00"
-                                        required
                                     />
                                 </FormField>
                             </div>
@@ -381,12 +428,16 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({ onClose, onSuccess,
                                 {/* Campos adicionales - Ocupa 1 columnas */}
                                 <div className="md:col-span-2 flex flex-col gap-10 pt-6 h-full  w-full md:pl-20">
 
-                                    <FloatingInput
-                                        id="container"
-                                        label="Container"
-                                        registration={form.register("container")}
-                                        icon={<FaBox />}
-                                    />
+                                    <FormField label="Container Type" required>
+                                            
+                                        <Select
+                                            name="container"
+                                            value={form.watch("container") || "BOTTLE"}
+                                            onChange={(e) => form.setValue("container", e.target.value)}
+                                            options={containerOptions}
+                                            required
+                                        />
+                                    </FormField>
 
                                     <FloatingInput
                                         id="barcode"

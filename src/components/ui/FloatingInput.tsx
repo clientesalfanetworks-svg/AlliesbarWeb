@@ -43,13 +43,88 @@ export function FloatingInput({
   const inputType = type === "password" && showPassword ? "text" : type;
   const hasIcon = !!icon;
   const isPasswordField = type === "password";
-  
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setHasValue(e.target.value.length > 0);
   };
 
   const togglePasswordVisibility = () => {
     setShowPassword(!showPassword);
+  };
+
+  // Función mejorada para validar y filtrar input numérico
+  const handleNumericInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (type === "number") {
+      let value = e.target.value;
+      
+      // Permitir valores vacíos, números, punto decimal y signo negativo
+      const numericRegex = /^-?(\d+\.?\d*|\.\d+)?$/;
+      
+      if (value !== "" && !numericRegex.test(value)) {
+        // Bloquear caracteres no numéricos
+        e.preventDefault();
+        return false;
+      }
+      
+      // Si hay un valor, validar rangos
+      if (value !== "") {
+        const numValue = parseFloat(value);
+        
+        if (!isNaN(numValue)) {
+          // Validar min
+          if (min !== undefined && numValue < Number(min)) {
+            // Opcional: puedes decidir si bloquear o permitir y mostrar error
+            return false; // Para bloquear
+          }
+          
+          // Validar max
+          if (max !== undefined && numValue > Number(max)) {
+            // Opcional: puedes decidir si bloquear o permitir y mostrar error
+            return false; // Para bloquear
+          }
+        }
+      }
+    }
+    
+    return true;
+  };
+
+  // Manejar keypress para bloquear caracteres no válidos en tiempo real
+  const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (type === "number") {
+      const char = e.key;
+      const currentValue = e.currentTarget.value;
+      
+      // Permitir teclas de control (backspace, delete, arrow keys, etc.)
+      if (
+        char === "Backspace" ||
+        char === "Delete" ||
+        char === "Tab" ||
+        char === "Escape" ||
+        char === "Enter" ||
+        char === "ArrowLeft" ||
+        char === "ArrowRight" ||
+        char === "ArrowUp" ||
+        char === "ArrowDown"
+      ) {
+        return;
+      }
+      
+      // Permitir números
+      if (/^\d$/.test(char)) {
+        return;
+      }
+      
+      // Permitir punto decimal (solo uno)
+      if (char === "." && !currentValue.includes(".")) {
+        return;
+      }
+      
+    
+      
+      // Bloquear todo lo demás
+      e.preventDefault();
+    }
   };
 
   return (
@@ -61,7 +136,7 @@ export function FloatingInput({
             {icon}
           </div>
         )}
-        
+
         <input
           id={id}
           type={inputType}
@@ -86,9 +161,12 @@ export function FloatingInput({
             setIsFocused(false);
             setHasValue(e.target.value.length > 0);
           }}
+          onKeyDown={handleKeyPress}
           onChange={(e) => {
-            registration.onChange(e);
-            handleChange(e);
+            if (handleNumericInput(e)) {
+              registration.onChange(e);
+              handleChange(e);
+            }
           }}
         />
 
@@ -109,12 +187,10 @@ export function FloatingInput({
           htmlFor={id}
           className={`
             absolute text-sm duration-300 transform pointer-events-none origin-[0]
-            ${
-              isFocused || hasValue
-                ? `-translate-y-5 top-2 left-2 bg-white scale-75 z-10 px-1 ${
-                    error ? "text-red-500" : required ? "text-accent" : "text-gray-600"
-                  }`
-                : `top-3 ${hasIcon ? 'left-10' : 'left-4'} text-gray-500`
+            ${isFocused || hasValue
+              ? `-translate-y-5 top-2 left-2 bg-white scale-75 z-10 px-1 ${error ? "text-red-500" : required ? "text-accent" : "text-gray-600"
+              }`
+              : `top-3 ${hasIcon ? 'left-10' : 'left-4'} text-gray-500`
             }
           `}
         >
@@ -122,7 +198,7 @@ export function FloatingInput({
           {required && <span className="text-red-500 ml-1">*</span>}
         </label>
       </div>
-      
+
       {/* Error message */}
       {error && (
         <p className="text-xs text-red-600 mt-1">{error.message}</p>
