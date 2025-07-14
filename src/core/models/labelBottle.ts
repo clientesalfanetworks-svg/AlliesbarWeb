@@ -18,6 +18,7 @@ export interface Bottle {
   retailPrice: number;
   id_user: number;
   global_id: number;
+  status?: string;
 }
 
 export interface BottleLabel {

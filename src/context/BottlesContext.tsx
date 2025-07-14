@@ -8,7 +8,6 @@ interface BottlesContextType {
   error: string | null;
   successMessage: string | null;
   refreshData: () => Promise<void>;
-  createBottle: (user: Omit<Bottle, "id">) => Promise<void>;
   synchronizeBottles: () => Promise<void>;
   clearMessages: () => void;
 }
@@ -54,23 +53,6 @@ export function BottlesProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  // Crear botella
-  const createBottle = async (bottleData: Omit<Bottle, "id">) => {
-    setLoading(true);
-    clearMessages();
-    try {
-      const newBottle = await bottlesService.createBottle(bottleData);
-      setBottles(prev => [...prev, newBottle]);
-      setError(null);
-    } catch (err) {
-      setError("Error al crear la botella");
-      console.error("Error creating bottle:", err);
-      throw err;
-    } finally {
-      setLoading(false);
-    }
-  };
-
   // Sincronizar botellas
   const synchronizeBottles = async () => {
     setLoading(true);
@@ -103,7 +85,6 @@ export function BottlesProvider({ children }: { children: React.ReactNode }) {
     error,
     successMessage,
     refreshData,
-    createBottle,
     synchronizeBottles,
     clearMessages
   };

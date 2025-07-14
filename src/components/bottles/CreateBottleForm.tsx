@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/Button';
 import { FaTimes, FaWineBottle, FaTag, FaBarcode, FaUpload, FaTrash, FaCube, FaRuler } from 'react-icons/fa';
 import { MdOutlineAttachMoney } from 'react-icons/md';
 import { IoIosPricetag } from 'react-icons/io';
+import { useBottlesCatalog } from '@/context/BottlesCatalogProvider';
 
 // Schema de validación
 const bottleSchema = z.object({
@@ -44,7 +45,7 @@ interface CreateBottleFormProps {
 }
 
 const CreateBottleForm: React.FC<CreateBottleFormProps> = ({ onClose, onSuccess, isOpen }) => {
-    const { createBottle, loading } = useBottles();
+    const { createBottle, loading } = useBottlesCatalog();
     const [imagePreview, setImagePreview] = useState<string | null>(null);
     const [selectedFile, setSelectedFile] = useState<File | null>(null); 
 
@@ -93,7 +94,7 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({ onClose, onSuccess,
             }
 
             // Guardar el archivo para enviar al servidor
-            setSelectedFile(file); // ✅ Guardar el archivo real
+            setSelectedFile(file); // Guardar el archivo real
 
             // Crear preview para mostrar en el UI
             const reader = new FileReader();
@@ -108,7 +109,7 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({ onClose, onSuccess,
 
     const removeImage = () => {
         setImagePreview(null);
-        setSelectedFile(null); // ✅ Limpiar archivo
+        setSelectedFile(null); // Limpiar archivo
         form.setValue("photo", "");
         // Limpiar el input file
         const fileInput = document.getElementById("photo") as HTMLInputElement;
@@ -122,7 +123,7 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({ onClose, onSuccess,
             // Preparar datos con el archivo
             const bottleData = {
                 ...data,
-                photo: selectedFile || undefined // ✅ Enviar el archivo o undefined
+                photo: selectedFile || undefined // Enviar el archivo o undefined
             };
             
             await createBottle(bottleData as any);

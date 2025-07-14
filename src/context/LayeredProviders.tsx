@@ -5,6 +5,7 @@ import { SensorProvider } from "./SensorContext";
 import { NotificationProvider } from "./NotificationContext";
 import { AuthProvider } from "./AuthContext";
 import { BottleLabelProvider } from "./BottleLabelContext";
+import { BottlesCatalogProvider } from "./BottlesCatalogProvider";
 
 export enum Feature {
   BOTTLES = "bottles",
@@ -12,7 +13,8 @@ export enum Feature {
   USER = "user",
   NOTIFICATION = "notification",
   AUTH = 'auth',
-  BOTTLES_LABEL = 'bottles_label'  // <-- Asegúrate de que coincida con lo que usas en App.tsx
+  BOTTLES_LABEL = 'bottles_label',
+  CATALOG = 'Catalog'
 }
 
 type FeatureType = Feature;
@@ -48,6 +50,9 @@ export function LayeredProviders({ children, features }: LayeredProvidersProps) 
                 break;
             case Feature.BOTTLES_LABEL:  // <-- Este case debe coincidir con el enum
                 content = <BottleLabelProvider>{content}</BottleLabelProvider>;
+                break;
+            case Feature.CATALOG:
+                content = <BottlesCatalogProvider>{content}</BottlesCatalogProvider>;
                 break;
             default:
                 console.error(`¡Feature desconocida: ${feature}!`);

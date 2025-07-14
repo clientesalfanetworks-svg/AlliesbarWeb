@@ -1,11 +1,10 @@
 import { useState, useMemo } from 'react';
-import { FaPlus, FaWineBottle, FaSync } from 'react-icons/fa';
+import {  FaWineBottle, FaSync } from 'react-icons/fa';
 import BottleCard from "@/components/ui/BottleCard";
 import BottleFilters from "@/components/bottles/BottleFilters"
 import { useBottles } from '@/context/BottlesContext';
-import CreateBottleForm from '@/components/bottles/CreateBottleForm';
 import { Toast } from '@/components/ui/Toast';
-import { useUser } from '@/hooks/useUser';
+
 
 export default function Inventory() {
   const {
@@ -17,7 +16,6 @@ export default function Inventory() {
     clearMessages
   } = useBottles();
 
-  const { user } = useUser();
 
   const [filters, setFilters] = useState({
     search: '',
@@ -26,7 +24,6 @@ export default function Inventory() {
     priceRange: [0, 1000] as [number, number],
     sortBy: 'name'
   });
-  const [isCreateBottle, setIsCreateBottle] = useState(false);
   const [isSynchronizing, setIsSynchronizing] = useState(false);
 
   // Filtrar y ordenar botellas
@@ -83,11 +80,7 @@ export default function Inventory() {
     }
   };
 
-  const canAddBottle = useMemo(() => {
-    console.log("User role:", user?.role);
-    return user?.role === "SUPER_ADMIN";
-  }, [user]);
-
+  
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-6">
       <div className="max-w-7xl mx-auto">
@@ -121,25 +114,6 @@ export default function Inventory() {
                 {isSynchronizing ? 'Synchronizing...' : 'Synchronize Bottles'}
               </button>
 
-              {
-                canAddBottle && (
-                  <button
-                className={`
-                  flex items-center px-6 py-2 font-semibold rounded-lg transition-all duration-200
-                  ${loading
-                    ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                    : 'bg-accent-gradient text-dark hover:shadow-lg hover:scale-105 transform'
-                  }
-                `}
-                onClick={() => setIsCreateBottle(true)}
-                title="Add Bottle"
-                disabled={loading}
-              >
-                <FaPlus className="mr-2" />
-                Add Bottle
-              </button>
-                )
-              }
             </div>
           </div>
         </div>
@@ -200,15 +174,7 @@ export default function Inventory() {
         )}
       </div>
 
-      {
-        canAddBottle && (
-          <CreateBottleForm
-            isOpen={isCreateBottle}
-            onClose={() => setIsCreateBottle(false)}
-            onSuccess={() => setIsCreateBottle(false)}
-          />
-        )
-      }
+    
 
       {/* Toast de Error */}
       {error && (

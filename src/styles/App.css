@@ -59,9 +59,14 @@
   background-color: var(--color-accent);
 }
 
+.bg-accent-dark {
+  background-color: var(--color-accent-dark);
+}
+
 .border-accent {
    border-color: var(--color-accent);
 }
+
 
 .border-secondary {
   border-color: var(--color-super-secondary)

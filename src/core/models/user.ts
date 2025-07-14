@@ -95,3 +95,10 @@ export interface WebAuthnCredential {
     [key: string]: any;
   };
 }
+
+// Definir tipos de roles
+export enum UserRole {
+  USER = 'USER',
+  SUPER_ADMIN = "SUPER_ADMIN",
+  UNIVERSAL_SUPER_ADMIN = "UNIVERSAL_SUPER_ADMIN",
+}

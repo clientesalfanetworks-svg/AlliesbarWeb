@@ -16,6 +16,20 @@ class BottlesService {
         }
     }
 
+    async getCatalogBottles(): Promise<any> {
+        try {
+            const response = await api.get('/bottle');
+            if (!response.status || response.status !== 200) {
+                throw new Error('Error fetching catalog bottles');
+            }
+            console.log('Catalog bottles fetched successfully:', response.data);
+            return await response.data;
+        } catch (error) {
+            console.error('Error fetching catalog bottles:', error);
+            throw error;
+        }
+    }
+
     async createBottle(bottleData: Omit<Bottle, "id">): Promise<Bottle> {
         try {
             // Crear FormData
