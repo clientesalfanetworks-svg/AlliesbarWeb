@@ -7,7 +7,7 @@ class BottlesLabelService {
             if (!response.status || response.status !== 200) {
                 throw new Error('Error fetching bottles');
             }
-            console.log('Bottles fetched successfully:', response.data);
+      
             return await response.data;
         } catch (error) {
             console.error('Error fetching bottles:', error);
@@ -21,7 +21,7 @@ class BottlesLabelService {
             if (!response.status || response.status !== 200) {
                 throw new Error(`Error fetching bottle with ID ${id}`);
             }
-            console.log(`Bottle with ID ${id} fetched successfully:`, response.data);
+          
             return await response.data;
         } catch (error) {
             console.error(`Error fetching bottle with ID ${id}:`, error);

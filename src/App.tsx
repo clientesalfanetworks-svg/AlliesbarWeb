@@ -5,6 +5,7 @@ import Signin from "./pages/auth/Signin";
 import Home from "./pages/home/Home";
 import Profile from "./pages/profile/Profile";
 import ProtectedRoute from "./middleware/src/middleware/ProtectedRoute";
+import RoleProtectedRoute, { UserRole } from "./middleware/src/middleware/RoleProtectedRoute"; 
 import Dashboard from "./pages/dashboard/Dashboard";
 import Labels from "./pages/labels/Labels";
 import RedirectIfAuthenticated from "./middleware/src/middleware/RedirectIfAuthenticated";
@@ -16,6 +17,7 @@ import Settings from "./pages/settings/Settings";
 import Stations from "./pages/stations/Stations";
 import Inventory from "./pages/inventory/Inventory";
 import { Feature, LayeredProviders } from "./context/LayeredProviders";
+import Catalog from "./pages/catalog/Catalog";
 
 function App() {
   return (
@@ -42,49 +44,113 @@ function App() {
             <Route
               path="/bottle-reading"
               element={
-                <LayeredProviders features={[Feature.SENSOR]}>
-                  <Sensor />
-                </LayeredProviders>
+                <RoleProtectedRoute allowedRoles={[UserRole.USER, UserRole.SUPER_ADMIN, UserRole.UNIVERSAL_SUPER_ADMIN]}>
+                  <LayeredProviders features={[Feature.SENSOR]}>
+                    <Sensor />
+                  </LayeredProviders>
+                </RoleProtectedRoute>
               }
             />
             <Route
               path="/profile"
               element={
-                <LayeredProviders features={[Feature.USER]}>
-                  <Profile />
-                </LayeredProviders>
+                <RoleProtectedRoute allowedRoles={[UserRole.USER, UserRole.SUPER_ADMIN, UserRole.UNIVERSAL_SUPER_ADMIN]}>
+                  <LayeredProviders features={[Feature.USER]}>
+                    <Profile />
+                  </LayeredProviders>
+                </RoleProtectedRoute>
               }
             />
             <Route
               path="/inventory"
               element={
-                <LayeredProviders features={[Feature.BOTTLES]}>
-                  <Inventory />
-                </LayeredProviders>
+                <RoleProtectedRoute allowedRoles={[UserRole.USER, UserRole.SUPER_ADMIN, UserRole.UNIVERSAL_SUPER_ADMIN]}>
+                  <LayeredProviders features={[Feature.BOTTLES]}>
+                    <Inventory />
+                  </LayeredProviders>
+                </RoleProtectedRoute>
               }
             />
-            <Route path="/dashboard" element={<Dashboard />} />
+            <Route 
+              path="/dashboard" 
+              element={
+                <RoleProtectedRoute allowedRoles={[UserRole.USER, UserRole.SUPER_ADMIN, UserRole.UNIVERSAL_SUPER_ADMIN]}>
+                  <Dashboard />
+                </RoleProtectedRoute>
+              } 
+            />
+            <Route
+              path="/catalog"
+              element={
+                <RoleProtectedRoute allowedRoles={[UserRole.UNIVERSAL_SUPER_ADMIN]}>
+                  <LayeredProviders features={[Feature.CATALOG]}>
+                    <Catalog />
+                  </LayeredProviders>
+                </RoleProtectedRoute>
+              }
+            />
+
             <Route
               path="/labels"
               element={
-                <LayeredProviders features={[Feature.BOTTLES_LABEL]}>
-                  <Labels />
-                </LayeredProviders>
+                <RoleProtectedRoute allowedRoles={[UserRole.SUPER_ADMIN, UserRole.UNIVERSAL_SUPER_ADMIN]}>
+                  <LayeredProviders features={[Feature.BOTTLES_LABEL]}>
+                    <Labels />
+                  </LayeredProviders>
+                </RoleProtectedRoute>
               }
             />
-            <Route path="/events" element={<Events />} />
+            <Route 
+              path="/events" 
+              element={
+                <RoleProtectedRoute allowedRoles={[UserRole.SUPER_ADMIN, UserRole.UNIVERSAL_SUPER_ADMIN]}>
+                  <Events />
+                </RoleProtectedRoute>
+              } 
+            />
             <Route
               path="/users"
               element={
-                <LayeredProviders features={[Feature.USER]}>
-                  <Users />
-                </LayeredProviders>
+                <RoleProtectedRoute allowedRoles={[UserRole.SUPER_ADMIN, UserRole.UNIVERSAL_SUPER_ADMIN]}>
+                  <LayeredProviders features={[Feature.USER]}>
+                    <Users />
+                  </LayeredProviders>
+                </RoleProtectedRoute>
               }
             />
-            <Route path="/analytics" element={<Analytics />} />
-            <Route path="/exports" element={<Exports />} />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="/stations" element={<Stations />} />
+            <Route 
+              path="/analytics" 
+              element={
+                <RoleProtectedRoute allowedRoles={[UserRole.SUPER_ADMIN, UserRole.UNIVERSAL_SUPER_ADMIN]}>
+                  <Analytics />
+                </RoleProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/exports" 
+              element={
+                <RoleProtectedRoute allowedRoles={[UserRole.SUPER_ADMIN, UserRole.UNIVERSAL_SUPER_ADMIN]}>
+                  <Exports />
+                </RoleProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/stations" 
+              element={
+                <RoleProtectedRoute allowedRoles={[UserRole.SUPER_ADMIN, UserRole.UNIVERSAL_SUPER_ADMIN]}>
+                  <Stations />
+                </RoleProtectedRoute>
+              } 
+            />
+
+            <Route 
+              path="/settings" 
+              element={
+                <RoleProtectedRoute allowedRoles={[UserRole.UNIVERSAL_SUPER_ADMIN]}>
+                  <Settings />
+                </RoleProtectedRoute>
+              } 
+            />
           </Route>
         </Route>
       </Routes>

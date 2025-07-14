@@ -43,11 +43,19 @@ export const bottleColors
     WHITE: "White",
 }
 
+export const bottleContainers
+: Record<string, string>
+= {
+    BOTTLE: "Bottle",
+    CAN: "Can",
+}
+
 export enum BottleStatus {
     IN_STOCK = "IN_STOCK",
     LOW = "LOW",
     EMPTY = "EMPTY"
 }
+
 
 export enum TypeBottle {
   DARK_BEER = "DARK BEER",
@@ -60,3 +68,4 @@ export enum CategoryBottle {
   TEQUILA = "TEQUILA",
   VODKA = "VODKA",
 }
+

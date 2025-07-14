@@ -1,7 +1,6 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
-  FaChevronDown,
   FaChevronRight,
   FaHome,
   FaBoxOpen,
@@ -17,20 +16,27 @@ import {
   FaThLarge,
   FaUsersCog,
   FaChartPie,
+  FaChevronDown,
 } from "react-icons/fa";
 import { TbRulerMeasure2 } from "react-icons/tb";
 import type { IconType } from "react-icons";
+import { useUser } from "@/hooks/useUser";
+import  { UserRole } from "@/core/models/user";
+
+
 
 // Definir interfaces para los tipos
 interface MenuItem {
   name: string;
   path: string;
-  icon?: IconType; // Tipo para permitir cualquier icono de react-icons
+  icon?: IconType;
+  roles: UserRole[];
 }
 
 interface MenuSection {
   title: string;
-  icon?: IconType; // Icono opcional para la sección
+  icon?: IconType;
+  roles: UserRole[];
   items: MenuItem[];
 }
 
@@ -38,6 +44,11 @@ interface SidebarProps {
   isOpen: boolean;
   onClose: () => void;
 }
+
+// Función para verificar si el usuario tiene acceso
+const hasAccess = (userRole: UserRole, allowedRoles: UserRole[]): boolean => {
+  return allowedRoles.includes(userRole);
+};
 
 // Función para obtener el icono correspondiente a cada elemento del menú
 const getMenuItemIcon = (name: string): IconType => {
@@ -62,14 +73,34 @@ const getMenuItemIcon = (name: string): IconType => {
 const MenuSectionComponent = ({
   section,
   currentPath,
+  userRole,
 }: {
   section: MenuSection;
   currentPath: string;
+  userRole: UserRole | undefined;
 }) => {
+  const role = userRole || UserRole.SUPER_ADMIN; // Asegurarse de que siempre haya un rol definido
+  // Verificar si el usuario tiene acceso a esta sección
+  if (!hasAccess(role, section.roles)) {
+    return null;
+  }
+
+  // Filtrar items según el rol del usuario
+  const filteredItems = section.items.filter(item => 
+    hasAccess(role, item.roles)
+  );
+
+
+  // Si no hay items visibles, no mostrar la sección
+  if (filteredItems.length === 0) {
+    return null;
+  }
+
   const [isExpanded, setIsExpanded] = useState(
     // Expandir automáticamente si algún elemento de la sección está activo
-    section.items.some((item) => item.path === currentPath)
+    filteredItems.some((item) => item.path === currentPath)
   );
+  
   const SectionIcon = section.icon || FaChevronRight;
 
   return (
@@ -99,7 +130,7 @@ const MenuSectionComponent = ({
         }`}
       >
         <div className="pl-4 ml-2 mt-2 space-y-1">
-          {section.items.map((item, index) => {
+          {filteredItems.map((item, index) => {
             // Obtener el icono para este elemento del menú
             const Icon = item.icon || getMenuItemIcon(item.name);
 
@@ -135,39 +166,115 @@ const MenuSectionComponent = ({
 const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
   const location = useLocation();
   const currentPath = location.pathname;
+    const { user } = useUser();
 
-  // Opciones del menú lateral con iconos
+    const userRole = useMemo(() => {
+      return user?.role as UserRole | undefined;
+    }, [user])
+
+  // Opciones del menú lateral con roles definidos
   const menuSections: MenuSection[] = [
     {
       title: "Main",
-      icon: FaThLarge, // Icono de cuadrícula para la sección principal
+      icon: FaThLarge,
+      roles: [UserRole.USER, UserRole.SUPER_ADMIN, UserRole.UNIVERSAL_SUPER_ADMIN], 
       items: [
-        { name: "Dashboard", path: "/dashboard", icon: FaHome },
-        { name: "Inventory", path: "/inventory", icon: FaBoxOpen },
-        { name: "Bottle reading", path: "/bottle-reading", icon: TbRulerMeasure2},
-        { name: "Labels", path: "/labels", icon: FaTag },
+        { 
+          name: "Dashboard", 
+          path: "/dashboard", 
+          icon: FaHome,
+          roles: [UserRole.USER, UserRole.SUPER_ADMIN] 
+        },
+        { 
+          name: "Inventory", 
+          path: "/inventory", 
+          icon: FaBoxOpen,
+          roles: [UserRole.USER, UserRole.SUPER_ADMIN] 
+        },
+        { 
+          name: "Bottle reading", 
+          path: "/bottle-reading", 
+          icon: TbRulerMeasure2,
+          roles: [UserRole.USER, UserRole.SUPER_ADMIN] 
+        },
+        {
+          name: "Catalog",
+          path: "/catalog",
+          icon: FaWineBottle,
+          roles: [UserRole.UNIVERSAL_SUPER_ADMIN]
+        },
+        { 
+          name: "Labels", 
+          path: "/labels", 
+          icon: FaTag,
+          roles: [UserRole.SUPER_ADMIN] 
+        },
+        
       ],
     },
     {
       title: "Administration",
-      icon: FaUsersCog, // Icono de administración de usuarios
+      icon: FaUsersCog,
+      roles: [UserRole.SUPER_ADMIN],
       items: [
-        { name: "Users", path: "/users", icon: FaUsers },
-        { name: "Stations", path: "/stations", icon: FaServer },
-        { name: "Events", path: "/events", icon: FaCalendarAlt },
-        { name: "Alerts", path: "/alerts", icon: FaBell },
-        { name: "Settings", path: "/settings", icon: FaCog },
+        { 
+          name: "Users", 
+          path: "/users", 
+          icon: FaUsers,
+          roles: [UserRole.SUPER_ADMIN]
+        },
+        { 
+          name: "Stations", 
+          path: "/stations", 
+          icon: FaServer,
+          roles: [UserRole.SUPER_ADMIN] 
+        },
+        { 
+          name: "Events", 
+          path: "/events", 
+          icon: FaCalendarAlt,
+          roles: [UserRole.SUPER_ADMIN] 
+        },
+        { 
+          name: "Alerts", 
+          path: "/alerts", 
+          icon: FaBell,
+          roles: [UserRole.SUPER_ADMIN] 
+        },
+        { 
+          name: "Settings", 
+          path: "/settings", 
+          icon: FaCog,
+          roles: [UserRole.UNIVERSAL_SUPER_ADMIN]
+        },
       ],
     },
     {
       title: "Reports",
-      icon: FaChartPie, // Icono de gráficas para reportes
+      icon: FaChartPie,
+      roles: [UserRole.SUPER_ADMIN],
       items: [
-        { name: "Exports", path: "/exports", icon: FaFileExport },
-        { name: "Analytics", path: "/analytics", icon: FaChartBar },
+        { 
+          name: "Exports", 
+          path: "/exports", 
+          icon: FaFileExport,
+          roles: [UserRole.SUPER_ADMIN, UserRole.UNIVERSAL_SUPER_ADMIN]
+        },
+        { 
+          name: "Analytics", 
+          path: "/analytics", 
+          icon: FaChartBar,
+          roles: [UserRole.SUPER_ADMIN, UserRole.UNIVERSAL_SUPER_ADMIN] 
+        },
       ],
     },
+   
   ];
+  // Filtrar secciones según el rol del usuario
+  const filteredSections = menuSections.filter(section => 
+    hasAccess((userRole) || UserRole.USER, section.roles) 
+  );
+  
 
   return (
     <>
@@ -191,11 +298,12 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
             msOverflowStyle: 'none' // Para Internet Explorer
           }}
         >
-          {menuSections.map((section, index) => (
+          {filteredSections.map((section, index) => (
             <MenuSectionComponent
               key={index}
               section={section}
               currentPath={currentPath}
+              userRole={userRole}
             />
           ))}
         </div>

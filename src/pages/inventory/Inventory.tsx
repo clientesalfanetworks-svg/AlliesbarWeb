@@ -1,21 +1,22 @@
 import { useState, useMemo } from 'react';
-import { FaPlus, FaWineBottle, FaSync } from 'react-icons/fa';
+import {  FaWineBottle, FaSync } from 'react-icons/fa';
 import BottleCard from "@/components/ui/BottleCard";
 import BottleFilters from "@/components/bottles/BottleFilters"
 import { useBottles } from '@/context/BottlesContext';
-import CreateBottleForm from '@/components/bottles/CreateBottleForm';
 import { Toast } from '@/components/ui/Toast';
 
+
 export default function Inventory() {
-  const { 
-    bottles, 
+  const {
+    bottles,
     loading,
-    synchronizeBottles, 
-    error, 
+    synchronizeBottles,
+    error,
     successMessage,
-    clearMessages 
+    clearMessages
   } = useBottles();
-  
+
+
   const [filters, setFilters] = useState({
     search: '',
     type: '',
@@ -23,7 +24,6 @@ export default function Inventory() {
     priceRange: [0, 1000] as [number, number],
     sortBy: 'name'
   });
-  const [isCreateBottle, setIsCreateBottle] = useState(false);
   const [isSynchronizing, setIsSynchronizing] = useState(false);
 
   // Filtrar y ordenar botellas
@@ -80,6 +80,7 @@ export default function Inventory() {
     }
   };
 
+  
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-6">
       <div className="max-w-7xl mx-auto">
@@ -97,15 +98,15 @@ export default function Inventory() {
 
             <div className="flex items-center gap-3">
               {/* Action Buttons */}
-              <button 
+              <button
                 className={`
                   flex items-center px-4 py-2 rounded-lg transition-all duration-200
                   ${isSynchronizing || loading
-                    ? 'bg-gray-300 text-gray-500 cursor-not-allowed' 
+                    ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
                     : 'bg-gray-100 text-gray-600 hover:bg-gray-200 hover:scale-105'
                   }
                 `}
-                onClick={handleSynchronizeBottles} 
+                onClick={handleSynchronizeBottles}
                 title="Synchronize Bottles"
                 disabled={isSynchronizing || loading}
               >
@@ -113,21 +114,6 @@ export default function Inventory() {
                 {isSynchronizing ? 'Synchronizing...' : 'Synchronize Bottles'}
               </button>
 
-              <button 
-                className={`
-                  flex items-center px-6 py-2 font-semibold rounded-lg transition-all duration-200
-                  ${loading
-                    ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                    : 'bg-accent-gradient text-dark hover:shadow-lg hover:scale-105 transform'
-                  }
-                `}
-                onClick={() => setIsCreateBottle(true)} 
-                title="Add Bottle"
-                disabled={loading}
-              >
-                <FaPlus className="mr-2" />
-                Add Bottle
-              </button>
             </div>
           </div>
         </div>
@@ -188,27 +174,23 @@ export default function Inventory() {
         )}
       </div>
 
-      <CreateBottleForm 
-        isOpen={isCreateBottle} 
-        onClose={() => setIsCreateBottle(false)} 
-        onSuccess={() => setIsCreateBottle(false)} 
-      />
+    
 
       {/* Toast de Error */}
       {error && (
-        <Toast 
-          type='error'  
-          message={error} 
-          onClose={clearMessages} 
+        <Toast
+          type='error'
+          message={error}
+          onClose={clearMessages}
         />
       )}
 
       {/* Toast de Éxito */}
       {successMessage && (
-        <Toast 
-          type='success'  
-          message={successMessage} 
-          onClose={clearMessages} 
+        <Toast
+          type='success'
+          message={successMessage}
+          onClose={clearMessages}
         />
       )}
     </div>

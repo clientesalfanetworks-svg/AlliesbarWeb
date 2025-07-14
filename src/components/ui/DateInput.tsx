@@ -1,5 +1,5 @@
 import React from 'react';
-import { FaCalendarAlt } from 'react-icons/fa';
+import { FaCalendar, FaCalendarAlt } from 'react-icons/fa';
 
 interface DateInputProps {
   name: string;
@@ -42,7 +42,7 @@ export const DateInput: React.FC<DateInputProps> = ({
           ${className}
         `}
       />
-      <FaCalendarAlt className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none text-sm" />
+     
     </div>
   );
 };
