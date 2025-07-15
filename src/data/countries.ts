@@ -552,10 +552,6 @@ export const COUNTRIES = [
     value: "NL",
   },
   {
-    title: "Netherlands Antilles",
-    value: "AN",
-  },
-  {
     title: "New Caledonia",
     value: "NC",
   },
@@ -690,6 +686,10 @@ export const COUNTRIES = [
   {
     title: "Saudi Arabia",
     value: "SA",
+  },
+  {
+    title: "Scotland",
+    value: "GB-SCT",
   },
   {
     title: "Senegal",
@@ -882,5 +882,85 @@ export const COUNTRIES = [
   {
     title: "Zimbabwe",
     value: "ZW",
+  },
+    {
+    title: "Wales",
+    value: "GB-WLS",
+  },
+  {
+    title: "Northern Ireland",
+    value: "GB-NIR",
+  },
+  {
+    title: "Guadeloupe",
+    value: "GP",
+  },
+  {
+    title: "Martinique",
+    value: "MQ",
+  },
+  {
+    title: "French Guiana",
+    value: "GF",
+  },
+  {
+    title: "Saint Barthelemy",
+    value: "BL",
+  },
+  {
+    title: "Saint Helena",
+    value: "SH",
+  },
+  {
+    title: "Saint Martin (French part)",
+    value: "MF",
+  },
+  {
+    title: "Montserrat",
+    value: "MS",
+  },
+  {
+    title: "Pitcairn Islands",
+    value: "PN",
+  },
+  {
+    title: "Tokelau",
+    value: "TK",
+  },
+  {
+    title: "Wallis and Futuna",
+    value: "WF",
+  },
+  {
+    title: "Bouvet Island",
+    value: "BV",
+  },
+  {
+    title: "Christmas Island",
+    value: "CX",
+  },
+  {
+    title: "Cocos (Keeling) Islands",
+    value: "CC",
+  },
+  {
+    title: "Norfolk Island",
+    value: "NF",
+  },
+  {
+    title: "South Georgia and the South Sandwich Islands",
+    value: "GS",
+  },
+  {
+    title: "Heard Island and McDonald Islands",
+    value: "HM",
+  },
+  {
+    title: "French Southern Territories",
+    value: "TF",
+  },
+  {
+    title: "Antarctica",
+    value: "AQ",
   },
 ] as const;

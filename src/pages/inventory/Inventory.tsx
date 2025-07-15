@@ -164,10 +164,10 @@ export default function Inventory() {
             {filteredBottles.map(bottle => (
               <BottleCard
                 key={bottle.id}
-                {...bottle}
-                onEdit={(id) => handleBottleAction('edit', id)}
-                onDelete={(id) => handleBottleAction('delete', id)}
-                onView={(id) => handleBottleAction('view', id)}
+              bottle={bottle}
+                // onEdit={(id) => handleBottleAction('edit', id)}
+                // onDelete={(id) => handleBottleAction('delete', id)}
+                // onView={(id) => handleBottleAction('view', id)}
               />
             ))}
           </div>

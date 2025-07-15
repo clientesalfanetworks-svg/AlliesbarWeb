@@ -17,6 +17,7 @@ import {
   FaUsersCog,
   FaChartPie,
   FaChevronDown,
+  FaQrcode,
 } from "react-icons/fa";
 import { TbRulerMeasure2 } from "react-icons/tb";
 import type { IconType } from "react-icons";
@@ -202,6 +203,12 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
           path: "/catalog",
           icon: FaWineBottle,
           roles: [UserRole.UNIVERSAL_SUPER_ADMIN]
+        },
+        {
+          name: "Quick Checkout",
+          path: "/checkout",
+          icon: FaQrcode,
+          roles: [UserRole.USER, UserRole.SUPER_ADMIN]
         },
         { 
           name: "Labels", 
