@@ -18,6 +18,8 @@ import Stations from "./pages/stations/Stations";
 import Inventory from "./pages/inventory/Inventory";
 import { Feature, LayeredProviders } from "./context/LayeredProviders";
 import Catalog from "./pages/catalog/Catalog";
+import QuickCheckout from "./pages/checkout/Checkout";
+import InventoryLabels from "./pages/inventory/InventoryLabels";
 
 function App() {
   return (
@@ -86,6 +88,28 @@ function App() {
                   <LayeredProviders features={[Feature.CATALOG]}>
                     <Catalog />
                   </LayeredProviders>
+                </RoleProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/checkout"
+              element={
+                <RoleProtectedRoute allowedRoles={[UserRole.USER, UserRole.SUPER_ADMIN]}>
+                  <LayeredProviders features={[]}>
+                    <QuickCheckout onClose={() =>{}} onSuccess={() =>{}}/>
+                  </LayeredProviders>
+                </RoleProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/inventory/:idBottle"
+              element={
+                <RoleProtectedRoute allowedRoles={[UserRole.USER, UserRole.SUPER_ADMIN]}>
+                  <LayeredProviders features={[]}>
+                    <InventoryLabels />
+                  </LayeredProviders> 
                 </RoleProtectedRoute>
               }
             />
