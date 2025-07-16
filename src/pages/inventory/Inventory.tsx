@@ -1,21 +1,24 @@
 import { useState, useMemo } from 'react';
-import { FaPlus, FaWineBottle, FaSync } from 'react-icons/fa';
+import {  FaWineBottle, FaSync } from 'react-icons/fa';
 import BottleCard from "@/components/ui/BottleCard";
 import BottleFilters from "@/components/bottles/BottleFilters"
 import { useBottles } from '@/context/BottlesContext';
-import CreateBottleForm from '@/components/bottles/CreateBottleForm';
 import { Toast } from '@/components/ui/Toast';
+import { useNavigate } from 'react-router-dom';
+
 
 export default function Inventory() {
-  const { 
-    bottles, 
+  const {
+    bottles,
     loading,
-    synchronizeBottles, 
-    error, 
+    error,
     successMessage,
-    clearMessages 
+    clearMessages
   } = useBottles();
-  
+
+  const navigate = useNavigate();
+
+
   const [filters, setFilters] = useState({
     search: '',
     type: '',
@@ -23,8 +26,6 @@ export default function Inventory() {
     priceRange: [0, 1000] as [number, number],
     sortBy: 'name'
   });
-  const [isCreateBottle, setIsCreateBottle] = useState(false);
-  const [isSynchronizing, setIsSynchronizing] = useState(false);
 
   // Filtrar y ordenar botellas
   const filteredBottles = useMemo(() => {
@@ -64,22 +65,9 @@ export default function Inventory() {
     });
   };
 
-  const handleBottleAction = (action: string, id: string) => {
-    console.log(`${action} bottle with id: ${id}`);
-    // Implementar acciones aquí
-  };
 
-  const handleSynchronizeBottles = async () => {
-    setIsSynchronizing(true);
-    try {
-      await synchronizeBottles();
-    } catch (error) {
-      console.error("Error synchronizing bottles:", error);
-    } finally {
-      setIsSynchronizing(false);
-    }
-  };
-
+ 
+  
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-6">
       <div className="max-w-7xl mx-auto">
@@ -96,38 +84,8 @@ export default function Inventory() {
             </div>
 
             <div className="flex items-center gap-3">
-              {/* Action Buttons */}
-              <button 
-                className={`
-                  flex items-center px-4 py-2 rounded-lg transition-all duration-200
-                  ${isSynchronizing || loading
-                    ? 'bg-gray-300 text-gray-500 cursor-not-allowed' 
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200 hover:scale-105'
-                  }
-                `}
-                onClick={handleSynchronizeBottles} 
-                title="Synchronize Bottles"
-                disabled={isSynchronizing || loading}
-              >
-                <FaSync className={`mr-2 ${isSynchronizing ? 'animate-spin' : ''}`} />
-                {isSynchronizing ? 'Synchronizing...' : 'Synchronize Bottles'}
-              </button>
+              
 
-              <button 
-                className={`
-                  flex items-center px-6 py-2 font-semibold rounded-lg transition-all duration-200
-                  ${loading
-                    ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                    : 'bg-accent-gradient text-dark hover:shadow-lg hover:scale-105 transform'
-                  }
-                `}
-                onClick={() => setIsCreateBottle(true)} 
-                title="Add Bottle"
-                disabled={loading}
-              >
-                <FaPlus className="mr-2" />
-                Add Bottle
-              </button>
             </div>
           </div>
         </div>
@@ -144,9 +102,7 @@ export default function Inventory() {
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
             <div className="bg-white rounded-lg p-8 flex flex-col items-center">
               <FaSync className="text-4xl text-primary animate-spin mb-4" />
-              <p className="text-lg font-medium text-gray-700">
-                {isSynchronizing ? 'Synchronizing bottles...' : 'Loading...'}
-              </p>
+              
               <p className="text-sm text-gray-500 mt-2">
                 Please wait while we update your inventory
               </p>
@@ -178,37 +134,34 @@ export default function Inventory() {
             {filteredBottles.map(bottle => (
               <BottleCard
                 key={bottle.id}
-                {...bottle}
-                onEdit={(id) => handleBottleAction('edit', id)}
-                onDelete={(id) => handleBottleAction('delete', id)}
-                onView={(id) => handleBottleAction('view', id)}
+              bottle={bottle}
+                // onEdit={(id) => handleBottleAction('edit', id)}
+                // onDelete={(id) => handleBottleAction('delete', id)}
+                // onView={(id) => handleBottleAction('view', id)}
+                onClick={() => navigate(`/inventory/${bottle.id}`)}
               />
             ))}
           </div>
         )}
       </div>
 
-      <CreateBottleForm 
-        isOpen={isCreateBottle} 
-        onClose={() => setIsCreateBottle(false)} 
-        onSuccess={() => setIsCreateBottle(false)} 
-      />
+    
 
       {/* Toast de Error */}
       {error && (
-        <Toast 
-          type='error'  
-          message={error} 
-          onClose={clearMessages} 
+        <Toast
+          type='error'
+          message={error}
+          onClose={clearMessages}
         />
       )}
 
       {/* Toast de Éxito */}
       {successMessage && (
-        <Toast 
-          type='success'  
-          message={successMessage} 
-          onClose={clearMessages} 
+        <Toast
+          type='success'
+          message={successMessage}
+          onClose={clearMessages}
         />
       )}
     </div>

@@ -8,7 +8,6 @@ interface BottlesContextType {
   error: string | null;
   successMessage: string | null;
   refreshData: () => Promise<void>;
-  createBottle: (user: Omit<Bottle, "id">) => Promise<void>;
   synchronizeBottles: () => Promise<void>;
   clearMessages: () => void;
 }
@@ -37,29 +36,18 @@ export function BottlesProvider({ children }: { children: React.ReactNode }) {
       const data = await bottlesService.getBottles();
 
       const bottlesApi = data.data || [];
+      bottlesApi.forEach((bottle: Bottle) => {
+        // Convertir las fechas de string a Date si es necesario
+        if (bottle.photo) {
+          bottle.photo = import.meta.env.VITE_API_URL + bottle.photo;
+        }
+      });
     
       setBottles(bottlesApi);
       setError(null);
     } catch (err) {
       setError("Error al cargar las botellas");
       console.error("Error fetching bottles:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Crear botella
-  const createBottle = async (bottleData: Omit<Bottle, "id">) => {
-    setLoading(true);
-    clearMessages();
-    try {
-      const newBottle = await bottlesService.createBottle(bottleData);
-      setBottles(prev => [...prev, newBottle]);
-      setError(null);
-    } catch (err) {
-      setError("Error al crear la botella");
-      console.error("Error creating bottle:", err);
-      throw err;
     } finally {
       setLoading(false);
     }
@@ -97,7 +85,6 @@ export function BottlesProvider({ children }: { children: React.ReactNode }) {
     error,
     successMessage,
     refreshData,
-    createBottle,
     synchronizeBottles,
     clearMessages
   };

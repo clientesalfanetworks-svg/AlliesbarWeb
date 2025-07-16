@@ -8,6 +8,7 @@ import BottleLabelPagination from './BottleLabelPagination';
 import BottleLabelDetailModal from './BottleLabelDetailModal';
 import { FaSync } from 'react-icons/fa';
 import type { BottleLabel } from '@/core/models/labelBottle'; 
+import Loader from '../ui/Loader';
 
 const BottleLabelManager: React.FC = () => {
   const manager = useBottleLabelManager();
@@ -37,9 +38,10 @@ const BottleLabelManager: React.FC = () => {
     setIsSynchronizing(true);
     try {
       // Here we call the synchronization function from the manager
-      await manager.refreshData();
+     
       // You could also add a specific function for synchronization in the hook
-      // await manager.synchronizeLabels();
+      await manager.synchronizeBottles();
+       await manager.refreshData();
     } catch (error) {
       console.error("Error synchronizing bottle labels:", error);
     } finally {
@@ -59,9 +61,7 @@ const BottleLabelManager: React.FC = () => {
   
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center p-12">
-        <div className="spinner-accent animate-spin rounded-full h-12 w-12 border-4"></div>
-      </div>
+      <Loader />
     );
   }
   
