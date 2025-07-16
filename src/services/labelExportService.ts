@@ -1,19 +1,45 @@
 import type { BottleLabel } from '@/core/models/labelBottle';
+import { jwtDecode } from 'jwt-decode';
+
+interface DecodedToken {
+  clientName?: string;
+  name?: string;
+  [key: string]: any;
+}
 
 /**
  * Service for exporting bottle labels in different formats
  */
 class LabelExportService {
   /**
+   * Gets the client name from the JWT token
+   * @returns Client name or fallback text
+   */
+  getClientName(): string {
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) return "ALLIESBAR";
+      
+      const decoded = jwtDecode<DecodedToken>(token);
+      return decoded.clientName || decoded.name || "ALLIESBAR";
+    } catch (error) {
+      console.error("Error decoding token:", error);
+      return "ALLIESBAR";
+    }
+  }
+  /**
    * Generates a printable HTML document for bottle labels
    * @param labels Array of bottle labels to include in the export
    * @returns HTML string ready for printing
    */
   generateLabelsHtml(labels: BottleLabel[]): string {
+    // Get the client name from the JWT token
+    const clientName = this.getClientName();
+    
     // Create an HTML template for printing
     const labelsHtml = labels.map((label) => {
       const bottle = label.bottle;
-      // Format the QR code and label information as per the design
+      // Format the QR code and label information as per the design - each in its own container
       return `
         <div class="label-container">
           <!-- Label Container - 58mm width -->
@@ -29,9 +55,9 @@ class LabelExportService {
               <!-- Text Information on the right -->
               <div class="label-text">
                 <div class="label-sn">SN: ${bottle.id || ''}</div>
-                <div class="label-type">${bottle.type || 'N/A'}</div>
+                <div class="label-category">${bottle.category || 'N/A'}</div>
                 <div class="label-brand">${bottle.brand || 'N/A'}</div>
-                <div class="label-location">${bottle.manufacture || 'N/A'}</div>
+                <div class="label-location">${clientName || 'ALLIESBAR'}</div>
               </div>
             </div>
           </div>
@@ -50,48 +76,54 @@ class LabelExportService {
               body {
                 margin: 0;
                 padding: 0;
+                width: 58mm;
               }
               .labels-wrapper {
-                display: flex;
-                flex-wrap: wrap;
-                justify-content: center;
+                display: block;
+                width: 58mm;
               }
               @page {
-                size: auto;
-                margin: 10mm;
+                size: 58mm auto;
+                margin: 0;
+              }
+              .label-container {
+                page-break-after: always;
+                page-break-inside: avoid;
+                height: auto;
               }
             }
-            body {
+            html, body {
               font-family: Arial, sans-serif;
               margin: 0;
               padding: 0;
               color: #000;
+              width: 58mm;
+              max-width: 58mm;
             }
             .labels-wrapper {
-              display: flex;
-              flex-wrap: wrap;
-              justify-content: flex-start;
-              gap: 5mm;
-              padding: 5mm;
+              display: block;
+              width: 58mm;
             }
             .label-container {
               width: 58mm;
-              margin: 10mm auto;
-              page-break-inside: avoid;
+              margin: 0 auto;
+              box-sizing: border-box;
+              overflow: hidden;
             }
             .label {
-              padding: 3mm;
+              padding: 1mm;
             }
             .label-content {
               display: flex;
-              border: 2px dashed #000;
-              border-radius: 6mm;
-              padding: 2mm;
+              border: 1.5px dashed #000;
+              border-radius: 4mm;
+              padding: 1mm;
               align-items: center;
+              box-sizing: border-box;
             }
             .qr-code {
-              width: 20mm;
-              height: 20mm;
+              width: 16mm;
+              height: 16mm;
               margin-right: 2mm;
               flex-shrink: 0;
             }
@@ -112,25 +144,26 @@ class LabelExportService {
             .label-text {
               flex: 1;
               text-align: right;
-              line-height: 1.2;
+              line-height: 1.1;
             }
             .label-sn {
-              font-size: 9pt;
+              font-size: 8pt;
               font-weight: bold;
-              margin-bottom: 1mm;
+              margin-bottom: 0.5mm;
             }
-            .label-type {
-              font-size: 10pt;
+            .label-category {
+              font-size: 9pt;
               font-weight: bold;
             }
             .label-brand {
-              font-size: 10pt;
+              font-size: 9pt;
               font-weight: bold;
-              margin-bottom: 1mm;
+              margin-bottom: 0.5mm;
             }
             .label-location {
-              font-size: 8pt;
+              font-size: 7pt;
             }
+            .qr-placeholder {
               display: flex;
               justify-content: center;
               align-items: center;
@@ -171,10 +204,49 @@ class LabelExportService {
     
     if (printWindow) {
       printWindow.onload = () => {
-        // Automatically trigger the print dialog
-        printWindow.print();
-        // Clean up by revoking the object URL
-        URL.revokeObjectURL(url);
+        // Add print-specific script to properly configure printing
+        const styleElement = printWindow.document.createElement('style');
+        styleElement.textContent = `
+          @page {
+            size: 58mm auto !important;
+            margin: 0 !important;
+          }
+          html, body {
+            width: 58mm !important;
+            margin: 0 !important;
+            padding: 0 !important;
+          }
+        `;
+        printWindow.document.head.appendChild(styleElement);
+        
+        // Add script to configure print settings
+        const scriptElement = printWindow.document.createElement('script');
+        scriptElement.textContent = `
+          // Function to handle print settings
+          function configurePrint() {
+            const mediaQueryList = window.matchMedia('print');
+            mediaQueryList.addListener(function(mql) {
+              if (!mql.matches) {
+                // Print dialog was closed
+                window.close();
+              }
+            });
+          }
+          
+          // Configure before printing
+          configurePrint();
+        `;
+        printWindow.document.head.appendChild(scriptElement);
+        
+        // Short delay to ensure styles are applied
+        setTimeout(() => {
+          // Automatically trigger the print dialog
+          printWindow.print();
+          // Clean up by revoking the object URL (only after printing)
+          printWindow.onafterprint = () => {
+            URL.revokeObjectURL(url);
+          };
+        }, 200);
       };
     }
   }
