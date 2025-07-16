@@ -15,7 +15,7 @@ export default function Header() {
         sidebarPinned && isLargeScreen ? "md:pl-64" : ""
       } transition-all duration-300`}
     >
-      <header className="bg-primary-gradient text-white shadow-lg fixed top-0 left-0 right-0 z-50">
+      <header className="bg-navy-700 text-white shadow-lg fixed top-0 left-0 right-0 z-50">
         <div className="container mx-auto px-4 py-3 flex items-center justify-between">
           {/* Hamburger menu */}
           <div className="flex items-center space-x-6">

@@ -17,7 +17,6 @@ import {
   FaUsersCog,
   FaChartPie,
   FaChevronDown,
-  FaQrcode,
 } from "react-icons/fa";
 import { TbRulerMeasure2 } from "react-icons/tb";
 import type { IconType } from "react-icons";
@@ -291,7 +290,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
       )}
       {/* Sidebar - Posicionado debajo del header, SIN BORDE LATERAL */}
       <aside
-        className={`fixed top-16 left-0 h-[calc(100%-4rem)] w-64 bg-primary-gradient text-white z-40 
+        className={`fixed top-16 left-0 h-[calc(100%-4rem)] w-64 bg-navy-700 text-white z-40 
                transition-transform transform duration-300 ease-in-out
                ${isOpen ? "translate-x-0" : "-translate-x-full"}
                shadow-lg shadow-black/20`}

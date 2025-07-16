@@ -61,8 +61,8 @@ const BottleLabelDetailModal: React.FC<BottleLabelDetailModalProps> = ({
                 <span className="inline-block px-3 py-1 bg-white/90 text-accent text-sm font-semibold rounded-full mb-1">
                   {bottle.category}
                 </span>
-                <h2 className="text-xl font-bold text-white">{bottle.name}</h2>
-                <p className="text-white/80 text-sm">{bottle.brand}</p>
+                <h2 className="text-xl font-bold text-navy-700">{bottle.name}</h2>
+                <p className="text-navy-700 text-sm">{bottle.brand}</p>
               </div>
               
               <div className="bg-white/10 backdrop-blur-md rounded-full">

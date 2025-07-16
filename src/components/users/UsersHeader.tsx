@@ -18,7 +18,7 @@ export function UsersHeader({ onAddUser, onSearch, totalUsers }: UsersHeaderProp
   return (
     <div className="bg-gradient-to-br from-white to-gray-50 rounded-xl shadow-lg mb-6 border border-gray-100 overflow-hidden">
       {/* Header con los colores de la nueva paleta */}
-      <div className="bg-primary-gradient text-white p-4">
+      <div className="bg-navy-700 text-white p-4">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center">
             <div className="bg-white/20 p-2 rounded-lg mr-3">

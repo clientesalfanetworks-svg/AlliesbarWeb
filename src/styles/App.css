@@ -1,18 +1,22 @@
 :root {
-   /* Colores principales - Elegancia y sofisticación */
-  --color-primary: #1a1a2e;        /* Azul marino muy oscuro - sofisticado */
-  --color-primary-800: #16213e;    /* Variación más clara */
-  --color-primary-600: #0f172b;    /* Actual como fallback */
+   /* Nueva paleta de colores - Blanco y Azul Marino */
+  --color-primary: #ffffffcb;      /* Blanco como color primario */
+  --color-primary-800: #F5F5F5;  /* Variación más clara */
+  --color-primary-600: #FAFAFA;  /* Actual como fallback */
   
-
+  /* Nuevos colores de acento - Azul marino */
+  --color-navy-700: #0F3460;     /* Azul marino principal */
+  --color-navy-800: #0B2545;     /* Azul marino más oscuro */
+  --color-navy-900: #061E3C;     /* Azul marino muy oscuro */
+  --color-navy-950: #051630;     /* Azul marino extremadamente oscuro */
   
-  --color-secondary: #6c757d;   /* Gris - Color secundario existente */
+  --color-secondary: #6c757d;    /* Gris - Color secundario existente */
   --color-super-secondary: #d1d5dc; /* Gris claro - Color secundario mejorado */
   /* Colores de estado */
-  --color-dark: #000000;        /* Negro - Texto principal, fondos oscuros */
-  --color-light: #FFFFFF;       /* Blanco - Fondos claros, texto sobre oscuro */
-  --color-accent: #eab308;
-  --color-accent-dark: #f59e0b; 
+  --color-dark: #000000;         /* Negro - Texto principal, fondos oscuros */
+  --color-light: #FFFFFF;        /* Blanco - Fondos claros, texto sobre oscuro */
+  --color-accent: #0F3460;       /* Cambiado de dorado a azul marino */
+  --color-accent-dark: #0B2545;  /* Cambiado de dorado oscuro a azul marino oscuro */
 
 
   --color-text-primary: #000000;
@@ -81,7 +85,43 @@
   background-image: linear-gradient(135deg, var(--color-accent), var(--color-accent-dark)); 
 }
 
-
 .bg-primary-gradient {
   background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-800) 100%);
+}
+
+/* Nuevas clases para los colores de azul marino */
+.text-navy-700 {
+  color: var(--color-navy-700);
+}
+
+.text-navy-800 {
+  color: var(--color-navy-800);
+}
+
+.text-navy-900 {
+  color: var(--color-navy-900);
+}
+
+.text-navy-950 {
+  color: var(--color-navy-950);
+}
+
+.bg-navy-50 {
+  background-color: rgba(15, 52, 96, 0.05);
+}
+
+.bg-navy-700 {
+  background-color: var(--color-navy-700);
+}
+
+.bg-navy-800 {
+  background-color: var(--color-navy-800);
+}
+
+.bg-navy-900 {
+  background-color: var(--color-navy-900);
+}
+
+.bg-navy-950 {
+  background-color: var(--color-navy-950);
 }

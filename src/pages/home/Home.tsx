@@ -3,7 +3,7 @@ import { Outlet } from "react-router-dom";
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-primary-gradient">
+    <div className="min-h-screen bg-gray-100">
       <Header />
       <main className="">
         <Outlet />
