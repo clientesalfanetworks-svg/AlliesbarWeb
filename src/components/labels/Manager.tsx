@@ -38,9 +38,10 @@ const BottleLabelManager: React.FC = () => {
     setIsSynchronizing(true);
     try {
       // Here we call the synchronization function from the manager
-      await manager.refreshData();
+     
       // You could also add a specific function for synchronization in the hook
-      // await manager.synchronizeLabels();
+      await manager.synchronizeBottles();
+       await manager.refreshData();
     } catch (error) {
       console.error("Error synchronizing bottle labels:", error);
     } finally {

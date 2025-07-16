@@ -118,7 +118,7 @@ function App() {
               path="/labels"
               element={
                 <RoleProtectedRoute allowedRoles={[UserRole.SUPER_ADMIN, UserRole.UNIVERSAL_SUPER_ADMIN]}>
-                  <LayeredProviders features={[Feature.BOTTLES_LABEL]}>
+                  <LayeredProviders features={[Feature.BOTTLES_LABEL, Feature.BOTTLES]}>
                     <Labels />
                   </LayeredProviders>
                 </RoleProtectedRoute>
