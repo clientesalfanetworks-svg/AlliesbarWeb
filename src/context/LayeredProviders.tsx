@@ -6,6 +6,7 @@ import { NotificationProvider } from "./NotificationContext";
 import { AuthProvider } from "./AuthContext";
 import { BottleLabelProvider } from "./BottleLabelContext";
 import { BottlesCatalogProvider } from "./BottlesCatalogProvider";
+import { InventoriesProvider } from "./InventoryContext";
 
 export enum Feature {
   BOTTLES = "bottles",
@@ -14,7 +15,8 @@ export enum Feature {
   NOTIFICATION = "notification",
   AUTH = 'auth',
   BOTTLES_LABEL = 'bottles_label',
-  CATALOG = 'Catalog'
+  CATALOG = 'catalog',
+  INVENTORY = 'inventories',
 }
 
 type FeatureType = Feature;
@@ -53,6 +55,9 @@ export function LayeredProviders({ children, features }: LayeredProvidersProps) 
                 break;
             case Feature.CATALOG:
                 content = <BottlesCatalogProvider>{content}</BottlesCatalogProvider>;
+                break;
+            case Feature.INVENTORY:
+                content = <InventoriesProvider>{content}</InventoriesProvider>;
                 break;
             default:
                 console.error(`¡Feature desconocida: ${feature}!`);

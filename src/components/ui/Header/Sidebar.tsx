@@ -203,12 +203,12 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
           icon: FaWineBottle,
           roles: [UserRole.UNIVERSAL_SUPER_ADMIN]
         },
-        // {
-        //   name: "Quick Checkout",
-        //   path: "/checkout",
-        //   icon: FaQrcode,
-        //   roles: [UserRole.USER, UserRole.SUPER_ADMIN]
-        // },
+        {
+          name: "Quick Checkout",
+          path: "/checkout",
+          icon: FaQrcode,
+          roles: [UserRole.USER, UserRole.SUPER_ADMIN]
+        },
         { 
           name: "Labels", 
           path: "/labels", 
