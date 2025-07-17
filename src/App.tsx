@@ -162,7 +162,9 @@ function App() {
               path="/stations" 
               element={
                 <RoleProtectedRoute allowedRoles={[UserRole.SUPER_ADMIN, UserRole.UNIVERSAL_SUPER_ADMIN]}>
+                  <LayeredProviders features={[Feature.STATION]}>
                   <Stations />
+                  </LayeredProviders>
                 </RoleProtectedRoute>
               } 
             />

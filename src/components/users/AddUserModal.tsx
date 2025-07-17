@@ -194,7 +194,7 @@ export function AddUserModal({ isOpen, onClose, onAddUser, isLoading, clientId =
     <div className="fixed inset-0 z-50 overflow-hidden bg-black/50 flex items-center justify-center p-4">
       <div className="bg-white rounded-lg shadow-2xl w-full max-w-md transform transition-all animate-fadeIn flex flex-col max-h-[90vh]">
         {/* Header */}
-        <div className="bg-primary-gradient rounded-t-lg px-4 py-3 flex justify-between items-center text-white sticky top-0 z-10">
+        <div className="bg-navy-700 rounded-t-lg px-4 py-3 flex justify-between items-center text-white sticky top-0 z-10">
           <h3 className="text-lg font-bold flex items-center">
             <FaUserPlus className="mr-2" />
             Añadir Nuevo Usuario
