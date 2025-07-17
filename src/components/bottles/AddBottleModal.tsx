@@ -1,3 +1,4 @@
+import React from 'react';
 import { FaKeyboard, FaSearch, FaArrowLeft, FaArrowRight, FaWineBottle, FaQrcode, FaCamera } from 'react-icons/fa';
 import AddBottleDetailsModal from './AddBottleDetailsModal';
 import { Toast } from '@/components/ui/Toast';
@@ -47,6 +48,12 @@ export function AddBottleModal({ open, onClose, stations }: AddBottleModalProps)
     handlePhotoScanResult,
     handlePhotoScannerClose,
   } = useAddBottleModal(onClose);
+
+  React.useEffect(() => {
+    if (mode === 'manual' && manualSectionRef.current) {
+      manualSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [mode]);
 
   if (!open && !showSuccess) return null;
 
