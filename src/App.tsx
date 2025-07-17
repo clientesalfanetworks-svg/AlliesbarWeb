@@ -107,7 +107,7 @@ function App() {
               path="/inventory/:idBottle"
               element={
                 <RoleProtectedRoute allowedRoles={[UserRole.USER, UserRole.SUPER_ADMIN]}>
-                  <LayeredProviders features={[]}>
+                  <LayeredProviders features={[Feature.INVENTORY]}>
                     <InventoryLabels />
                   </LayeredProviders> 
                 </RoleProtectedRoute>
