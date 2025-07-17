@@ -1,11 +1,14 @@
 import { useState, useMemo } from 'react';
-import {  FaWineBottle, FaSync } from 'react-icons/fa';
+import { FaWineBottle } from 'react-icons/fa';
 import BottleCard from "@/components/ui/BottleCard";
-import BottleFilters from "@/components/bottles/BottleFilters"
+import BottleFilters from "@/components/bottles/BottleFilters";
 import { useBottles } from '@/context/BottlesContext';
 import { Toast } from '@/components/ui/Toast';
 import { useNavigate } from 'react-router-dom';
-
+import InventoryHeader from '@/components/bottles/InventoryHeader';
+import AddBottleModal from '@/components/bottles/AddBottleModal';
+import { useStationContext } from '@/context/StationContext';
+import AddBottleDetailsModal from '@/components/bottles/AddBottleDetailsModal';
 
 export default function Inventory() {
   const {
@@ -15,10 +18,10 @@ export default function Inventory() {
     successMessage,
     clearMessages
   } = useBottles();
-
+  const { stations, fetchStations } = useStationContext();
   const navigate = useNavigate();
 
-
+  // Pagination and filters
   const [filters, setFilters] = useState({
     search: '',
     type: '',
@@ -26,19 +29,58 @@ export default function Inventory() {
     priceRange: [0, 1000] as [number, number],
     sortBy: 'name'
   });
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
-  // Filtrar y ordenar botellas
+  // Multi-step modal state
+  const [modalStep, setModalStep] = useState<'select' | 'details' | 'final' | null>(null);
+  const [selectedBottleId, setSelectedBottleId] = useState<string | null>(null);
+  const [detailsData, setDetailsData] = useState<any>(null);
+
+  // Open modal flow
+  const handleOpenAddModal = () => {
+    setModalStep('select');
+    setIsAddModalOpen(true);
+    setSelectedBottleId(null);
+    setDetailsData(null);
+    fetchStations();
+  };
+
+  // Close all modals
+  const handleCloseAllModals = () => {
+    setIsAddModalOpen(false);
+    setModalStep(null);
+    setSelectedBottleId(null);
+    setDetailsData(null);
+  };
+
+  // Handle details next (from AddBottleDetailsModal)
+  const handleDetailsNext = (data: any) => {
+    setDetailsData(data);
+    setModalStep('final');
+  };
+
+  // Placeholder for final step/modal
+  const FinalStepModal = ({ open, onClose }: { open: boolean; onClose: () => void }) => (
+    open ? (
+      <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+        <div className="bg-white rounded-lg shadow-2xl w-full max-w-md flex flex-col items-center p-8">
+          <h2 className="text-lg font-bold text-navy-700 mb-4">Final Step (Placeholder)</h2>
+          <pre className="bg-gray-100 rounded p-2 w-full text-xs mb-4 text-left overflow-x-auto">{JSON.stringify(detailsData, null, 2)}</pre>
+          <button onClick={onClose} className="bg-navy-700 text-white px-4 py-2 rounded hover:bg-navy-800">Close</button>
+        </div>
+      </div>
+    ) : null
+  );
+
+  // Filter and sort bottles
   const filteredBottles = useMemo(() => {
     let filtered = bottles.filter(bottle => {
       const matchesSearch = bottle.name.toLowerCase().includes(filters.search.toLowerCase()) ||
         bottle.brand.toLowerCase().includes(filters.search.toLowerCase());
       const matchesType = !filters.type || bottle.type === filters.type;
       const matchesStatus = !filters.status || bottle.status === filters.status;
-
       return matchesSearch && matchesType && matchesStatus;
     });
-
-    // Ordenar
     filtered.sort((a, b) => {
       switch (filters.sortBy) {
         case 'name-desc':
@@ -51,10 +93,10 @@ export default function Inventory() {
           return a.name.localeCompare(b.name);
       }
     });
-
     return filtered;
   }, [bottles, filters]);
 
+  // Reset filters
   const resetFilters = () => {
     setFilters({
       search: '',
@@ -65,89 +107,90 @@ export default function Inventory() {
     });
   };
 
-
- 
-  
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-6">
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="mb-8">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-            <div>
-              <h1 className="text-4xl font-bold text-navy-700 mb-2">
-                Bottle Inventory
-              </h1>
-              <p className="text-lg text-secondary">
-                Manage and track your alcohol inventory
-              </p>
-            </div>
-
-            <div className="flex items-center gap-3">
-              
-
-            </div>
-          </div>
+  // Loader
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center min-h-[60vh]">
+        <div className="flex flex-col items-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#092360] mb-4"></div>
+          <p className="text-gray-600">Loading inventory...</p>
         </div>
+      </div>
+    );
+  }
 
-        {/* Filters */}
+  // Error
+  if (error) {
+    return (
+      <div className="text-center p-8">
+        <p className="text-red-500 mb-4">{error}</p>
+        <button 
+          onClick={clearMessages}
+          className="px-4 py-2 bg-accent text-white rounded-md hover:bg-accent-dark transition-colors"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-white rounded-lg shadow-md">
+      {/* Header with title, counter, and add button */}
+      <InventoryHeader onAddBottle={handleOpenAddModal} />
+      {/* Multi-step Add Bottle Modal Flow */}
+      {isAddModalOpen && modalStep === 'select' && (
+        <AddBottleModal
+          open={isAddModalOpen}
+          onClose={handleCloseAllModals}
+          // Pass handler to move to next step
+          onBottleSelected={(bottleId) => {
+            setSelectedBottleId(bottleId);
+            setModalStep('details');
+          }}
+          stations={stations.map(s => ({ id: s.id!, name: s.type }))}
+        />
+      )}
+      {isAddModalOpen && modalStep === 'details' && selectedBottleId && (
+        <AddBottleDetailsModal
+          open={isAddModalOpen}
+          onClose={handleCloseAllModals}
+          idBottle={selectedBottleId}
+          stations={stations.map(s => ({ id: s.id!, name: s.type }))}
+          onNext={handleDetailsNext}
+        />
+      )}
+      {isAddModalOpen && modalStep === 'final' && (
+        <FinalStepModal open={isAddModalOpen} onClose={handleCloseAllModals} />
+      )}
+      {/* Search and filters */}
+      <div className="p-4 border-b border-gray-200">
         <BottleFilters
           filters={filters}
           onFiltersChange={setFilters}
           onReset={resetFilters}
         />
-
-        {/* Loading Overlay */}
-        {loading && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-            <div className="bg-white rounded-lg p-8 flex flex-col items-center">
-              <FaSync className="text-4xl text-primary animate-spin mb-4" />
-              
-              <p className="text-sm text-gray-500 mt-2">
-                Please wait while we update your inventory
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* Results Header */}
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-xl font-semibold text-primary">
-            {filteredBottles.length} Bottles Found
-          </h2>
-          {filters.search && (
-            <p className="text-secondary">
-              Showing results for "{filters.search}"
-            </p>
-          )}
+      </div>
+      {/* Main content */}
+      {filteredBottles.length === 0 ? (
+        <div className="text-center py-12 px-4">
+          <FaWineBottle className="text-6xl text-gray-300 mx-auto mb-4" />
+          <p className="text-gray-500 text-lg">No bottles found matching your search criteria.</p>
         </div>
-
-        {/* Bottles Grid/List */}
-        {filteredBottles.length === 0 ? (
-          <div className="text-center py-16 bg-white rounded-xl shadow-lg">
-            <FaWineBottle className="text-6xl text-gray-300 mx-auto mb-4" />
-            <h3 className="text-xl font-semibold text-gray-600 mb-2">No bottles found</h3>
-            <p className="text-gray-500">Try adjusting your filters or add new bottles to your inventory.</p>
-          </div>
-        ) : (
+      ) : (
+        <div className="p-4">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {filteredBottles.map(bottle => (
               <BottleCard
                 key={bottle.id}
-              bottle={bottle}
-                // onEdit={(id) => handleBottleAction('edit', id)}
-                // onDelete={(id) => handleBottleAction('delete', id)}
-                // onView={(id) => handleBottleAction('view', id)}
+                bottle={bottle}
                 onClick={() => navigate(`/inventory/${bottle.id}`)}
               />
             ))}
           </div>
-        )}
-      </div>
-
-    
-
-      {/* Toast de Error */}
+        </div>
+      )}
+      {/* Toasts */}
       {error && (
         <Toast
           type='error'
@@ -155,8 +198,6 @@ export default function Inventory() {
           onClose={clearMessages}
         />
       )}
-
-      {/* Toast de Éxito */}
       {successMessage && (
         <Toast
           type='success'

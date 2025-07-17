@@ -67,7 +67,7 @@ function App() {
               path="/inventory"
               element={
                 <RoleProtectedRoute allowedRoles={[UserRole.USER, UserRole.SUPER_ADMIN, UserRole.UNIVERSAL_SUPER_ADMIN]}>
-                  <LayeredProviders features={[Feature.BOTTLES]}>
+                  <LayeredProviders features={[Feature.BOTTLES, Feature.INVENTORY, Feature.STATION]}>
                     <Inventory />
                   </LayeredProviders>
                 </RoleProtectedRoute>
@@ -107,7 +107,7 @@ function App() {
               path="/inventory/:idBottle"
               element={
                 <RoleProtectedRoute allowedRoles={[UserRole.USER, UserRole.SUPER_ADMIN]}>
-                  <LayeredProviders features={[Feature.INVENTORY]}>
+                  <LayeredProviders features={[Feature.INVENTORY] }>
                     <InventoryLabels />
                   </LayeredProviders> 
                 </RoleProtectedRoute>
