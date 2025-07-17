@@ -7,17 +7,14 @@ import { StationModal } from "@/components/stations/StationModal";
 
 export default function Stations() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  type Station = {
-    id: number;
-    type: string;
-    days_attention: string;
-    // Add other station properties if needed
-  };
-  const [editStation, setEditStation] = useState<Station | null>(null);
+  const [editStation, setEditStation] = useState<any | null>(null);
   const [toastMessage, setToastMessage] = useState<{
     type: "success" | "error";
     message: string;
   } | null>(null);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
   const {
     stations,
@@ -29,6 +26,24 @@ export default function Stations() {
     deleteStation,
     clearError,
   } = useStationContext();
+
+  // Filter stations by search term
+  const filteredStations = searchTerm
+    ? stations.filter(
+        (station) =>
+          station.type?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          station.shedule?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          station.days_attention?.toLowerCase().includes(searchTerm.toLowerCase())
+      )
+    : stations;
+
+  // Pagination logic
+  const totalItems = filteredStations.length;
+  const totalPages = Math.ceil(totalItems / itemsPerPage);
+  const currentStations = filteredStations.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
 
   useEffect(() => {
     fetchStations();
@@ -131,6 +146,10 @@ export default function Stations() {
           type: "success",
           message: "Station deleted successfully",
         });
+        // Adjust page if needed
+        if (currentStations.length === 1 && currentPage > 1) {
+          setCurrentPage(currentPage - 1);
+        }
         setTimeout(() => setToastMessage(null), 5000);
       } catch (error) {
         // Error handled by context
@@ -138,13 +157,31 @@ export default function Stations() {
     }
   };
 
+  const handleSearch = (term: string) => {
+    setSearchTerm(term);
+    setCurrentPage(1); // Reset to first page on search
+  };
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+  };
+
   return (
     <div className="p-4 bg-gray-50 min-h-screen">
       <div className="container mx-auto max-w-7xl">
-        <StationsHeader onAdd={handleOpenAddModal} />
+        <StationsHeader
+          onAdd={handleOpenAddModal}
+          onSearch={handleSearch}
+          totalStations={totalItems}
+        />
         <StationsTable
-          stations={stations}
+          stations={currentStations}
+          currentPage={currentPage}
+          totalPages={totalPages}
+          itemsPerPage={itemsPerPage}
+          totalItems={totalItems}
           isLoading={isLoading}
+          onPageChange={handlePageChange}
           onEdit={handleEditStation}
           onDelete={handleDeleteStation}
         />
