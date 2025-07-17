@@ -19,6 +19,15 @@ export interface Inventory{
     bottle: Bottle;
 }
 
+export interface createInventory{
+  id_bottle: number;
+  reading_type: ReadingType;
+  id_station: number;
+  quantity: number;
+  sale_price: number;
+  cost: number;
+}
+
 export enum StatusInventory {
   NEW = "NEW", // Nuevo inventario
   CHECK_OUT = "CHECK_OUT", // Sacado del inventario
