@@ -134,8 +134,6 @@ export default function Inventory() {
     );
   }
 
-  console.log(stations)
-
   return (
     <div className="bg-white rounded-lg shadow-md">
       {/* Header with title, counter, and add button */}

@@ -94,7 +94,6 @@ const AddBottleDetailsModal: React.FC<AddBottleDetailsModalProps> = ({ open, onC
   
   
   if (!open) return null;
-  console.log(stations)
   return (
     <div className="fixed inset-0 z-50 overflow-hidden bg-black/50 flex items-center justify-center p-4">
       <div className="bg-white rounded-lg shadow-2xl w-full max-w-md transform transition-all animate-fadeIn flex flex-col max-h-[90vh]">

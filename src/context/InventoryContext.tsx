@@ -42,6 +42,7 @@ export function InventoriesProvider({
       const createdInventory = await inventoryService.createInventory(inventoryData);
       setInventories((prev) => [...prev, createdInventory]);
       setSuccessMessage("Inventory created successfully");
+      return createdInventory;
     } catch (err) {
       setError("Error creating inventory");
       console.error("Error creating inventory:", err);
