@@ -71,7 +71,7 @@ export default function BottleCard({ bottle, onClick }: BottleCardProps) {
         </div>
 
         {/* Name */}
-        <h3 className="text-sm sm:text-base md:text-lg font-bold text-primary mb-1 line-clamp-2 group-hover:text-accent transition-colors leading-tight">
+        <h3 className="text-sm sm:text-base md:text-lg font-bold text-navy-700 mb-1 line-clamp-2 group-hover:text-accent transition-colors leading-tight">
           {name}
         </h3>
 
@@ -89,7 +89,7 @@ export default function BottleCard({ bottle, onClick }: BottleCardProps) {
         {/* Price & Cost */}
         <div className="flex items-center justify-between">
           <div className="flex flex-col min-w-0 flex-1">
-            <span className="text-lg sm:text-xl md:text-2xl font-bold text-primary">
+            <span className="text-lg sm:text-xl md:text-2xl font-bold text-navy-700">
               ${retailPrice}
             </span>
             <span className="text-xs sm:text-sm text-gray-500">

@@ -60,7 +60,7 @@ export default function Signin() {
   }
 
   return (
-    <div className="flex flex-col items-center min-h-screen bg-primary-gradient p-4 relative">
+    <div className="flex flex-col items-center min-h-screen bg-gradient-to-b from-gray-100 to-gray-50 p-4 relative">
       {/* Botón discreto en esquina superior derecha */}
       <button
         type="button"
@@ -72,7 +72,7 @@ export default function Signin() {
           backdrop-blur-sm shadow-lg border
           ${isAdminMode 
             ? 'bg-red-100/90 text-red-700 hover:bg-red-200/90 border-red-200' 
-            : 'bg-white/80 text-blue-700 hover:bg-white/90 border-white/50'
+            : 'bg-slate-100/80 text-navy-700 hover:bg-slate-200/90 border-slate-200/50'
           }
         `}
         title={isAdminMode ? 'Switch to User Mode' : 'Switch to Admin Mode'}
@@ -84,28 +84,28 @@ export default function Signin() {
       </button>
 
       <header className="flex flex-col items-center mb-4">
-        <div className="flex justify-center items-center rounded-full bg-accent p-2 shadow-lg mb-8 aspect-square">
-          <PiWineBold className="text-2xl text-primary-600 m-1" />
+        <div className="flex justify-center items-center rounded-full bg-navy-700 p-2 shadow-lg mb-8 aspect-square">
+          <PiWineBold className="text-2xl text-white m-1" />
         </div>
-        <h1 className="text-6xl font-bold mb-1 text-light luxury-font">
+        <h1 className="text-6xl font-bold mb-1 text-navy-900 luxury-font">
           ALLIES BAR
         </h1>
-        <p className="text-md text-accent font-medium">Inventory System</p>
+        <p className="text-md text-navy-700 font-medium">Inventory System</p>
       </header>
       
-      <main className="w-full max-w-md bg-white p-8 rounded-lg shadow-lg flex flex-col items-center">
+      <main className="w-full max-w-md bg-white p-8 rounded-lg shadow-lg flex flex-col items-center border border-gray-200">
         <header>
           <div className="flex items-center justify-center mb-2">
             {isAdminMode ? (
-              <FaUserShield className="text-2xl text-primary mr-2" />
+              <FaUserShield className="text-2xl text-navy-700 mr-2" />
             ) : (
-              <FaUserAstronaut className="text-2xl text-primary mr-2" />
+              <FaUserAstronaut className="text-2xl text-navy-700 mr-2" />
             )}
-            <h2 className="text-3xl font-bold text-dark text-center">
+            <h2 className="text-3xl font-bold text-navy-900 text-center">
               {isAdminMode ? "Admin Access" : "Sign in"}
             </h2>
           </div>
-          <p className="text-sm text-secondary text-center mb-6">
+          <p className="text-sm text-gray-500 text-center mb-6">
             {isAdminMode 
               ? "Administrator access to manage the system" 
               : "Access to your account to manage your inventory"
@@ -124,8 +124,8 @@ export default function Signin() {
                 disabled={isBiometricLoading}
               >
                 <div
-                  className={`flex items-center justify-center bg-primary text-white px-4 py-3 rounded-lg shadow 
-                       hover:bg-primary-800 transition-all duration-300 ease-out font-bold 
+                  className={`flex items-center justify-center bg-white text-navy-700 border-2 border-navy-700 px-4 py-3 rounded-lg shadow 
+                       hover:bg-navy-50 transition-all duration-300 ease-out font-bold 
                        group-hover:shadow-lg group-hover:scale-105 transform hover:cursor-pointer
                        ${isBiometricLoading ? "opacity-70 cursor-not-allowed" : ""
                     }`}
@@ -148,11 +148,11 @@ export default function Signin() {
               )}
 
               <div className="flex items-center my-4">
-                <hr className="flex-1 border-t border-secondary" />
-                <span className="px-4 text-sm text-secondary">
+                <hr className="flex-1 border-t border-gray-200" />
+                <span className="px-4 text-sm text-gray-500">
                   or continue with
                 </span>
-                <hr className="flex-1 border-t border-secondary" />
+                <hr className="flex-1 border-t border-gray-200" />
               </div>
             </>
           )}
@@ -182,13 +182,13 @@ export default function Signin() {
             <div className="flex">
               <div>
                 <input type="checkbox" id="remember" className="mr-2" />
-                <label htmlFor="remember" className="text-sm text-secondary">
+                <label htmlFor="remember" className="text-sm text-gray-500">
                   Remember me
                 </label>
               </div>
               <a
                 href="#"
-                className="ml-auto text-sm text-primary hover:underline"
+                className="ml-auto text-sm text-navy-700 hover:underline"
               >
                 Forgot password?
               </a>
@@ -197,8 +197,8 @@ export default function Signin() {
 
           <button className="w-full mt-6" type="submit" disabled={isLoading}>
             <div className={`
-              bg-accent-gradient flex items-center justify-center bg-primary text-dark px-4 py-3 rounded-lg shadow 
-              hover:bg-primary-800 transition-all duration-300 ease-out font-bold hover:shadow-lg hover:scale-105 transform hover:cursor-pointer
+              bg-navy-700 flex items-center justify-center text-white px-4 py-3 rounded-lg shadow 
+              hover:bg-navy-800 transition-all duration-300 ease-out font-bold hover:shadow-lg hover:scale-105 transform hover:cursor-pointer
               ${isLoading ? "opacity-70 cursor-not-allowed" : ""}
             `}>
               {isLoading ? "Signing in..." : (isAdminMode ? "Admin Sign in" : "Sign in")}
@@ -206,9 +206,9 @@ export default function Signin() {
           </button>
 
           {!isAdminMode && (
-            <p className="text-sm text-secondary mt-4 text-center">
+            <p className="text-sm text-gray-500 mt-4 text-center">
               Need help?{" "}
-              <a href="#" className="text-primary hover:underline">
+              <a href="#" className="text-navy-700 hover:underline">
                 Contact the administrator
               </a>
             </p>

@@ -6,6 +6,7 @@ import BottleLabelGrid from './BottleLabelGrid';
 import BottleLabelTable from './BottleLabelTable';
 import BottleLabelPagination from './BottleLabelPagination';
 import BottleLabelDetailModal from './BottleLabelDetailModal';
+import ExportLabelsButton from './ExportLabelsButton';
 import { FaSync } from 'react-icons/fa';
 import type { BottleLabel } from '@/core/models/labelBottle'; 
 import Loader from '../ui/Loader';
@@ -38,9 +39,10 @@ const BottleLabelManager: React.FC = () => {
     setIsSynchronizing(true);
     try {
       // Here we call the synchronization function from the manager
-      await manager.refreshData();
+     
       // You could also add a specific function for synchronization in the hook
-      // await manager.synchronizeLabels();
+      await manager.synchronizeBottles();
+       await manager.refreshData();
     } catch (error) {
       console.error("Error synchronizing bottle labels:", error);
     } finally {
@@ -93,6 +95,10 @@ const BottleLabelManager: React.FC = () => {
           </div>
           
           <div className="flex items-center space-x-2">
+            <ExportLabelsButton 
+              labels={labels}
+              isLoading={isLoading || isSynchronizing}
+            />
             <button 
               className={`
                 flex items-center px-3 py-1.5 rounded-md text-sm font-medium transition-all duration-200
