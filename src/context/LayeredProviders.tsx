@@ -38,10 +38,7 @@ export function LayeredProviders({
   userRole,
 }: LayeredProvidersProps) {
   let filteredFeatures = features;
-  if (
-    userRole === UserRole.SUPER_ADMIN ||
-    userRole === UserRole.UNIVERSAL_SUPER_ADMIN
-  ) {
+  if (userRole === UserRole.UNIVERSAL_SUPER_ADMIN) {
     filteredFeatures = features.filter((f) => f !== Feature.NOTIFICATION);
   }
   // Start with the children

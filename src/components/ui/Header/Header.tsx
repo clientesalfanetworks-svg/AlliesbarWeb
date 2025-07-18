@@ -6,11 +6,13 @@ import NotificationMenu from "./NotificationMenu";
 import UserMenu from "./UserMenu";
 import { useSidebar } from "@/hooks/useSidebar";
 import { useUser } from "@/hooks/useUser";
+import { UserRole } from "@/core/models/user";
 
 export default function Header() {
   const { isSidebarOpen, sidebarPinned, toggleSidebar, closeSidebar, isLargeScreen } = useSidebar();
   const { user } = useUser();
-  const shouldShowNotifications = user && user.role !== "SUPER_ADMIN" && user.role !== "UNIVERSAL_SUPER_ADMIN";
+  // Show notifications for all except super admins
+  const shouldShowNotifications = user && user.role !== UserRole.UNIVERSAL_SUPER_ADMIN;
 
   return (
     <div
