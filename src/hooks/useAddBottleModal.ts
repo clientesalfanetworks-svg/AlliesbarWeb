@@ -5,7 +5,7 @@ import { useInventories } from '@/context/InventoryContext';
 
 export function useAddBottleModal(onClose: () => void) {
   const { bottles } = useBottles();
-  const { creteInventory, loading } = useInventories();
+  const { createInventory, loading } = useInventories();
   const [mode, setMode] = useState<'qr' | 'photo' | 'manual' | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedBottleId, setSelectedBottleId] = useState<string>("");
@@ -94,7 +94,7 @@ export function useAddBottleModal(onClose: () => void) {
   };
   const handleConfirmAndSave = async () => {
     if (confirmationData) {
-      const result = await creteInventory({
+      const result = await createInventory({
         id_bottle: Number(confirmationData.id_bottle),
         id_station: Number(confirmationData.id_station),
         quantity: Number(confirmationData.quantity),
@@ -104,8 +104,18 @@ export function useAddBottleModal(onClose: () => void) {
       });
       if (typeof result !== 'object' || result === null) {
         resetAndClose();
-        return;
+        return undefined;
       }
+      // Si el backend retorna un objeto con id directamente
+      if ('id' in (result as any)) {
+        setShowSuccess(true);
+        setTimeout(() => {
+          setShowSuccess(false);
+          resetAndClose();
+        }, 2000);
+        return result;
+      }
+      // Si el backend retorna un array de inventories
       if (
         'inventories' in (result as any) &&
         Array.isArray((result as any).inventories) &&
@@ -113,14 +123,12 @@ export function useAddBottleModal(onClose: () => void) {
         (result as any).inventories[0].id
       ) {
         setShowSuccess(true);
-        setTimeout(() => {
-          setShowSuccess(false);
-          resetAndClose();
-        }, 2000);
-        return;
+        // NO hagas resetAndClose aquí, solo muestra el toast
+        return (result as any).inventories; // <-- retorna el array completo
       }
     }
     resetAndClose();
+    return undefined;
   };
   const resetAndClose = () => {
     setCurrentStep(1);

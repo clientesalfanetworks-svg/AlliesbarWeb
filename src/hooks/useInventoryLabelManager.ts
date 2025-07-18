@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useInventoryLabelContext } from '@/context/InventoryLabelContext';
-import type { LabelInventory } from '@/core/models/labelInventory';
 
 // Tipos de visualización reutilizables para inventario
 export type ViewType = 'grid' | 'table';

@@ -17,7 +17,7 @@ const InventoryHeader: React.FC<InventoryHeaderProps> = ({ onAddBottle }) => (
       </div>
       <div className="flex items-center space-x-2">
         <button
-          className="bg-amber-400 text-black px-4 py-2 rounded-md font-medium shadow-sm flex items-center gap-2 hover:bg-amber-500 transition-all"
+          className="bg-navy-700 text-white px-4 py-2 rounded-md font-medium shadow-sm flex items-center gap-2 hover:bg-navy-800 cursor-pointer transition-all"
           onClick={onAddBottle}
         >
           <FaPlus /> Add Bottle

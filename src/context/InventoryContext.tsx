@@ -7,7 +7,7 @@ interface InventoryContextType {
   loading: boolean;
   error: string | null;
   successMessage: string | null;
-  creteInventory: (inventoryData: createInventory) => Promise<void>;
+  createInventory: (inventoryData: createInventory) => Promise<Inventory | undefined>;
   refreshData: (idBottle: number) => Promise<void>;
   clearMessages: () => void;
   fetchInventoriesByBottle: (bottleId: number) => Promise<void>;
@@ -35,7 +35,7 @@ export function InventoriesProvider({
     setSuccessMessage(null);
   };
 
-  const creteInventory = async (inventoryData: createInventory) => {
+  const createInventory = async (inventoryData: createInventory) => {
     setLoading(true);
     clearMessages();
     try {
@@ -46,6 +46,7 @@ export function InventoriesProvider({
     } catch (err) {
       setError("Error creating inventory");
       console.error("Error creating inventory:", err);
+      return undefined;
     } finally {
       setLoading(false);
     }
@@ -83,7 +84,7 @@ export function InventoriesProvider({
     loading,
     error,
     successMessage,
-    creteInventory,
+    createInventory,
     refreshData,
     clearMessages,
     fetchInventoriesByBottle,

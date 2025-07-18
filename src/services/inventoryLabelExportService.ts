@@ -96,7 +96,13 @@ class InventoryLabelExportService {
    * @param labels Array of inventory labels to print
    */
   printLabels(labels: LabelInventory[]): void {
-    const labelsHtml = this.generateLabelsHtml(labels);
+    // Filtra etiquetas inválidas (sin inventory)
+    const validLabels = labels.filter(l => l && l.inventory);
+    if (validLabels.length === 0) {
+      alert('No hay etiquetas válidas para imprimir.');
+      return;
+    }
+    const labelsHtml = this.generateLabelsHtml(validLabels);
     const blob = new Blob([labelsHtml], { type: 'text/html' });
     const url = URL.createObjectURL(blob);
     const printWindow = window.open(url, '_blank');
