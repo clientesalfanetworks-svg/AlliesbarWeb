@@ -23,8 +23,12 @@ import Catalog from "./pages/catalog/Catalog";
 import QuickCheckout from "./pages/checkout/Checkout";
 import InventoryLabels from "./pages/inventory/InventoryLabels";
 import LabelsInventory from "./pages/labels/InventoryLabels";
+import { useUser } from "@/hooks/useUser";
 
 function App() {
+  const { user } = useUser();
+  const userRole = user?.role;
+
   return (
     <>
       <Routes>
@@ -32,7 +36,7 @@ function App() {
           <Route
             path=""
             element={
-              <LayeredProviders features={[Feature.AUTH]}>
+              <LayeredProviders features={[Feature.AUTH]} userRole={userRole}>
                 <Signin />
               </LayeredProviders>
             }
@@ -41,7 +45,10 @@ function App() {
         <Route element={<ProtectedRoute />}>
           <Route
             element={
-              <LayeredProviders features={[Feature.NOTIFICATION]}>
+              <LayeredProviders
+                features={[Feature.NOTIFICATION]}
+                userRole={userRole}
+              >
                 <Home />
               </LayeredProviders>
             }

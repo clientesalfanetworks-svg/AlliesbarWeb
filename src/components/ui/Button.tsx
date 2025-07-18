@@ -24,7 +24,7 @@ export const Button: React.FC<ButtonProps> = ({
   const baseClasses = "font-semibold rounded-lg transition-all duration-200 flex items-center justify-center";
   
   const variantClasses = {
-    primary: "bg-accent-gradient text-dark hover:shadow-lg hover:scale-105 disabled:hover:scale-100",
+    primary: "bg-accent-gradient text-white hover:shadow-lg hover:scale-105 disabled:hover:scale-100",
     secondary: "bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300",
     danger: "bg-red-600 text-white hover:bg-red-700"
   };
