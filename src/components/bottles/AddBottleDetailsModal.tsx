@@ -190,7 +190,7 @@ const AddBottleDetailsModal: React.FC<AddBottleDetailsModalProps> = ({ open, onC
           <button
             onClick={handleSubmit}
             disabled={isLoading}
-            className="bg-amber-400 hover:bg-amber-500 text-black font-medium py-2 px-6 rounded-lg shadow-sm flex items-center transition-colors min-w-[160px] justify-center disabled:opacity-70 disabled:cursor-not-allowed"
+            className="bg-navy-700 hover:bg-navy-800 text-white font-medium py-2 px-6 rounded-lg shadow-sm flex items-center transition-colors min-w-[160px] justify-center disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
           >
             {isLoading ? (
               <>

@@ -5,6 +5,8 @@ import { Toast } from '@/components/ui/Toast';
 import { useAddBottleModal } from '@/hooks/useAddBottleModal';
 import QrScannerModal from '@/components/ui/QrScannerModal';
 import PhotoQrScannerModal from '@/components/ui/PhotoQrScannerModal';
+import { inventoryLabelExportService } from '@/services/inventoryLabelExportService';
+import { inventoryLabelService } from '@/services/inventoryLabelService';
 
 interface AddBottleModalProps {
   open: boolean;
@@ -48,12 +50,47 @@ export function AddBottleModal({ open, onClose, stations }: AddBottleModalProps)
     handlePhotoScanResult,
     handlePhotoScannerClose,
   } = useAddBottleModal(onClose);
+  // NUEVO: Estado para controlar el modal de impresión y los IDs de inventario recién creados
+  const [printModalOpen, setPrintModalOpen] = React.useState(false);
+  const [createdInventoryIds, setCreatedInventoryIds] = React.useState<number[]>([]);
+  const [labelsToPrint, setLabelsToPrint] = React.useState<any[]>([]);
+  const [labelsLoading, setLabelsLoading] = React.useState(false);
+  const [showToast, setShowToast] = React.useState(false);
 
   React.useEffect(() => {
     if (mode === 'manual' && manualSectionRef.current) {
       manualSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }, [mode]);
+
+  // Modifica handleConfirmAndSave para guardar los IDs y mostrar el modal de impresión
+  const handleConfirmAndSaveWithPrint = async () => {
+    const createdInventories = await handleConfirmAndSave();
+    let ids: number[] = [];
+    if (Array.isArray(createdInventories)) {
+      ids = createdInventories.map(inv => inv.id);
+    } else if (createdInventories && createdInventories.id) {
+      ids = [createdInventories.id];
+    }
+    if (ids.length > 0) {
+      setCreatedInventoryIds(ids);
+      setShowToast(true);
+      setLabelsLoading(true);
+      try {
+        // Usa el servicio directamente para obtener los datos de las etiquetas
+        const labelPromises = ids.map(id => inventoryLabelService.getInventoryLabelById(id));
+        const labels = await Promise.all(labelPromises);
+        // @ts-ignore
+        window._debug_labels = labels;
+        console.log('Etiquetas obtenidas para imprimir:', labels);
+        setLabelsToPrint(labels);
+      } catch (err) {
+        setLabelsToPrint([]);
+      }
+      setLabelsLoading(false);
+      setPrintModalOpen(true);
+    }
+  };
 
   if (!open && !showSuccess) return null;
 
@@ -207,9 +244,9 @@ export function AddBottleModal({ open, onClose, stations }: AddBottleModalProps)
                     <div className="mb-2"><strong>Cost:</strong> ${confirmationData.cost}</div>
                   </div>
                   <button
-                    onClick={handleConfirmAndSave}
+                    onClick={handleConfirmAndSaveWithPrint}
                     disabled={loading}
-                    className="w-full bg-amber-400 hover:bg-amber-500 text-black font-medium py-2 px-6 rounded-lg shadow-sm flex items-center justify-center transition-colors min-w-[160px] disabled:opacity-70 disabled:cursor-not-allowed"
+                    className="w-full bg-navy-700 hover:bg-navy-800 text-white font-medium py-2 px-6 rounded-lg shadow-sm flex items-center justify-center transition-colors min-w-[160px] disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
                   >
                     {loading ? 'Saving...' : 'Confirm and Save'}
                   </button>
@@ -248,6 +285,40 @@ export function AddBottleModal({ open, onClose, stations }: AddBottleModalProps)
                   <FaArrowRight className="ml-2" />
                 </button>
               ) : null}
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Modal de impresión de etiquetas */}
+      {printModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+          <div className="bg-white rounded-lg shadow-lg p-6 max-w-sm w-full">
+            <h3 className="text-lg font-bold mb-2">Print label?</h3>
+            <p className="mb-4 text-gray-600">Do you want to print the label{createdInventoryIds.length > 1 ? 's' : ''} for the newly created inventory?</p>
+            {labelsLoading ? (
+              <div className="mb-4 text-center text-gray-500">Loading labels...</div>
+            ) : labelsToPrint.filter(l => l && l.inventory).length === createdInventoryIds.length ? (
+              <div className="flex flex-col gap-2 mb-4">
+                <button
+                  className="px-4 py-2 rounded bg-navy-700 text-white hover:bg-navy-800 cursor-pointer font-semibold"
+                  onClick={() => {
+                    inventoryLabelExportService.printLabels(labelsToPrint.filter(l => l && l.inventory));
+                    setPrintModalOpen(false);
+                    resetAndClose();
+                  }}
+                >Print</button>
+              </div>
+            ) : (
+              <div className="mb-4 text-center text-red-500">Could not load all labels.</div>
+            )}
+            <div className="flex justify-end gap-2">
+              <button
+                className="px-4 py-2 rounded bg-gray-200 text-gray-700 hover:bg-gray-300"
+                onClick={() => {
+                  setPrintModalOpen(false);
+                  resetAndClose();
+                }}
+              >Close</button>
             </div>
           </div>
         </div>

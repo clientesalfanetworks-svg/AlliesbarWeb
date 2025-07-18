@@ -93,6 +93,7 @@ function App() {
                       Feature.BOTTLES,
                       Feature.INVENTORY,
                       Feature.STATION,
+                      Feature.INVENTORY_LABEL,
                     ]}
                   >
                     <Inventory />
