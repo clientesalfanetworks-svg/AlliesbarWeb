@@ -17,7 +17,9 @@ export interface Inventory{
     currentCost: number;
     stationId: number;
     bottle: Bottle;
+    stationName?: string;
 }
+
 
 export interface createInventory{
   id_bottle: number;

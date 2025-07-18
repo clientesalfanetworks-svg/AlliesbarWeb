@@ -32,6 +32,7 @@ interface MenuItem {
   path: string;
   icon?: IconType;
   roles: UserRole[];
+  children?: MenuItem[];
 }
 
 interface MenuSection {
@@ -91,7 +92,6 @@ const MenuSectionComponent = ({
     hasAccess(role, item.roles)
   );
 
-
   // Si no hay items visibles, no mostrar la sección
   if (filteredItems.length === 0) {
     return null;
@@ -99,7 +99,12 @@ const MenuSectionComponent = ({
 
   const [isExpanded, setIsExpanded] = useState(
     // Expandir automáticamente si algún elemento de la sección está activo
-    filteredItems.some((item) => item.path === currentPath)
+    filteredItems.some((item) => {
+      if (item.children) {
+        return item.children.some(child => child.path === currentPath);
+      }
+      return item.path === currentPath;
+    })
   );
   
   const SectionIcon = section.icon || FaChevronRight;
@@ -134,6 +139,46 @@ const MenuSectionComponent = ({
           {filteredItems.map((item, index) => {
             // Obtener el icono para este elemento del menú
             const Icon = item.icon || getMenuItemIcon(item.name);
+
+            if (item.children) {
+              // Renderizar dropdown para Labels
+              const isChildActive = item.children.some(child => child.path === currentPath);
+              const [dropdownOpen, setDropdownOpen] = useState(isChildActive);
+              return (
+                <div key={index} className="mb-1">
+                  <button
+                    className={`flex items-center px-4 py-2.5 rounded-lg w-full transition-all ${
+                      isChildActive ? "bg-amber-500 text-white shadow-md" : "text-white/90 hover:bg-primary-600 hover:text-white hover:shadow"
+                    }`}
+                    onClick={() => setDropdownOpen(!dropdownOpen)}
+                  >
+                    <Icon className={`mr-3 ${isChildActive ? "text-white" : "text-amber-400"}`} />
+                    <span className="font-medium flex-1 text-left">{item.name}</span>
+                    {dropdownOpen ? <FaChevronDown className="ml-2 text-white" /> : <FaChevronRight className="ml-2 text-amber-400" />}
+                  </button>
+                  {dropdownOpen && (
+                    <div className="ml-6 mt-1 space-y-1">
+                      {item.children.map((child, cidx) => {
+                        const ChildIcon = child.icon || getMenuItemIcon(child.name);
+                        return (
+                          <Link
+                            key={cidx}
+                            to={child.path}
+                            className={`flex items-center px-4 py-2 rounded-lg transition-all ${
+                              currentPath === child.path
+                                ? "bg-amber-500 text-white font-semibold" : "text-white/90 hover:bg-primary-600 hover:text-white"
+                            }`}
+                          >
+                            <ChildIcon className={`mr-3 ${currentPath === child.path ? "text-white" : "text-amber-500"}`} />
+                            <span className="font-medium">{child.name}</span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            }
 
             return (
               <Link
@@ -212,9 +257,23 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
         },
         { 
           name: "Labels", 
-          path: "/labels", 
+          path: "#", // No path, acts as a parent for dropdown
           icon: FaTag,
-          roles: [UserRole.SUPER_ADMIN] 
+          roles: [UserRole.SUPER_ADMIN],
+          children: [
+            {
+              name: "Bottle Labels",
+              path: "/labels", // Actual path for bottle labels
+              icon: FaTag,
+              roles: [UserRole.SUPER_ADMIN]
+            },
+            {
+              name: "Inventory Labels",
+              path: "/labels/inventory", // New path for inventory labels
+              icon: FaTag,
+              roles: [UserRole.SUPER_ADMIN]
+            }
+          ]
         },
         
       ],
