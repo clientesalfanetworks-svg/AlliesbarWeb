@@ -9,6 +9,7 @@ import { BottlesCatalogProvider } from "./BottlesCatalogProvider";
 import { InventoriesProvider } from "./InventoryContext";
 import { StationProvider } from "./StationContext";
 import { InventoryLabelProvider } from "./InventoryLabelContext";
+import { UserRole } from "@/core/models/user";
 
 export enum Feature {
   BOTTLES = "bottles",
@@ -28,18 +29,27 @@ type FeatureType = Feature;
 interface LayeredProvidersProps {
   children: ReactNode;
   features: FeatureType[];
+  userRole?: string;
 }
 
 export function LayeredProviders({
   children,
   features,
+  userRole,
 }: LayeredProvidersProps) {
+  let filteredFeatures = features;
+  if (
+    userRole === UserRole.SUPER_ADMIN ||
+    userRole === UserRole.UNIVERSAL_SUPER_ADMIN
+  ) {
+    filteredFeatures = features.filter((f) => f !== Feature.NOTIFICATION);
+  }
   // Start with the children
   let content = children;
 
   // Envuelve el contenido en los providers necesarios (en orden inverso)
-  for (let i = features.length - 1; i >= 0; i--) {
-    const feature = features[i];
+  for (let i = filteredFeatures.length - 1; i >= 0; i--) {
+    const feature = filteredFeatures[i];
 
     switch (feature) {
       case Feature.BOTTLES:

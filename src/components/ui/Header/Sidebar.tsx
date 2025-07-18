@@ -106,16 +106,28 @@ const MenuSectionComponent = ({
       return item.path === currentPath;
     })
   );
-  
+
+  // --- FIX: Manage dropdown state for all items with children ---
+  const initialDropdownState: Record<number, boolean> = {};
+  filteredItems.forEach((item, idx) => {
+    if (item.children) {
+      const isChildActive = item.children.some(child => child.path === currentPath);
+      initialDropdownState[idx] = isChildActive;
+    }
+  });
+  const [dropdownOpen, setDropdownOpen] = useState<Record<number, boolean>>(initialDropdownState);
+  const handleDropdownToggle = (idx: number) => {
+    setDropdownOpen(prev => ({ ...prev, [idx]: !prev[idx] }));
+  };
+
   const SectionIcon = section.icon || FaChevronRight;
 
   return (
     <div className="mb-4">
       {/* Encabezado de la sección desplegable */}
       <button
-        className="flex items-center justify-between w-full px-4 py-3 text-left text-white 
-                 bg-primary-800/50 hover:bg-primary-600 transition-all rounded-lg mb-1
-                 border-l-4 border-amber-400"
+        className="flex items-center justify-between w-full px-4 py-3 text-left text-white \
+                 bg-primary-800/50 hover:bg-primary-600 transition-all rounded-lg mb-1\n                 border-l-4 border-amber-400"
         onClick={() => setIsExpanded(!isExpanded)}
       >
         <div className="flex items-center space-x-2">
@@ -143,20 +155,20 @@ const MenuSectionComponent = ({
             if (item.children) {
               // Renderizar dropdown para Labels
               const isChildActive = item.children.some(child => child.path === currentPath);
-              const [dropdownOpen, setDropdownOpen] = useState(isChildActive);
+              const isOpen = dropdownOpen[index] || false;
               return (
                 <div key={index} className="mb-1">
                   <button
                     className={`flex items-center px-4 py-2.5 rounded-lg w-full transition-all ${
                       isChildActive ? "bg-amber-500 text-white shadow-md" : "text-white/90 hover:bg-primary-600 hover:text-white hover:shadow"
                     }`}
-                    onClick={() => setDropdownOpen(!dropdownOpen)}
+                    onClick={() => handleDropdownToggle(index)}
                   >
                     <Icon className={`mr-3 ${isChildActive ? "text-white" : "text-amber-400"}`} />
                     <span className="font-medium flex-1 text-left">{item.name}</span>
-                    {dropdownOpen ? <FaChevronDown className="ml-2 text-white" /> : <FaChevronRight className="ml-2 text-amber-400" />}
+                    {isOpen ? <FaChevronDown className="ml-2 text-white" /> : <FaChevronRight className="ml-2 text-amber-400" />}
                   </button>
-                  {dropdownOpen && (
+                  {isOpen && (
                     <div className="ml-6 mt-1 space-y-1">
                       {item.children.map((child, cidx) => {
                         const ChildIcon = child.icon || getMenuItemIcon(child.name);
