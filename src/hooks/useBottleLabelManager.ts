@@ -1,9 +1,8 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useBottleLabelContext } from '@/context/BottleLabelContext';
 import { useBottles } from '@/context/BottlesContext';
+import type { ViewType } from '@/lib/constants/ui';
 
-// Tipos de visualización
-export type ViewType = 'grid' | 'table';
 
 // Opciones de ordenamiento
 export type SortField = 'name' | 'brand' | 'category' | 'price' | 'date';
