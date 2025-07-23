@@ -17,6 +17,7 @@ import {
   FaUsersCog,
   FaChartPie,
   FaChevronDown,
+  FaQrcode,
 } from "react-icons/fa";
 import { TbRulerMeasure2 } from "react-icons/tb";
 import type { IconType } from "react-icons";
