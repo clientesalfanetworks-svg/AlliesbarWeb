@@ -180,7 +180,7 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({ onClose, onSuccess,
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
             <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
                 {/* Header */}
-                <div className="bg-primary-gradient text-white p-6 rounded-t-2xl">
+                <div className="bg-navy-700 text-white p-6 rounded-t-2xl">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center space-x-3">
                             <div className="p-2 bg-white/20 rounded-lg">

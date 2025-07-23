@@ -17,6 +17,17 @@ export interface Inventory{
     currentCost: number;
     stationId: number;
     bottle: Bottle;
+    stationName?: string;
+}
+
+
+export interface createInventory{
+  id_bottle: number;
+  reading_type: ReadingType;
+  id_station: number;
+  quantity: number;
+  sale_price: number;
+  cost: number;
 }
 
 export enum StatusInventory {

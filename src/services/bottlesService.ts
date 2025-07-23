@@ -16,6 +16,20 @@ class BottlesService {
         }
     }
 
+    async getOneBottleClient(id: number):Promise<any> {
+        try {
+            const response = await api.get(`/client-bottle/${id}`);
+            if (!response.status || response.status !== 200) {
+                throw new Error('Error fetching bottle');
+            }
+            console.log('Bottle fetched successfully:', response.data);
+            return await response.data;
+        } catch (error) {
+            console.error('Error fetching bottle:', error);
+            throw error;
+        }
+    }
+
     async getCatalogBottles(): Promise<any> {
         try {
             const response = await api.get('/bottle');

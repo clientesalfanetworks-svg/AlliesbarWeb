@@ -5,9 +5,14 @@ import SearchBar from "./SearchBar";
 import NotificationMenu from "./NotificationMenu";
 import UserMenu from "./UserMenu";
 import { useSidebar } from "@/hooks/useSidebar";
+import { useUser } from "@/hooks/useUser";
+import { UserRole } from "@/core/models/user";
 
 export default function Header() {
   const { isSidebarOpen, sidebarPinned, toggleSidebar, closeSidebar, isLargeScreen } = useSidebar();
+  const { user } = useUser();
+  // Show notifications for all except super admins
+  const shouldShowNotifications = user && user.role !== UserRole.UNIVERSAL_SUPER_ADMIN;
 
   return (
     <div
@@ -41,7 +46,7 @@ export default function Header() {
 
           {/* Right section - notifications & user */}
           <div className="flex items-center space-x-4">
-            <NotificationMenu />
+            {shouldShowNotifications && <NotificationMenu />}
             <UserMenu />
           </div>
         </div>
