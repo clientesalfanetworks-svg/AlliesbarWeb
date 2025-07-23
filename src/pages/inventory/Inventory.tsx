@@ -238,11 +238,11 @@ export default function Inventory() {
       )}
       {/* Search and filters */}
       <div className="p-4 border-b border-gray-200">
-        <BottleFilters
+        {/* <BottleFilters
           filters={filters}
           onFiltersChange={setFilters}
           onReset={resetFilters}
-        /> */}
+        /> */} 
         <div>
           <Search
             value={filters.search}
