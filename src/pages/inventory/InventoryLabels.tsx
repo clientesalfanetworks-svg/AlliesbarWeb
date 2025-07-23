@@ -73,11 +73,20 @@ const InventoryLabels = () => {
           <div className="flex p-4 border-b">
             <div className="w-1/3 flex justify-center items-center">
               <div className="h-24 w-24 bg-gray-100 rounded-lg flex items-center justify-center overflow-hidden">
-                {inventory.photo ? (
-                  <img src={inventory.photo} alt={inventory.bottle?.name} className="h-full w-full object-contain" />
-                ) : (
-                  <FaWineBottle className="text-gray-400 text-3xl" />
-                )}
+                    {inventory.QRCode ? (
+                                <img 
+                                  src={inventory.QRCode} 
+                                  alt={`QR Code for ${inventory.bottle?.name || 'Inventory'}`}
+                                  className="max-w-full max-h-full object-contain"
+                                  // onError={() => handleQRError(qrId)}
+                                  // onLoad={() => handleQRLoad(qrId, qrCode)}
+                                />
+                              ) : (
+                                <div className="w-full h-full flex flex-col items-center justify-center bg-gray-100 rounded-lg">
+                                  <FaQrcode className="w-16 h-16 text-gray-300" />
+                                  <p className="mt-2 text-gray-400 text-sm">QR not available</p>
+                                </div>
+                              )}  
               </div>
             </div>
             <div className="w-2/3 pl-3">
