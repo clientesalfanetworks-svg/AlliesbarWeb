@@ -76,10 +76,12 @@ const MenuSectionComponent = ({
   section,
   currentPath,
   userRole,
+  onClose
 }: {
   section: MenuSection;
   currentPath: string;
   userRole: UserRole | undefined;
+  onClose: () => void;
 }) => {
   const role = userRole || UserRole.SUPER_ADMIN; // Asegurarse de que siempre haya un rol definido
   // Verificar si el usuario tiene acceso a esta sección
@@ -196,6 +198,10 @@ const MenuSectionComponent = ({
               <Link
                 key={index}
                 to={item.path}
+                onClick={() => {
+                  if (isExpanded) setIsExpanded(false);
+                  onClose(); 
+                }}
                 className={`flex items-center px-4 py-2.5 rounded-lg transition-all
                 ${
                   currentPath === item.path
@@ -382,6 +388,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
               section={section}
               currentPath={currentPath}
               userRole={userRole}
+              onClose={onClose} // Pasar la función onClose
             />
           ))}
         </div>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { FaSearch, FaFilter, FaSortAmountDown, FaTimes } from 'react-icons/fa';
+import Search from '../ui/Search';
 
 interface FilterOptions {
   search: string;
@@ -59,16 +60,11 @@ export default function BottleFilters({ filters, onFiltersChange, onReset }: Bot
       {/* Basic Filters Row */}
       <div className="flex flex-col lg:flex-row gap-4 items-center">
         {/* Search */}
-        <div className="relative flex-1 min-w-0">
-          <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-          <input
-            type="text"
-            placeholder="Search bottles..."
-            value={filters.search}
-            onChange={(e) => handleFilterChange('search', e.target.value)}
-            className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent/20 focus:border-accent transition-colors"
-          />
-        </div>
+        <Search
+          value={filters.search}
+          onChange={(value) => handleFilterChange('search', value)}
+          placeholder="Search bottles..."
+        />
 
         {/* Quick Actions */}
         <div className="flex gap-2">

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { FaSearch, FaFilter, FaSortAmountDown, FaSortAmountUpAlt } from 'react-icons/fa';
+import {  FaFilter, FaSortAmountDown, FaSortAmountUpAlt } from 'react-icons/fa';
 import type { SortOption, SortField } from '@/hooks/useBottleLabelManager';
+import Search from '../ui/Search';
 
 interface BottleLabelSearchProps {
   searchTerm: string;
@@ -43,18 +44,11 @@ const BottleLabelSearch: React.FC<BottleLabelSearchProps> = ({
   return (
     <div className="space-y-4">
       {/* Main search bar */}
-      <div className="relative">
-        <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
-          <FaSearch className="w-4 h-4 text-gray-500" />
-        </div>
-        <input
-          type="text"
-          className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-accent focus:border-accent block w-full pl-10 p-2.5"
-          placeholder="Search by name, brand, barcode..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-        />
-      </div>
+      <Search 
+        value={searchTerm}
+        onChange={setSearchTerm}
+        placeholder="Search by name, brand, barcode..."
+      />
       
       {/* Filter and sort buttons */}
       <div className="flex flex-wrap gap-2 justify-between">
