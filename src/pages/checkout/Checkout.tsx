@@ -175,13 +175,13 @@ export default function QuickCheckout({ onClose, onSuccess }: QuickCheckoutProps
               </div>
 
               {/* Checkout Button */}
-              {/* <button
+              <button
                 onClick={handleCheckout}
                 disabled={loading}
                 className="w-full py-3 bg-green-500 text-white rounded-lg hover:bg-green-600 disabled:opacity-50 transition-colors font-semibold"
               >
                 {loading ? 'Retirando...' : 'Confirmar Retiro'}
-              </button> */}
+              </button> 
 
               {/* Reset Button */}
               <button
