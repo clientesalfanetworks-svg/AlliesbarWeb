@@ -8,9 +8,11 @@ interface InventoryContextType {
   error: string | null;
   successMessage: string | null;
   createInventory: (inventoryData: createInventory) => Promise<Inventory | undefined>;
+  fecthInventory: (idInventory: number) => Promise<Inventory>;
   refreshData: (idBottle: number) => Promise<void>;
   clearMessages: () => void;
   fetchInventoriesByBottle: (bottleId: number) => Promise<void>;
+  checkoutInventory: (inventoryId: number) => Promise<void>;
 }
 
 // Crear el contexto
@@ -52,6 +54,41 @@ export function InventoriesProvider({
     }
   }
 
+  const fecthInventory = async (idInventory: number) => {
+    setLoading(true);
+    clearMessages();
+    try {
+      const fetchedInventory = await inventoryService.fetchInventory(idInventory);
+      setInventories((prev) => [...prev, fetchedInventory]);
+      setSuccessMessage("Inventory fetched successfully");
+      return fetchedInventory;
+    } catch (err) {
+      setError("Error fetching inventory");
+      console.error("Error fetching inventory:", err);
+      throw err; // Re-throw the error for further handling if needed
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const checkoutInventory = async (inventoryId: number) => {
+    setLoading(true);
+    clearMessages();
+    try {
+      const updatedInventory = await inventoryService.checkoutInventory(inventoryId);
+      setInventories((prev) =>
+        prev.map((inv) => (inv.id === inventoryId ? updatedInventory : inv))
+      );
+      setSuccessMessage("Inventory checked out successfully");
+      return updatedInventory;
+    } catch (err) {
+      setError("Error checking out inventory");
+      console.error("Error checking out inventory:", err);
+    } finally {
+      setLoading(false);
+    }
+  }
+
 
   const fetchInventoriesByBottle = async (bottleId: number) => {
     setLoading(true);
@@ -74,10 +111,7 @@ export function InventoriesProvider({
     await fetchInventoriesByBottle(idBottle);
   };
 
-  // //   Efecto para cargar los usuarios al montar el componente
-  //   useEffect(() => {
-  //     refreshData(0); // Pass a default bottleId or appropriate initial value
-  //   }, []);
+
 
   const value = {
     inventories,
@@ -88,6 +122,8 @@ export function InventoriesProvider({
     refreshData,
     clearMessages,
     fetchInventoriesByBottle,
+    fecthInventory,
+    checkoutInventory
   };
 
   return (

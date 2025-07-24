@@ -3,7 +3,7 @@ import { FaKeyboard, FaSearch, FaArrowLeft, FaArrowRight, FaWineBottle, FaQrcode
 import AddBottleDetailsModal from './AddBottleDetailsModal';
 import { Toast } from '@/components/ui/Toast';
 import { useAddBottleModal } from '@/hooks/useAddBottleModal';
-import QrScannerModal from '@/components/ui/QrScannerModal';
+import QrScannerModal from '@/components/ui/QrScanner';
 import PhotoQrScannerModal from '@/components/ui/PhotoQrScannerModal';
 import { inventoryLabelExportService } from '@/services/inventoryLabelExportService';
 import { inventoryLabelService } from '@/services/inventoryLabelService';

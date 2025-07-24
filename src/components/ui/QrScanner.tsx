@@ -1,195 +1,85 @@
-import  { useEffect, useRef, useState } from 'react';
-import { BrowserMultiFormatReader } from '@zxing/library';
-import { FaTimes, FaCamera, FaQrcode } from 'react-icons/fa';
+import React, { useEffect, useRef, useState } from 'react';
+import { BrowserQRCodeReader } from '@zxing/browser';
+import type { IScannerControls } from '@zxing/browser';
+import { MdPhotoCamera } from "react-icons/md";
 
-interface QRScannerProps {
-  onScan: (result: string) => void;
+interface QrScannerModalProps {
+  open: boolean;
   onClose: () => void;
-  isOpen: boolean;
-  title?: string;
+  onResult: (bottleId: string) => void;
+  matcher?: { [Symbol.match](string: string): RegExpMatchArray | null; }
 }
 
-export default function QRScanner({ onScan, onClose, isOpen, title = "Escanear QR" }: QRScannerProps) {
+const QrScanner: React.FC<QrScannerModalProps> = ({ open, onClose, onResult, matcher = /bottles\/(\d+)/ }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [isScanning, setIsScanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [hasPermission, setHasPermission] = useState<boolean | null>(null);
-  const readerRef = useRef<BrowserMultiFormatReader | null>(null);
+  const controlsRef = useRef<IScannerControls | null>(null);
 
   useEffect(() => {
-    if (isOpen) {
-      startScanning();
-    } else {
-      stopScanning();
-    }
-
-    return () => {
-      stopScanning();
-    };
-  }, [isOpen]);
-
-  const startScanning = async () => {
-    try {
-      setError(null);
-      setIsScanning(true);
-
-      // Solicitar permisos de cámara
-      const stream = await navigator.mediaDevices.getUserMedia({ 
-        video: { facingMode: 'environment' } // Usar cámara trasera por defecto
-      });
-      setHasPermission(true);
-      
-      // Configurar el lector QR
-      const codeReader = new BrowserMultiFormatReader();
-      readerRef.current = codeReader;
-
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        
-        // Iniciar el escaneo
-        codeReader.decodeFromVideoDevice(null, videoRef.current, (result, error) => {
-          if (result) {
-            onScan(result.getText());
-            stopScanning();
-          }
-          if (error && error.name !== 'NotFoundException') {
-            console.error('Error scanning:', error);
-          }
-        });
+    if (!open) return;
+    setError(null);
+    const codeReader = new BrowserQRCodeReader();
+    codeReader.decodeFromVideoDevice(undefined, videoRef.current!, (result, err, controls) => {
+      controlsRef.current = controls;
+      if (result) {
+        // Example QR: allies-bar://bottles/2
+        const match = result.getText().match(matcher);
+        if (match) {
+          controls.stop();
+          onResult(match[1]);
+        } else {
+          setError('Invalid QR code format');
+        }
       }
-    } catch (err) {
-      console.error('Error starting camera:', err);
-      setError('No se pudo acceder a la cámara. Verifica los permisos.');
-      setHasPermission(false);
-      setIsScanning(false);
-    }
-  };
+      if (err && !(err instanceof DOMException)) {
+        setError('QR scan error');
+      }
+    });
+    return () => {
+      controlsRef.current?.stop();
+    };
+  }, [open, onResult]);
 
-  const stopScanning = () => {
-    if (readerRef.current) {
-      readerRef.current.reset();
-      readerRef.current = null;
-    }
-    
-    if (videoRef.current && videoRef.current.srcObject) {
-      const stream = videoRef.current.srcObject as MediaStream;
-      stream.getTracks().forEach(track => track.stop());
-      videoRef.current.srcObject = null;
-    }
-    
-    setIsScanning(false);
-  };
-
-  const handleManualInput = () => {
-    const qrCode = prompt('Ingresa el código QR manualmente:');
-    if (qrCode) {
-      onScan(qrCode);
-    }
-  };
-
-  if (!isOpen) return null;
-
+  if (!open) return null;
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-90 flex items-center justify-center z-50">
-      <div className="bg-white rounded-xl max-w-md w-full mx-4 overflow-hidden">
-        {/* Header */}
-        <div className="bg-primary-gradient text-white p-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2">
-              <FaQrcode className="text-xl" />
-              <h2 className="text-lg font-semibold">{title}</h2>
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70">
+      <div className="bg-white rounded-lg shadow-lg flex flex-col items-center max-w-sm w-full relative">
+        <div className="bg-navy-700 rounded-t-lg w-full flex items-center justify-between px-6 pt-6 pb-2 border-b border-gray-200">
+          <div className="flex items-center gap-2">
+            <span className="text-2xl text-white"><MdPhotoCamera /></span>
+            <h2 className="text-xl font-bold text-white">Scan QR Code</h2>
+          </div>
+          <button onClick={onClose} className="text-white hover:text-gray-200 text-2xl font-bold focus:outline-none">×</button>
+        </div>
+        <div className="w-full flex flex-col items-start px-6 mt-6 mb-4">
+          <div className="flex items-center">
+            <div className="w-1.5 h-7 bg-navy-700 rounded-sm mr-3"></div>
+            <div>
+              <div className="text-xl font-bold text-navy-700 leading-tight">Scan a QR Code</div>
+              <div className="text-gray-500 text-base mt-0.5">Point your camera at a bottle QR code to scan and add it</div>
             </div>
-            <button
-              onClick={onClose}
-              className="p-2 hover:bg-white/20 rounded-lg transition-colors"
-            >
-              <FaTimes />
-            </button>
           </div>
         </div>
-
-        {/* Scanner Content */}
-        <div className="p-4">
-          {hasPermission === false ? (
-            <div className="text-center py-8">
-              <FaCamera className="text-4xl text-gray-400 mx-auto mb-4" />
-              <p className="text-gray-600 mb-4">No se pudo acceder a la cámara</p>
-              <p className="text-sm text-gray-500 mb-4">
-                Verifica que hayas concedido permisos de cámara al navegador
-              </p>
-              <button
-                onClick={handleManualInput}
-                className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
-              >
-                Ingresar código manualmente
-              </button>
-            </div>
-          ) : error ? (
-            <div className="text-center py-8">
-              <p className="text-red-600 mb-4">{error}</p>
-              <button
-                onClick={startScanning}
-                className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors mr-2"
-              >
-                Reintentar
-              </button>
-              <button
-                onClick={handleManualInput}
-                className="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors"
-              >
-                Ingresar manualmente
-              </button>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {/* Video Preview */}
-              <div className="relative">
-                <video
-                  ref={videoRef}
-                  className="w-full h-64 object-cover rounded-lg bg-gray-100"
-                  playsInline
-                  autoPlay
-                  muted
-                />
-                
-                {/* Scanning Overlay */}
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                  <div className="w-48 h-48 border-2 border-white rounded-lg">
-                    <div className="w-full h-full border-2 border-blue-500 rounded-lg animate-pulse"></div>
-                  </div>
-                </div>
-
-                {/* Scanning indicator */}
-                {isScanning && (
-                  <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 bg-black bg-opacity-50 text-white px-3 py-1 rounded-full text-sm">
-                    Escaneando...
-                  </div>
-                )}
-              </div>
-
-              {/* Instructions */}
-              <div className="text-center">
-                <p className="text-gray-600 text-sm mb-2">
-                  Apunta la cámara hacia el código QR de la botella
-                </p>
-                <p className="text-gray-500 text-xs">
-                  El escaneo se realizará automáticamente
-                </p>
-              </div>
-
-              {/* Manual Input Option */}
-              <div className="text-center">
-                <button
-                  onClick={handleManualInput}
-                  className="text-blue-500 hover:text-blue-600 text-sm underline"
-                >
-                  ¿Problemas con el escaneo? Ingresa el código manualmente
-                </button>
-              </div>
-            </div>
-          )}
+        <div className="relative w-full">
+          <video ref={videoRef} className="w-full h-64 bg-black rounded mb-4 object-cover" autoPlay muted />
+          {/* Overlay de recuadro para escanear */}
+          <div
+            className="absolute top-0 left-0 w-full h-full flex items-center justify-center pointer-events-none"
+            style={{ zIndex: 2 }}
+          >
+            <div
+              className="border-4 border-amber-400 rounded-xl animate-pulse"
+              style={{ width: '70%', height: '60%' }}
+            ></div>
+          </div>
+        </div>
+        {error && <div className="text-red-500 mb-2 px-6 w-full text-center">{error}</div>}
+        <div className="w-full flex justify-end px-6 pb-4 pt-2">
+          <button onClick={onClose} className="px-4 py-2 bg-navy-700 text-white rounded hover:bg-navy-800 font-medium">Cancel</button>
         </div>
       </div>
     </div>
   );
-}
+};
+
+export default QrScanner;

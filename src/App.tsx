@@ -141,8 +141,9 @@ function App() {
                 <RoleProtectedRoute
                   allowedRoles={[UserRole.USER, UserRole.SUPER_ADMIN]}
                 >
-                  <LayeredProviders features={[]}>
-                    <QuickCheckout onClose={() => {}} onSuccess={() => {}} />
+                  <LayeredProviders features={[Feature.INVENTORY]}>
+                    <QuickCheckout onClose={() => {
+                    }} onSuccess={() => {}} />
                   </LayeredProviders>
                 </RoleProtectedRoute>
               }
