@@ -1,27 +1,28 @@
 import type { Bottle } from "./labelBottle";
+import type { Station } from "./station";
 
-export interface Inventory{
-    id: number;
-    lastUseML: number;
-    remainingML: number;
-    status: StatusInventory; 
-    userId: number;
-    salePrice: number;
-    dischargeDate: string; // YYYY-MM-DD
-    dischargeTime: string; // HH:mm
-    QRCode: string;
-    readingType: ReadingType; 
-    barcode: string;
-    photo?: string; // URL to the photo
-    cost: number;
-    currentCost: number;
-    stationId: number;
-    bottle: Bottle;
-    stationName?: string;
+export interface Inventory {
+  id: number;
+  lastUseML: number;
+  remainingML: number;
+  status: StatusInventory;
+  userId: number;
+  sale_price: number;
+  discharge_date: string; // YYYY-MM-DD
+  discharge_time: string; // HH:mm
+  QRCode: string;
+  readingType: ReadingType;
+  barcode: string;
+  photo?: string; // URL to the photo
+  cost: number;
+  current_cost: number;
+  stationId: number;
+  bottle: Bottle;
+  stationName?: string;
+  station: Station;
 }
 
-
-export interface createInventory{
+export interface createInventory {
   id_bottle: number;
   reading_type: ReadingType;
   id_station: number;
@@ -41,5 +42,5 @@ export enum StatusInventory {
 
 export enum ReadingType {
   AUTOMATIC = "AUTOMATIC", // Lectura automática
-  MANUAL = "MANUAL" // Lectura manual
+  MANUAL = "MANUAL", // Lectura manual
 }

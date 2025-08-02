@@ -8,7 +8,7 @@ const ERROR_THRESHOLD = 2; // Número de errores consecutivos antes de mostrar e
 // Creamos una instancia personalizada de axios
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
-  timeout: 15000, // 15 segundos de timeout
+  timeout: 30000, // 30 segundos de timeout
   headers: {
     "Content-Type": "application/json",
   }

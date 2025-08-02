@@ -3,9 +3,9 @@ import { Outlet } from "react-router-dom";
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-gray-100">
+    <div className="min-h-screen  bg-gray-100 ">
       <Header />
-      <main className="">
+      <main className="h-screen">
         <Outlet />
       </main>
     </div>

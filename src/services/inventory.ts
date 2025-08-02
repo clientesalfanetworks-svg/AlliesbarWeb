@@ -1,5 +1,6 @@
 import type { createInventory } from "@/core/models/inventory";
 import api from "./config/apiConfig";
+import type { checkinData } from "@/context/InventoryContext";
 
 class InventoryService{
 
@@ -55,6 +56,50 @@ class InventoryService{
             return data;
         } catch (error) {
             console.error("Error checking out inventory:", error);
+            throw error;
+        }
+    }
+
+    async checkinInventory(inventoryId: number, data: checkinData): Promise<any> {
+        try {
+            const response = await api.patch(`/inventory/read/${inventoryId}`, data);
+            if (response.status !== 200) {
+                throw new Error(`Error checking in inventory ${inventoryId}: ${response.statusText}`);
+            }
+            const updatedInventory = await response.data;
+            return updatedInventory;
+        } catch (error) {
+            console.error("Error checking in inventory:", error);
+            throw error;
+        }
+    }
+
+    async brokenInventory(inventoryId: number, photoFile: File | null): Promise<void> {
+        try {
+            const formData = new FormData();
+            formData.append('photo', photoFile as Blob);
+            const response = await api.patch(`/inventory/broken/${inventoryId}`, formData, {
+                headers: {
+                    'Content-Type': 'multipart/form-data'
+                }
+            });
+            if (response.status !== 200) {
+                throw new Error(`Error marking inventory ${inventoryId} as broken: ${response.statusText}`);
+            }
+        } catch (error) {
+            console.error("Error marking inventory as broken:", error);
+            throw error;
+        }
+    }
+
+    async courtesyInventory(inventoryId: number): Promise<void> {
+        try {
+            const response = await api.patch(`/inventory/courtesy/${inventoryId}`);
+            if (response.status !== 200) {
+                throw new Error(`Error marking inventory ${inventoryId} as courtesy: ${response.statusText}`);
+            }
+        } catch (error) {
+            console.error("Error marking inventory as courtesy:", error);
             throw error;
         }
     }
