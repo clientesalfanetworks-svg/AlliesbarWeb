@@ -4,6 +4,7 @@ import {
   FaCheckCircle,
   FaCamera,
   FaSpinner,
+  FaWineBottle
 } from "react-icons/fa";
 import { useInventories } from "@/context/InventoryContext";
 import { useSensor } from "@/context/SensorContext";
@@ -53,6 +54,7 @@ export default function CheckinFlow({
   const [loadingCheckin, setLoadingCheckin] = useState(false);
   const [loadingBroken, setLoadingBroken] = useState(false);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [imageError, setImageError] = useState(false);
 
   const [level, setLevel] = useState<number>(0);
 
@@ -388,27 +390,20 @@ export default function CheckinFlow({
           Bottle Information
         </h3>
         <div className="space-y-2">
-          <div className="">
-           {inventory.bottle.photo ? (
+         <div className="">
+          {inventory.bottle.photo && !imageError ? (
             <img
               src={inventory.bottle.photo}
               alt={inventory.bottle?.name || "Bottle"}
               className="mx-auto max-h-40 object-contain"
-              onError={(e) => {
-                // Si la imagen falla, muestra el ícono
-                (e.currentTarget as HTMLImageElement).style.display = "none";
-                const nextSibling = e.currentTarget.nextElementSibling as HTMLElement;
-                if (nextSibling) nextSibling.style.display = "block";
-              }}
+              onError={() => setImageError(true)}
             />
-          ) : null}
-
-          {(!inventory.bottle.photo || inventory.bottle.photo === "") && (
+          ) : (
             <div className="flex justify-center items-center h-40">
               <FaWineBottle className="text-6xl text-blue-200" />
             </div>
           )}
-          </div>
+        </div>
           <div className="flex justify-between">
             <span className="text-blue-700">Bottle:</span>
             <span className="font-medium text-blue-900">
