@@ -40,6 +40,8 @@ const QrScanner: React.FC<QrScannerModalProps> = ({
           }
         }
         if (err && !(err instanceof DOMException)) {
+          console.log("ERROR QR+++", err);
+          console.log("ERROR NAME", err.name);
           // Filtrar NotFoundException que es normal
           if (err.name !== "NotFoundException2") {
             setError("QR scan error");
