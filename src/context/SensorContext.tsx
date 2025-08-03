@@ -5,6 +5,8 @@ import React, {
   useEffect,
   useRef,
   useState,
+  type Dispatch,
+  type SetStateAction,
 } from "react";
 
 interface SensorContextType {
@@ -22,20 +24,15 @@ interface SensorContextType {
   cameraError: string | null;
   bottleCapacity: number;
   setBottleCapacity: React.Dispatch<React.SetStateAction<number>>;
-  setCapturedImage: React.Dispatch<React.SetStateAction<boolean>>;
+  setCapturedImage: Dispatch<SetStateAction<string | null>>;
   videoRef: React.RefObject<HTMLVideoElement | null>;
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
-  // Nuevas propiedades para control de modo
   readingMode: "AUTOMATIC" | "MANUAL";
   isLevelLocked: boolean;
   setIsLevelLocked: React.Dispatch<React.SetStateAction<boolean>>;
   hasUserInteracted: boolean;
   setReadingModeToManual: () => void;
   resetReadingMode: () => void;
-  getReadingData: () => {
-    reading_type: "AUTOMATIC" | "MANUAL";
-    levelDetected: number;
-  };
 }
 
 // Crear el contexto
@@ -55,7 +52,7 @@ export function SensorProvider({ children }: { children: React.ReactNode }) {
   const [readingMode, setReadingMode] = useState<"AUTOMATIC" | "MANUAL">(
     "AUTOMATIC",
   );
-  const [isLevelLocked, setIsLevelLocked] = useState(false);
+  const [isLevelLocked, setIsLevelLocked] = useState(true);
   const [hasUserInteracted, setHasUserInteracted] = useState(false);
 
   const [bottleCapacity, setBottleCapacity] = useState<number>(1000);
@@ -215,25 +212,48 @@ export function SensorProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const capturePhoto = () => {
+  const capturePhoto = async () => {
     if (videoRef.current && canvasRef.current) {
-      const ctx = canvasRef.current.getContext("2d");
+      const video = videoRef.current;
+      const canvas = canvasRef.current;
+      const ctx = canvas.getContext("2d");
 
       if (ctx) {
-        canvasRef.current.width = videoRef.current.videoWidth;
-        canvasRef.current.height = videoRef.current.videoHeight;
+        // Dimensiones del video
+        const videoWidth = video.videoWidth;
+        const videoHeight = video.videoHeight;
 
-        // Draw current video frame on canvas
-        ctx.drawImage(videoRef.current, 0, 0);
+        // Calcular las coordenadas de crop basadas en la guía
+        // Guía: top-[12%] left-[22%] right-[22%] bottom-[12%]
+        const cropLeft = videoWidth * 0.22; // 22% desde la izquierda
+        const cropTop = videoHeight * 0.12; // 12% desde arriba
+        const cropWidth = videoWidth * 0.56; // 100% - 22% - 22% = 56%
+        const cropHeight = videoHeight * 0.76; // 100% - 12% - 12% = 76%
+
+        // Configurar canvas con las dimensiones del crop
+        canvas.width = cropWidth;
+        canvas.height = cropHeight;
+
+        // Dibujar solo la parte recortada
+        ctx.drawImage(
+          video,
+          cropLeft,
+          cropTop,
+          cropWidth,
+          cropHeight, // source (área a recortar)
+          0,
+          0,
+          cropWidth,
+          cropHeight, // destino (canvas completo)
+        );
 
         // Convert canvas to data URL
-        const imageDataUrl = canvasRef.current.toDataURL("image/jpeg");
+        const imageDataUrl = canvas.toDataURL("image/jpeg");
         setCapturedImage(imageDataUrl);
         setCaptureMode(false);
 
-        // Process the image using the shared function
+        // Process the cropped image
         processImage(imageDataUrl);
-
         stopCamera();
       } else {
         console.error("videoRef or canvasRef not available:", {
@@ -267,14 +287,6 @@ export function SensorProvider({ children }: { children: React.ReactNode }) {
     setIsLevelLocked(false);
   };
 
-  // Función para obtener los datos de lectura con el modo correcto
-  const getReadingData = () => {
-    return {
-      reading_type: readingMode,
-      levelDetected: liquidLevel?.fillLevel || 0,
-    };
-  };
-
   const value = {
     startCamera,
     stopCamera,
@@ -293,14 +305,12 @@ export function SensorProvider({ children }: { children: React.ReactNode }) {
     videoRef,
     canvasRef,
     setCapturedImage,
-    // Nuevas propiedades
     readingMode,
     isLevelLocked,
     setIsLevelLocked,
     hasUserInteracted,
     setReadingModeToManual,
     resetReadingMode,
-    getReadingData,
   };
 
   return (

@@ -3,7 +3,13 @@ import { useDragInteraction } from "@/lib/hooks/sensor/useDragInteraction";
 import { useImageProcessing } from "@/lib/hooks/sensor/useImageProcessing";
 import { useLiquidLevel } from "@/lib/hooks/sensor/useLiquidLevel";
 import { useSensor } from "@/context/SensorContext";
-import { useRef, useEffect } from "react";
+import {
+  useRef,
+  useEffect,
+  useState,
+  type SetStateAction,
+  type Dispatch,
+} from "react";
 import { FaLock, FaLockOpen, FaRedo, FaCog } from "react-icons/fa";
 import BottleImage from "./BottleImage";
 import BottleLimits from "./BottleLimits";
@@ -20,6 +26,7 @@ interface ResultViewProps {
   bottleDetected: boolean;
   liquidLevel: any;
   onReset: () => void;
+  setLevel: Dispatch<SetStateAction<number>>;
 }
 
 const ResultView = ({
@@ -28,11 +35,14 @@ const ResultView = ({
   bottleDetected,
   liquidLevel,
   onReset,
+  setLevel,
 }: ResultViewProps) => {
   // Referencias a elementos del DOM
   const imageContainerRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
   const dragLineRef = useRef<HTMLDivElement>(null);
+  const [renderDetectionResult, setrenderDetectionResult] =
+    useState<boolean>(false);
 
   // Usar el contexto del sensor para los nuevos estados
   const {
@@ -50,11 +60,11 @@ const ResultView = ({
     userAdjustedLevel,
     setUserAdjustedLevel,
     currentFillPercentage,
-    volumeText,
+    volume,
     bottleLimits,
     calculateLinePosition,
     resetUserAdjustedLevel,
-  } = useLiquidLevel(liquidLevel);
+  } = useLiquidLevel(liquidLevel, setLevel);
 
   const imageToShow = determineImageToShow(capturedImage);
 
@@ -85,11 +95,30 @@ const ResultView = ({
     }
   }, [bottleDetected]);
 
+  useEffect(() => {
+    if (bottleDetected) {
+      setrenderDetectionResult(true);
+      const timeoutId = setTimeout(() => {
+        setrenderDetectionResult(false);
+      }, 2000);
+      return () => clearTimeout(timeoutId);
+    } else {
+      setrenderDetectionResult(true); // Mostrar indefinidamente el error
+      setShowOriginalImage(true);
+      return undefined;
+    }
+  }, [bottleDetected, setShowOriginalImage]);
+
   // Handler para reset que también resetea el modo
   const handleResetWithMode = () => {
     resetUserAdjustedLevel();
     resetReadingMode();
     onReset();
+  };
+
+  const handleReset = () => {
+    resetUserAdjustedLevel();
+    resetReadingMode();
   };
 
   // Verificar si tenemos coordenadas de la botella
@@ -104,10 +133,10 @@ const ResultView = ({
         {/* Indicador de modo */}
         <button
           onClick={handleResetWithMode}
-          className="p-1 rounded-full bg-gray-600/90 text-red-700"
+          className="rounded-full bg-gray-600/90 text-red-700"
           title="Reset to automatic detection"
         >
-          <TiDelete size={24} />
+          <TiDelete size={30} />
         </button>
 
         {/* Controles de bloqueo */}
@@ -169,7 +198,7 @@ const ResultView = ({
                   handleMouseDown={handleMouseDown}
                   handleTouchStart={handleTouchStart}
                   currentFillPercentage={currentFillPercentage}
-                  volumeText={volumeText}
+                  volume={volume}
                 />
               )}
 
@@ -202,7 +231,7 @@ const ResultView = ({
           {isDetectingBottle && <DetectionLoader />}
 
           {/* Resultado de detección */}
-          {!isDetectingBottle && (
+          {!isDetectingBottle && renderDetectionResult && (
             <DetectionResult isDetected={bottleDetected} />
           )}
 
@@ -223,7 +252,6 @@ const ResultView = ({
               <div className="absolute bottom-16 left-0 right-0 flex justify-center pointer-events-none">
                 <div className="bg-black/70 text-white px-4 py-2 rounded-full text-sm font-bold">
                   Touch and drag to adjust the liquid level
-                  {readingMode}
                 </div>
               </div>
             )}
@@ -245,12 +273,11 @@ const ResultView = ({
         bottleDetected={bottleDetected}
         isDetecting={isDetectingBottle}
         currentFillPercentage={currentFillPercentage}
-        volumeText={volumeText}
+        volume={volume}
         showOriginalImage={showOriginalImage}
         setShowOriginalImage={setShowOriginalImage}
         userAdjustedLevel={userAdjustedLevel}
-        resetUserAdjustedLevel={resetUserAdjustedLevel}
-        onReset={handleResetWithMode}
+        resetUserAdjustedLevel={handleReset}
       />
     </div>
   );

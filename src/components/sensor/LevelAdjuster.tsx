@@ -13,7 +13,7 @@ interface LevelAdjusterProps {
   handleMouseDown: (e: React.MouseEvent) => void;
   handleTouchStart: (e: React.TouchEvent) => void;
   currentFillPercentage: number;
-  volumeText: string;
+  volume: number;
 }
 
 const LevelAdjuster: React.FC<LevelAdjusterProps> = ({
@@ -27,7 +27,7 @@ const LevelAdjuster: React.FC<LevelAdjusterProps> = ({
   handleMouseDown,
   handleTouchStart,
   currentFillPercentage,
-  volumeText,
+  volume,
 }) => {
   return (
     <div
@@ -98,7 +98,7 @@ const LevelAdjuster: React.FC<LevelAdjusterProps> = ({
           className="absolute left-1/2 transform -translate-x-1/2 translate-y-14 bg-black/80 text-white
           px-4 py-2 rounded-lg text-base font-bold min-w-[80px] text-center shadow-lg z-20"
         >
-          {volumeText}
+          {volume !== 0 ? `${volume} ml` : "N/A"}
         </div>
       </div>
     </div>

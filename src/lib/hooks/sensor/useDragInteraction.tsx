@@ -45,9 +45,9 @@ export const useDragInteraction = (
       Math.max(bottomLimit, relativePosition),
     );
 
-    console.log(
-      `Posición: ${relativePosition.toFixed(3)}, Y: ${clientY}, Limitada: ${constrainedPosition.toFixed(3)}`,
-    );
+    // console.log(
+    //   `Posición: ${relativePosition.toFixed(3)}, Y: ${clientY}, Limitada: ${constrainedPosition.toFixed(3)}`,
+    // );
     setUserAdjustedLevel(constrainedPosition);
 
     // Notificar que el usuario interactuó
@@ -61,7 +61,6 @@ export const useDragInteraction = (
     if (!bottleDetected || !imageRef.current || isLevelLocked) return;
 
     e.preventDefault();
-    console.log("Mouse down");
 
     setIsDragging(true);
 
@@ -81,7 +80,6 @@ export const useDragInteraction = (
 
   const handleMouseUp = (e: MouseEvent) => {
     e.preventDefault();
-    console.log("Mouse up");
 
     setIsDragging(false);
 
@@ -101,7 +99,6 @@ export const useDragInteraction = (
       return;
 
     e.preventDefault();
-    console.log("Touch start");
 
     setIsDragging(true);
 
@@ -135,7 +132,6 @@ export const useDragInteraction = (
 
   const handleTouchEnd = (e: TouchEvent) => {
     e.preventDefault();
-    console.log("Touch end");
 
     setIsDragging(false);
 

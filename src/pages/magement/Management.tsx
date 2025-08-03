@@ -8,6 +8,7 @@ import CheckinFlow from "@/components/management/Checkin";
 import StartScreen from "@/components/sensor/Start";
 
 type FlowType = "checkout" | "checkin" | "broken" | "courtesy" | null;
+type ActionType = "checkout" | "checkin" | "broken" | "courtesy" | null;
 
 interface InventoryManagementProps {
   onClose: () => void;
@@ -21,6 +22,7 @@ export default function InventoryManagement({
   const { fecthInventory, loading } = useInventories();
   const [showScanner, setShowScanner] = useState(false);
   const [currentFlow, setCurrentFlow] = useState<FlowType>(null);
+  const [actionType, setActionType] = useState<ActionType>(null); // Nuevo estado
   const [scannedInventory, setScannedInventory] = useState<any>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [step, setStep] = useState(1);
@@ -62,15 +64,20 @@ export default function InventoryManagement({
   const resetFlow = () => {
     setCurrentFlow(null);
     setScannedInventory(null);
+    setActionType(null); // Reset actionType
     setError(null);
     setStep(1);
   };
 
-  const handleSuccess = () => {
+  const handleSuccess = (action?: ActionType) => {
+    if (action) {
+      setActionType(action); // Guardar el actionType
+    }
     onSuccess();
     onClose();
     setStep(1);
     setScannedInventory(null);
+    setCurrentFlow(null);
   };
 
   return (
@@ -107,10 +114,21 @@ export default function InventoryManagement({
           {!loading && currentFlow === "checkout" && scannedInventory && (
             <CheckoutFlow
               inventory={scannedInventory}
-              onSuccess={handleSuccess}
+              onSuccess={(action) => {
+                handleSuccess(action);
+              }}
               onBack={resetFlow}
               step={step}
-              setStep={setStep}
+              setStep={(newStep) => {
+                setStep(newStep);
+                // Si va al step 3, establecer actionType basado en el botón presionado
+                if (newStep === 3 && !actionType) {
+                  // Determinar actionType basado en el contexto
+                  setActionType("checkout"); // Valor por defecto
+                }
+              }}
+              onSetActionType={setActionType}
+              actionType={actionType}
             />
           )}
 
@@ -121,6 +139,8 @@ export default function InventoryManagement({
               onBack={resetFlow}
               step={step}
               setStep={setStep}
+              onSetActionType={setActionType}
+              actionType={actionType}
             />
           )}
         </div>

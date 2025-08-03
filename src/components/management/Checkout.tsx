@@ -6,10 +6,12 @@ import { useState } from "react";
 
 interface CheckoutFlowProps {
   inventory: Inventory;
-  onSuccess: () => void;
+  onSuccess: (actionType: "checkout" | "courtesy") => void;
   onBack: () => void;
   step: number;
   setStep: (step: number) => void;
+  onSetActionType: (actionType: "checkout" | "courtesy") => void; // Nueva prop
+  actionType?: "checkout" | "courtesy" | null;
 }
 
 export default function CheckoutFlow({
@@ -18,22 +20,21 @@ export default function CheckoutFlow({
   onBack,
   step,
   setStep,
+  actionType,
+  onSetActionType,
 }: CheckoutFlowProps) {
   const { checkoutInventory, courtesyInventory } = useInventories();
   const [loadingCheckout, setLoadingCheckout] = useState(false);
   const [loadingCourtesy, setLoadingCourtesy] = useState(false);
-  const [actionType, setActionType] = useState<"checkout" | "courtesy" | null>(
-    null,
-  );
 
   const handleCheckout = async () => {
+    onSetActionType("checkout");
     setLoadingCheckout(true);
     try {
       await checkoutInventory(inventory.id);
-      setActionType("checkout");
       setStep(3);
       setTimeout(() => {
-        onSuccess();
+        onSuccess("checkout");
       }, 2000);
     } catch (error) {
       console.error("Checkout failed:", error);
@@ -43,13 +44,13 @@ export default function CheckoutFlow({
   };
 
   const handleCourtesy = async () => {
+    onSetActionType("courtesy");
     setLoadingCourtesy(true);
     try {
       await courtesyInventory(inventory.id);
-      setActionType("courtesy");
       setStep(3);
       setTimeout(() => {
-        onSuccess();
+        onSuccess("courtesy");
       }, 2000);
     } catch (error) {
       console.error("Courtesy failed:", error);
@@ -66,20 +67,26 @@ export default function CheckoutFlow({
           <h3 className="text-xl font-bold mb-2 text-green-700">
             {actionType === "checkout"
               ? "Checkout Successful!"
-              : "Courtesy Recorded!"}
+              : actionType === "courtesy"
+                ? "Courtesy Recorded!"
+                : "Operation Successful!"}
           </h3>
           <p className="text-gray-600">
             {actionType === "checkout"
               ? "The bottle has been checked out from inventory"
-              : "The bottle has been marked as courtesy and removed from inventory"}
+              : actionType === "courtesy"
+                ? "The bottle has been marked as courtesy and removed from inventory"
+                : "The operation completed successfully"}
           </p>
         </div>
-        <div className="border rounded-lg p-4  bg-green-50 border-green-200">
+        <div className="border rounded-lg p-4 bg-green-50 border-green-200">
           <p className="text-sm text-green-800">
             <strong>{inventory.bottle?.name}</strong>{" "}
             {actionType === "checkout"
               ? "is now checked out"
-              : "marked as courtesy"}
+              : actionType === "courtesy"
+                ? "marked as courtesy"
+                : "operation completed"}
           </p>
         </div>
       </div>
