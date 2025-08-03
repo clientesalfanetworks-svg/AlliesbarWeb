@@ -53,7 +53,7 @@ function App() {
               </LayeredProviders>
             }
           >
-            <Route
+            {/* <Route
               path="/bottle-reading"
               element={
                 <RoleProtectedRoute
@@ -68,7 +68,7 @@ function App() {
                   </LayeredProviders>
                 </RoleProtectedRoute>
               }
-            />
+            /> */}
             <Route
               path="/profile"
               element={
