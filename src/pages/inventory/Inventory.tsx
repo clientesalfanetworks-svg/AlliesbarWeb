@@ -210,7 +210,10 @@ export default function Inventory() {
   return (
     <div className="bg-white rounded-lg shadow-md">
       {/* Header with title, counter, and add button */}
-      <InventoryHeader onAddBottle={handleOpenAddModal} />
+      <InventoryHeader onAddBottle={handleOpenAddModal} 
+        toggleViewMode={setViewType}
+        viewType={viewType}
+      />
       {/* Multi-step Add Bottle Modal Flow */}
       {isAddModalOpen && modalStep === 'select' && (
         <AddBottleModal

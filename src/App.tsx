@@ -20,7 +20,7 @@ import Stations from "./pages/stations/Stations";
 import Inventory from "./pages/inventory/Inventory";
 import { Feature, LayeredProviders } from "./context/LayeredProviders";
 import Catalog from "./pages/catalog/Catalog";
-import QuickCheckout from "./pages/checkout/Checkout";
+import QuickCheckout from "./pages/magement/Management";
 import InventoryLabels from "./pages/inventory/InventoryLabels";
 import LabelsInventory from "./pages/labels/InventoryLabels";
 import { useUser } from "@/hooks/useUser";
@@ -53,7 +53,7 @@ function App() {
               </LayeredProviders>
             }
           >
-            <Route
+            {/* <Route
               path="/bottle-reading"
               element={
                 <RoleProtectedRoute
@@ -68,7 +68,7 @@ function App() {
                   </LayeredProviders>
                 </RoleProtectedRoute>
               }
-            />
+            /> */}
             <Route
               path="/profile"
               element={
@@ -141,7 +141,9 @@ function App() {
                 <RoleProtectedRoute
                   allowedRoles={[UserRole.USER, UserRole.SUPER_ADMIN]}
                 >
-                  <LayeredProviders features={[]}>
+                  <LayeredProviders
+                    features={[Feature.INVENTORY, Feature.SENSOR]}
+                  >
                     <QuickCheckout onClose={() => {}} onSuccess={() => {}} />
                   </LayeredProviders>
                 </RoleProtectedRoute>

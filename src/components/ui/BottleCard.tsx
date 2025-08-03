@@ -1,7 +1,7 @@
-import { bottleTypes, type Bottle } from '@/core/models/bottle';
-import { useState } from 'react';
-import { FaWineBottle, FaTag, FaBarcode } from 'react-icons/fa';
-import { MdLiquor } from 'react-icons/md';
+import { bottleTypes, type Bottle } from "@/core/models/bottle";
+import { useState } from "react";
+import { FaWineBottle, FaTag, FaBarcode } from "react-icons/fa";
+import { MdLiquor } from "react-icons/md";
 
 interface BottleCardProps {
   bottle: Bottle;
@@ -24,33 +24,35 @@ export default function BottleCard({ bottle, onClick }: BottleCardProps) {
     // countryOfOrigin,
     // height,
     // productionDate,
-    barcode
+    barcode,
   } = bottle;
 
   return (
-    <div 
+    <div
       className="group relative bg-white rounded-lg sm:rounded-xl md:rounded-2xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden border border-gray-100 hover:border-accent/30 transform hover:scale-[1.02] cursor-pointer"
       onClick={onClick}
     >
       {/* Image Container responsive */}
-      <div 
+      <div
         className="relative h-32 sm:h-40 md:h-48 bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center overflow-hidden"
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
       >
         {photo && !imageError ? (
-          <img 
-            src={photo} 
+          <img
+            src={photo}
             alt={name}
             className={`h-24 sm:h-32 md:h-40 w-auto object-contain transition-transform duration-500 ${
-              isHovered ? 'scale-125' : 'scale-100'
+              isHovered ? "scale-125" : "scale-100"
             }`}
             onError={() => setImageError(true)}
           />
         ) : (
           <div className="flex flex-col items-center text-gray-400">
             <FaWineBottle className="text-3xl sm:text-4xl md:text-6xl mb-1 sm:mb-2" />
-            <span className="text-xs sm:text-sm font-medium">Without image</span>
+            <span className="text-xs sm:text-sm font-medium">
+              Without image
+            </span>
           </div>
         )}
       </div>

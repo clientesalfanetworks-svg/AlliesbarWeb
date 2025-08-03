@@ -4,11 +4,26 @@ import ResultView from "../../components/sensor/ResultView";
 import { useSensor } from "@/context/SensorContext";
 
 export default function Sensor() {
-  const {captureMode, capturedImage, handleFileSelect, startCamera, resetCapture, bottleDetected, capturePhoto, stopCamera, isDetectingBottle, cameraError, bottleCapacity, setBottleCapacity, liquidLevel, videoRef, canvasRef } = useSensor();
+  const {
+    captureMode,
+    capturedImage,
+    handleFileSelect,
+    startCamera,
+    resetCapture,
+    bottleDetected,
+    capturePhoto,
+    stopCamera,
+    isDetectingBottle,
+    cameraError,
+    bottleCapacity,
+    setBottleCapacity,
+    liquidLevel,
+    videoRef,
+    canvasRef,
+  } = useSensor();
 
   return (
-    <div className="bg-primary-gradient text-white p-4 flex flex-col items-center">
-
+    <div className="text-white p-4 flex flex-col items-center">
       <main className="w-full max-w-md flex flex-col items-center">
         {!captureMode && !capturedImage && (
           <StartScreen

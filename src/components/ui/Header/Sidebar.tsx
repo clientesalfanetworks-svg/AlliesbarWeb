@@ -22,9 +22,7 @@ import {
 import { TbRulerMeasure2 } from "react-icons/tb";
 import type { IconType } from "react-icons";
 import { useUser } from "@/hooks/useUser";
-import  { UserRole } from "@/core/models/user";
-
-
+import { UserRole } from "@/core/models/user";
 
 // Definir interfaces para los tipos
 interface MenuItem {
@@ -76,7 +74,7 @@ const MenuSectionComponent = ({
   section,
   currentPath,
   userRole,
-  onClose
+  onClose,
 }: {
   section: MenuSection;
   currentPath: string;
@@ -90,8 +88,8 @@ const MenuSectionComponent = ({
   }
 
   // Filtrar items según el rol del usuario
-  const filteredItems = section.items.filter(item => 
-    hasAccess(role, item.roles)
+  const filteredItems = section.items.filter((item) =>
+    hasAccess(role, item.roles),
   );
 
   // Si no hay items visibles, no mostrar la sección
@@ -103,23 +101,26 @@ const MenuSectionComponent = ({
     // Expandir automáticamente si algún elemento de la sección está activo
     filteredItems.some((item) => {
       if (item.children) {
-        return item.children.some(child => child.path === currentPath);
+        return item.children.some((child) => child.path === currentPath);
       }
       return item.path === currentPath;
-    })
+    }),
   );
 
   // --- FIX: Manage dropdown state for all items with children ---
   const initialDropdownState: Record<number, boolean> = {};
   filteredItems.forEach((item, idx) => {
     if (item.children) {
-      const isChildActive = item.children.some(child => child.path === currentPath);
+      const isChildActive = item.children.some(
+        (child) => child.path === currentPath,
+      );
       initialDropdownState[idx] = isChildActive;
     }
   });
-  const [dropdownOpen, setDropdownOpen] = useState<Record<number, boolean>>(initialDropdownState);
+  const [dropdownOpen, setDropdownOpen] =
+    useState<Record<number, boolean>>(initialDropdownState);
   const handleDropdownToggle = (idx: number) => {
-    setDropdownOpen(prev => ({ ...prev, [idx]: !prev[idx] }));
+    setDropdownOpen((prev) => ({ ...prev, [idx]: !prev[idx] }));
   };
 
   const SectionIcon = section.icon || FaChevronRight;
@@ -156,34 +157,50 @@ const MenuSectionComponent = ({
 
             if (item.children) {
               // Renderizar dropdown para Labels
-              const isChildActive = item.children.some(child => child.path === currentPath);
+              const isChildActive = item.children.some(
+                (child) => child.path === currentPath,
+              );
               const isOpen = dropdownOpen[index] || false;
               return (
                 <div key={index} className="mb-1">
                   <button
                     className={`flex items-center px-4 py-2.5 rounded-lg w-full transition-all ${
-                      isChildActive ? "bg-amber-500 text-white shadow-md" : "text-white/90 hover:bg-primary-600 hover:text-white hover:shadow"
+                      isChildActive
+                        ? "bg-amber-500 text-white shadow-md"
+                        : "text-white/90 hover:bg-primary-600 hover:text-white hover:shadow"
                     }`}
                     onClick={() => handleDropdownToggle(index)}
                   >
-                    <Icon className={`mr-3 ${isChildActive ? "text-white" : "text-amber-400"}`} />
-                    <span className="font-medium flex-1 text-left">{item.name}</span>
-                    {isOpen ? <FaChevronDown className="ml-2 text-white" /> : <FaChevronRight className="ml-2 text-amber-400" />}
+                    <Icon
+                      className={`mr-3 ${isChildActive ? "text-white" : "text-amber-400"}`}
+                    />
+                    <span className="font-medium flex-1 text-left">
+                      {item.name}
+                    </span>
+                    {isOpen ? (
+                      <FaChevronDown className="ml-2 text-white" />
+                    ) : (
+                      <FaChevronRight className="ml-2 text-amber-400" />
+                    )}
                   </button>
                   {isOpen && (
                     <div className="ml-6 mt-1 space-y-1">
                       {item.children.map((child, cidx) => {
-                        const ChildIcon = child.icon || getMenuItemIcon(child.name);
+                        const ChildIcon =
+                          child.icon || getMenuItemIcon(child.name);
                         return (
                           <Link
                             key={cidx}
                             to={child.path}
                             className={`flex items-center px-4 py-2 rounded-lg transition-all ${
                               currentPath === child.path
-                                ? "bg-amber-500 text-white font-semibold" : "text-white/90 hover:bg-primary-600 hover:text-white"
+                                ? "bg-amber-500 text-white font-semibold"
+                                : "text-white/90 hover:bg-primary-600 hover:text-white"
                             }`}
                           >
-                            <ChildIcon className={`mr-3 ${currentPath === child.path ? "text-white" : "text-amber-500"}`} />
+                            <ChildIcon
+                              className={`mr-3 ${currentPath === child.path ? "text-white" : "text-amber-500"}`}
+                            />
                             <span className="font-medium">{child.name}</span>
                           </Link>
                         );
@@ -200,7 +217,7 @@ const MenuSectionComponent = ({
                 to={item.path}
                 onClick={() => {
                   if (isExpanded) setIsExpanded(false);
-                  onClose(); 
+                  onClose();
                 }}
                 className={`flex items-center px-4 py-2.5 rounded-lg transition-all
                 ${
@@ -230,51 +247,55 @@ const MenuSectionComponent = ({
 const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
   const location = useLocation();
   const currentPath = location.pathname;
-    const { user } = useUser();
+  const { user } = useUser();
 
-    const userRole = useMemo(() => {
-      return user?.role as UserRole | undefined;
-    }, [user])
+  const userRole = useMemo(() => {
+    return user?.role as UserRole | undefined;
+  }, [user]);
 
   // Opciones del menú lateral con roles definidos
   const menuSections: MenuSection[] = [
     {
       title: "Main",
       icon: FaThLarge,
-      roles: [UserRole.USER, UserRole.SUPER_ADMIN, UserRole.UNIVERSAL_SUPER_ADMIN], 
+      roles: [
+        UserRole.USER,
+        UserRole.SUPER_ADMIN,
+        UserRole.UNIVERSAL_SUPER_ADMIN,
+      ],
       items: [
-        { 
-          name: "Dashboard", 
-          path: "/dashboard", 
+        {
+          name: "Dashboard",
+          path: "/dashboard",
           icon: FaHome,
-          roles: [UserRole.USER, UserRole.SUPER_ADMIN] 
+          roles: [UserRole.USER, UserRole.SUPER_ADMIN],
         },
-        { 
-          name: "Inventory", 
-          path: "/inventory", 
+        {
+          name: "Inventory",
+          path: "/inventory",
           icon: FaBoxOpen,
-          roles: [UserRole.USER, UserRole.SUPER_ADMIN] 
+          roles: [UserRole.USER, UserRole.SUPER_ADMIN],
         },
-        { 
-          name: "Bottle reading", 
-          path: "/bottle-reading", 
-          icon: TbRulerMeasure2,
-          roles: [UserRole.USER, UserRole.SUPER_ADMIN] 
-        },
+        // {
+        //   name: "Bottle reading",
+        //   path: "/bottle-reading",
+        //   icon: TbRulerMeasure2,
+        //   roles: [UserRole.USER, UserRole.SUPER_ADMIN],
+        // },
         {
           name: "Catalog",
           path: "/catalog",
           icon: FaWineBottle,
-          roles: [UserRole.UNIVERSAL_SUPER_ADMIN]
+          roles: [UserRole.UNIVERSAL_SUPER_ADMIN],
         },
         {
-          name: "Quick Checkout",
+          name: "Bottle scanner",
           path: "/checkout",
           icon: FaQrcode,
-          roles: [UserRole.USER, UserRole.SUPER_ADMIN]
+          roles: [UserRole.USER, UserRole.SUPER_ADMIN],
         },
-        { 
-          name: "Labels", 
+        {
+          name: "Labels",
           path: "#", // No path, acts as a parent for dropdown
           icon: FaTag,
           roles: [UserRole.SUPER_ADMIN],
@@ -283,17 +304,16 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
               name: "Bottle Labels",
               path: "/labels", // Actual path for bottle labels
               icon: FaTag,
-              roles: [UserRole.SUPER_ADMIN]
+              roles: [UserRole.SUPER_ADMIN],
             },
             {
               name: "Inventory Labels",
               path: "/labels/inventory", // New path for inventory labels
               icon: FaTag,
-              roles: [UserRole.SUPER_ADMIN]
-            }
-          ]
+              roles: [UserRole.SUPER_ADMIN],
+            },
+          ],
         },
-        
       ],
     },
     {
@@ -301,35 +321,35 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
       icon: FaUsersCog,
       roles: [UserRole.SUPER_ADMIN],
       items: [
-        { 
-          name: "Users", 
-          path: "/users", 
+        {
+          name: "Users",
+          path: "/users",
           icon: FaUsers,
-          roles: [UserRole.SUPER_ADMIN]
+          roles: [UserRole.SUPER_ADMIN],
         },
-        { 
-          name: "Stations", 
-          path: "/stations", 
+        {
+          name: "Stations",
+          path: "/stations",
           icon: FaServer,
-          roles: [UserRole.SUPER_ADMIN] 
+          roles: [UserRole.SUPER_ADMIN],
         },
-        { 
-          name: "Events", 
-          path: "/events", 
+        {
+          name: "Events",
+          path: "/events",
           icon: FaCalendarAlt,
-          roles: [UserRole.SUPER_ADMIN] 
+          roles: [UserRole.SUPER_ADMIN],
         },
-        { 
-          name: "Alerts", 
-          path: "/alerts", 
+        {
+          name: "Alerts",
+          path: "/alerts",
           icon: FaBell,
-          roles: [UserRole.SUPER_ADMIN] 
+          roles: [UserRole.SUPER_ADMIN],
         },
-        { 
-          name: "Settings", 
-          path: "/settings", 
+        {
+          name: "Settings",
+          path: "/settings",
           icon: FaCog,
-          roles: [UserRole.UNIVERSAL_SUPER_ADMIN]
+          roles: [UserRole.UNIVERSAL_SUPER_ADMIN],
         },
       ],
     },
@@ -338,27 +358,25 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
       icon: FaChartPie,
       roles: [UserRole.SUPER_ADMIN],
       items: [
-        { 
-          name: "Exports", 
-          path: "/exports", 
+        {
+          name: "Exports",
+          path: "/exports",
           icon: FaFileExport,
-          roles: [UserRole.SUPER_ADMIN, UserRole.UNIVERSAL_SUPER_ADMIN]
+          roles: [UserRole.SUPER_ADMIN, UserRole.UNIVERSAL_SUPER_ADMIN],
         },
-        { 
-          name: "Analytics", 
-          path: "/analytics", 
+        {
+          name: "Analytics",
+          path: "/analytics",
           icon: FaChartBar,
-          roles: [UserRole.SUPER_ADMIN, UserRole.UNIVERSAL_SUPER_ADMIN] 
+          roles: [UserRole.SUPER_ADMIN, UserRole.UNIVERSAL_SUPER_ADMIN],
         },
       ],
     },
-   
   ];
   // Filtrar secciones según el rol del usuario
-  const filteredSections = menuSections.filter(section => 
-    hasAccess((userRole) || UserRole.USER, section.roles) 
+  const filteredSections = menuSections.filter((section) =>
+    hasAccess(userRole || UserRole.USER, section.roles),
   );
-  
 
   return (
     <>
@@ -368,18 +386,18 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
       )}
       {/* Sidebar - Posicionado debajo del header, SIN BORDE LATERAL */}
       <aside
-        className={`fixed top-16 left-0 h-[calc(100%-4rem)] w-64 bg-navy-700 text-white z-40 
+        className={`fixed top-16 left-0 h-[calc(100%-4rem)] w-64 bg-navy-700 text-white z-40
                transition-transform transform duration-300 ease-in-out
                ${isOpen ? "translate-x-0" : "-translate-x-full"}
                shadow-lg shadow-black/20`}
       >
         {/* Contenido del sidebar con secciones - SCROLL PERSONALIZADO */}
-        <div 
+        <div
           className="px-3 py-3 overflow-y-auto h-full"
           style={{
-            scrollbarWidth: 'thin',
-            scrollbarColor: '#fcd34d #092360', // Color de thumb y track (amber y azul)
-            msOverflowStyle: 'none' // Para Internet Explorer
+            scrollbarWidth: "thin",
+            scrollbarColor: "#fcd34d #092360", // Color de thumb y track (amber y azul)
+            msOverflowStyle: "none", // Para Internet Explorer
           }}
         >
           {filteredSections.map((section, index) => (
