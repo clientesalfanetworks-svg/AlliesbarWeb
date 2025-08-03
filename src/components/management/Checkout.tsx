@@ -110,8 +110,26 @@ export default function CheckoutFlow({
           Bottle Information
         </h3>
         <div className="space-y-2">
-          <div className="">
-            <img src={inventory.bottle.photo} className="mx-auto" />
+         <div className="">
+          {inventory.bottle.photo ? (
+            <img
+              src={inventory.bottle.photo}
+              alt={inventory.bottle?.name || "Bottle"}
+              className="mx-auto max-h-40 object-contain"
+              onError={(e) => {
+                // Si la imagen falla, muestra el ícono
+                (e.currentTarget as HTMLImageElement).style.display = "none";
+                const nextSibling = e.currentTarget.nextElementSibling as HTMLElement;
+                if (nextSibling) nextSibling.style.display = "block";
+              }}
+            />
+          ) : null}
+
+          {(!inventory.bottle.photo || inventory.bottle.photo === "") && (
+            <div className="flex justify-center items-center h-40">
+              <FaWineBottle className="text-6xl text-blue-200" />
+            </div>
+          )}
           </div>
           <div className="flex justify-between">
             <span className="text-blue-700">Bottle:</span>
