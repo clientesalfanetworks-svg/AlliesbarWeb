@@ -1,4 +1,4 @@
-import { FaArrowLeft, FaCheckCircle, FaSpinner } from "react-icons/fa";
+import { FaArrowLeft, FaCheckCircle, FaSpinner, FaWineBottle } from "react-icons/fa";
 import { useInventories } from "@/context/InventoryContext";
 import { Button } from "@/components/ui/Button";
 import { StatusInventory, type Inventory } from "@/core/models/inventory";
@@ -26,6 +26,9 @@ export default function CheckoutFlow({
   const { checkoutInventory, courtesyInventory } = useInventories();
   const [loadingCheckout, setLoadingCheckout] = useState(false);
   const [loadingCourtesy, setLoadingCourtesy] = useState(false);
+  const [imageError, setImageError] = useState(false);
+
+
 
   const handleCheckout = async () => {
     onSetActionType("checkout");
@@ -111,25 +114,18 @@ export default function CheckoutFlow({
         </h3>
         <div className="space-y-2">
          <div className="">
-          {inventory.bottle.photo ? (
-            <img
-              src={inventory.bottle.photo}
-              alt={inventory.bottle?.name || "Bottle"}
-              className="mx-auto max-h-40 object-contain"
-              onError={(e) => {
-                // Si la imagen falla, muestra el ícono
-                (e.currentTarget as HTMLImageElement).style.display = "none";
-                const nextSibling = e.currentTarget.nextElementSibling as HTMLElement;
-                if (nextSibling) nextSibling.style.display = "block";
-              }}
-            />
-          ) : null}
-
-          {(!inventory.bottle.photo || inventory.bottle.photo === "") && (
-            <div className="flex justify-center items-center h-40">
-              <FaWineBottle className="text-6xl text-blue-200" />
-            </div>
-          )}
+            {inventory.bottle.photo && !imageError ? (
+              <img
+                src={inventory.bottle.photo}
+                alt={inventory.bottle?.name || "Bottle"}
+                className="mx-auto max-h-40 object-contain"
+                onError={() => setImageError(true)}
+              />
+            ) : (
+              <div className="flex justify-center items-center h-40">
+                <FaWineBottle className="text-6xl text-blue-200" />
+              </div>
+            )}
           </div>
           <div className="flex justify-between">
             <span className="text-blue-700">Bottle:</span>
