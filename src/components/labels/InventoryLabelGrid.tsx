@@ -76,7 +76,7 @@ const InventoryLabelGrid: React.FC<InventoryLabelGridProps> = ({ labels, onLabel
                 <div className="flex-1">
                   <p className="text-xs text-gray-500 uppercase">Sale Price</p>
                   <p className="text-xl font-bold text-accent">
-                    ${inventory.salePrice ? inventory.salePrice.toFixed(2) : 'N/A'}
+                    ${inventory.sale_price ? inventory.sale_price.toFixed(2) : 'N/A'}
                   </p>
                 </div>
                 <div className="flex gap-2">

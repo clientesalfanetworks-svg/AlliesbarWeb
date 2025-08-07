@@ -36,7 +36,7 @@ export function useInventoryLabelManager() {
       // Search by barcode, salePrice (as string), or status
       const matchesSearch =
         (inv.barcode && inv.barcode.toLowerCase().includes(search)) ||
-        (inv.salePrice && inv.salePrice.toString().includes(search)) ||
+        (inv.sale_price && inv.sale_price.toString().includes(search)) ||
         (inv.status && inv.status.toLowerCase().includes(search));
       const matchesStatus = !statusFilter || inv.status === statusFilter;
       return matchesSearch && matchesStatus;
@@ -61,12 +61,12 @@ export function useInventoryLabelManager() {
             : (invB.status || '').localeCompare(invA.status || '');
         case 'salePrice':
           return sortOption.direction === 'asc'
-            ? (invA.salePrice || 0) - (invB.salePrice || 0)
-            : (invB.salePrice || 0) - (invA.salePrice || 0);
+            ? (invA.sale_price || 0) - (invB.sale_price || 0)
+            : (invB.sale_price || 0) - (invA.sale_price || 0);
         case 'stationId':
           return sortOption.direction === 'asc'
-            ? (invA.stationId || 0) - (invB.stationId || 0)
-            : (invB.stationId || 0) - (invA.stationId || 0);
+            ? (invA.id_station || 0) - (invB.id_station || 0)
+            : (invB.id_station || 0) - (invA.id_station || 0);
         default:
           return 0;
       }

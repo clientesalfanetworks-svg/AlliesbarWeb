@@ -5,6 +5,8 @@ import { FaWineBottle, FaQrcode, FaBarcode, FaArrowLeft, FaEye } from "react-ico
 import { MdLiquor, MdCalendarToday, MdAccessTime } from "react-icons/md";
 import { StatusInventory, ReadingType } from "@/core/models/inventory";
 import Loader from "@/components/ui/Loader";
+import DataTable from "@/components/ui/tables/DataTable"; 
+import type { Column } from "@/components/ui/tables/DataTable";
 
 const statusColors = {
   [StatusInventory.NEW]: "bg-green-100 text-green-800",
@@ -32,8 +34,6 @@ const readingLabels = {
 const InventoryLabels = () => {
   const { inventories, loading, error, fetchInventoriesByBottle } = useInventories();
   const { idBottle } = useParams<{ idBottle: string }>();
-  const [activeTab, setActiveTab] = useState<"grid" | "list">("grid");
-  const [searchTerm, setSearchTerm] = useState("");
   const [dataFetched, setDataFetched] = useState(false);
 
   // Usar useCallback para asegurar que la función no cambie en cada renderizado
@@ -49,157 +49,197 @@ const InventoryLabels = () => {
     loadData();
   }, [loadData]);
 
-  // Manejar inventarios vacíos de manera segura
-  const filteredInventories = inventories?.filter(inv => 
-    inv.bottle?.name?.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    inv.bottle?.brand?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    inv.barcode?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    inv.QRCode?.toLowerCase().includes(searchTerm.toLowerCase())
-  ) || [];
+  // Define las columnas para la tabla
+  // Define a type for inventory items (adjust fields as needed)
+  type InventoryItem = {
+    status: keyof typeof statusLabels;
+    bottle?: {
+      name?: string;
+      brand?: string;
+      milliliters?: number;
+      category?: string;
+    };
+    photo?: string;
+    remainingML?: number;
+    salePrice?: number;
+    dischargeDate?: string;
+    dischargeTime?: string;
+    readingType?: keyof typeof readingLabels;
+    currentCost?: number;
+    id?: number;
+    barcode?: string;
+    QRCode?: string;
+  };
 
-  const renderGridView = () => (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mt-6">
-      {filteredInventories.map(inventory => (
-        <div key={inventory.id} className="bg-white rounded-xl shadow-md overflow-hidden border border-gray-200 hover:shadow-lg transition-shadow">
-          {/* Cabecera con color según estado */}
-          <div className={`py-2 px-4 ${statusColors[inventory.status]}`}>
-            <div className="flex justify-between items-center">
-              <span className="font-medium text-sm">{statusLabels[inventory.status]}</span>
-              <span className="text-xs"># {inventory.id}</span>
-            </div>
+  const columns: Column[] = [
+    {
+      key: "bottle",
+      title: "Bottle",
+      render: (item: InventoryItem) => (
+        <div className="flex items-center">
+          <div className="flex-shrink-0 h-10 w-10 bg-gray-100 rounded flex items-center justify-center">
+            {item.photo ? (
+              <img src={item.photo} alt={item.bottle?.name} className="h-10 w-10 object-contain" />
+            ) : (
+              <FaWineBottle className="text-gray-400" />
+            )}
           </div>
-          
-          {/* Información principal con imagen */}
-          <div className="flex p-4 border-b">
-            <div className="w-1/3 flex justify-center items-center">
-              <div className="h-24 w-24 bg-gray-100 rounded-lg flex items-center justify-center overflow-hidden">
-                {inventory.photo ? (
-                  <img src={inventory.photo} alt={inventory.bottle?.name} className="h-full w-full object-contain" />
-                ) : (
-                  <FaWineBottle className="text-gray-400 text-3xl" />
-                )}
-              </div>
-            </div>
-            <div className="w-2/3 pl-3">
-              <h3 className="font-bold text-lg text-gray-800 line-clamp-1">{inventory.bottle?.name}</h3>
-              <p className="text-sm text-gray-600">{inventory.bottle?.brand}</p>
-              
-              <div className="mt-2 grid grid-cols-2 gap-2">
-                <div className="flex items-center">
-                  <MdLiquor className="text-accent mr-1" />
-                  <span className="text-sm">{inventory.bottle?.milliliters}ml</span>
-                </div>
-                <div className="flex items-center">
-                  <MdLiquor className="text-green-600 mr-1" />
-                  <span className="text-sm">{inventory.remainingML}ml</span>
-                </div>
-              </div>
-            </div>
+          <div className="ml-4">
+            <div className="text-sm font-medium text-gray-900">{item.bottle?.name}</div>
+            <div className="text-xs text-gray-500">{item.bottle?.brand}</div>
           </div>
+        </div>
+      )
+    },
+    {
+      key: "status",
+      title: "Status",
+      render: (item: InventoryItem) => (
+        <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${statusColors[item.status]}`}>
+          {statusLabels[item.status]}
+        </span>
+      )
+    },
+    {
+      key: "remainingML",
+      title: "Remaining",
+      render: (item) => (
+        <div className="flex items-center">
+          <div className="w-16 bg-gray-200 rounded-full h-2.5">
+            <div 
+              className="bg-accent h-2.5 rounded-full" 
+              style={{ width: `${item.bottle?.milliliters ? (item.remainingML / item.bottle.milliliters) * 100 : 0}%` }}
+            ></div>
+          </div>
+          <span className="ml-2 text-sm text-gray-600">
+            {item.remainingML}/{item.bottle?.milliliters || 0}ml
+          </span>
+        </div>
+      )
+    },
+    {
+      key: "salePrice",
+      title: "Sale Price",
+      render: (item) => <span>${item.salePrice || "N/A"}</span>
+    },
+    {
+      key: "discharge",
+      title: "Discharge",
+      render: (item) => (
+        <span>{item.dischargeDate || "N/A"} {item.dischargeTime || ""}</span>
+      )
+    },
+    {
+      key: "readingType",
+      title: "Reading",
+      render: (item: InventoryItem) => (
+        <span>{item.readingType ? readingLabels[item.readingType] : "N/A"}</span>
+      )
+    }
+  ];
+
+  // Renderiza un elemento de grid personalizado
+  const renderGridItem = (inventory: InventoryItem) => (
+    <div key={inventory.id} className="bg-white rounded-xl shadow-md overflow-hidden border border-gray-200 hover:shadow-lg transition-shadow">
+      {/* Cabecera con color según estado */}
+      <div className={`py-2 px-4 ${statusColors[inventory.status]}`}>
+        <div className="flex justify-between items-center">
+          <span className="font-medium text-sm">{statusLabels[inventory.status]}</span>
+          <span className="text-xs"># {inventory.id}</span>
+        </div>
+      </div>
+      
+      {/* Información principal con imagen */}
+      <div className="flex p-4 border-b">
+        <div className="w-1/3 flex justify-center items-center">
+          <div className="h-24 w-24 bg-gray-100 rounded-lg flex items-center justify-center overflow-hidden">
+            {inventory.photo ? (
+              <img src={inventory.photo} alt={inventory.bottle?.name} className="h-full w-full object-contain" />
+            ) : (
+              <FaWineBottle className="text-gray-400 text-3xl" />
+            )}
+          </div>
+        </div>
+        <div className="w-2/3 pl-3">
+          <h3 className="font-bold text-lg text-gray-800 line-clamp-1">{inventory.bottle?.name}</h3>
+          <p className="text-sm text-gray-600">{inventory.bottle?.brand}</p>
           
-          {/* Detalles secundarios */}
-          <div className="p-4">
-            <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-              <div>
-                <p className="text-gray-500 text-xs">Sale Price</p>
-                <p className="font-semibold">${inventory.salePrice || "N/A"}</p>
-              </div>
-              <div>
-                <p className="text-gray-500 text-xs">Current Cost</p>
-                <p className="font-semibold">${inventory.currentCost || "N/A"}</p>
-              </div>
-              <div className="flex items-center">
-                <MdCalendarToday className="text-gray-500 mr-1" />
-                <span>{inventory.dischargeDate || "N/A"}</span>
-              </div>
-              <div className="flex items-center">
-                <MdAccessTime className="text-gray-500 mr-1" />
-                <span>{inventory.dischargeTime || "N/A"}</span>
-              </div>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <div className="flex items-center">
+              <MdLiquor className="text-accent mr-1" />
+              <span className="text-sm">{inventory.bottle?.milliliters}ml</span>
             </div>
-            
-            {/* Botón de detalles */}
-            <div className="mt-4 flex justify-end">
-              <button className="flex items-center space-x-1 bg-accent hover:bg-accent-dark text-white rounded-lg px-3 py-2 text-sm transition-colors">
-                <FaEye />
-                <span>Details</span>
-              </button>
+            <div className="flex items-center">
+              <MdLiquor className="text-green-600 mr-1" />
+              <span className="text-sm">{inventory.remainingML}ml</span>
             </div>
           </div>
         </div>
-      ))}
-    </div>
-  );
-
-  const renderListView = () => (
-    <div className="mt-6 bg-white shadow-md rounded-lg overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-50">
-            <tr>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Bottle</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Remaining</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Sale Price</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Discharge</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Reading</th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
-            {filteredInventories.map(inventory => (
-              <tr key={inventory.id} className="hover:bg-gray-50">
-                <td className="px-4 py-4 whitespace-nowrap">
-                  <div className="flex items-center">
-                    <div className="flex-shrink-0 h-10 w-10 bg-gray-100 rounded flex items-center justify-center">
-                      {inventory.photo ? (
-                        <img src={inventory.photo} alt={inventory.bottle?.name} className="h-10 w-10 object-contain" />
-                      ) : (
-                        <FaWineBottle className="text-gray-400" />
-                      )}
-                    </div>
-                    <div className="ml-4">
-                      <div className="text-sm font-medium text-gray-900">{inventory.bottle?.name}</div>
-                      <div className="text-xs text-gray-500">{inventory.bottle?.brand}</div>
-                    </div>
-                  </div>
-                </td>
-                <td className="px-4 py-4 whitespace-nowrap">
-                  <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${statusColors[inventory.status]}`}>
-                    {statusLabels[inventory.status]}
-                  </span>
-                </td>
-                <td className="px-4 py-4 whitespace-nowrap">
-                  <div className="flex items-center">
-                    <div className="w-16 bg-gray-200 rounded-full h-2.5">
-                      <div 
-                        className="bg-accent h-2.5 rounded-full" 
-                        style={{ width: `${inventory.bottle?.milliliters ? (inventory.remainingML / inventory.bottle.milliliters) * 100 : 0}%` }}
-                      ></div>
-                    </div>
-                    <span className="ml-2 text-sm text-gray-600">
-                      {inventory.remainingML}/{inventory.bottle?.milliliters || 0}ml
-                    </span>
-                  </div>
-                </td>
-                <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-900">${inventory.salePrice || "N/A"}</td>
-                <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-500">
-                  {inventory.dischargeDate || "N/A"} {inventory.dischargeTime || ""}
-                </td>
-                <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-500">
-                  {inventory.readingType ? readingLabels[inventory.readingType] : "N/A"}
-                </td>
-                <td className="px-4 py-4 whitespace-nowrap text-right text-sm font-medium">
-                  <button className="text-accent hover:text-accent-dark mr-3">View</button>
-                  <button className="text-gray-600 hover:text-gray-900">Edit</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      </div>
+      
+      {/* Detalles secundarios */}
+      <div className="p-4">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+          <div>
+            <p className="text-gray-500 text-xs">Sale Price</p>
+            <p className="font-semibold">${inventory.salePrice || "N/A"}</p>
+          </div>
+          <div>
+            <p className="text-gray-500 text-xs">Current Cost</p>
+            <p className="font-semibold">${inventory.currentCost || "N/A"}</p>
+          </div>
+          <div className="flex items-center">
+            <MdCalendarToday className="text-gray-500 mr-1" />
+            <span>{inventory.dischargeDate || "N/A"}</span>
+          </div>
+          <div className="flex items-center">
+            <MdAccessTime className="text-gray-500 mr-1" />
+            <span>{inventory.dischargeTime || "N/A"}</span>
+          </div>
+        </div>
+        
+        {/* Botón de detalles */}
+        <div className="mt-4 flex justify-end">
+          <button className="flex items-center space-x-1 bg-accent hover:bg-accent-dark text-white rounded-lg px-3 py-2 text-sm transition-colors">
+            <FaEye />
+            <span>Details</span>
+          </button>
+        </div>
       </div>
     </div>
   );
+
+  // Define la información de resumen para mostrar en la parte superior
+  // const summaryData = inventories && inventories.length > 0 ? [
+  //   {
+  //     title: "Total Items",
+  //     value: inventories.length,
+  //     color: "text-gray-800"
+  //   },
+  //   {
+  //     title: "Available",
+  //     value: inventories.filter(i => i.status === StatusInventory.NEW || i.status === StatusInventory.CHECK_IN).length,
+  //     color: "text-green-600"
+  //   },
+  //   {
+  //     title: "Checked Out",
+  //     value: inventories.filter(i => i.status === StatusInventory.CHECK_OUT).length,
+  //     color: "text-yellow-600"
+  //   },
+  //   {
+  //     title: "Other",
+  //     value: inventories.filter(i => 
+  //       ![StatusInventory.NEW, StatusInventory.CHECK_IN, StatusInventory.CHECK_OUT].includes(i.status)
+  //     ).length,
+  //     color: "text-gray-600"
+  //   }
+  // ] : [];
+
+  // Maneja el clic en una fila
+  const handleRowClick = (item: any) => {
+    console.log("Clicked item:", item);
+    // Navegar a detalles o abrir modal
+  };
 
   return (
     <div className="min-h-screen bg-gray-50 p-4 sm:p-6">
@@ -239,91 +279,23 @@ const InventoryLabels = () => {
           )}
         </div>
 
-        {/* Barra de búsqueda y controles */}
-        <div className="flex flex-col sm:flex-row justify-between items-center mb-6 gap-4">
-          <div className="relative w-full sm:w-64">
-            <input
-              type="text"
-              placeholder="Search inventory..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent"
-            />
-            <div className="absolute left-3 top-1/2 transform -translate-y-1/2">
-              <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-            </div>
-          </div>
-
-          <div className="flex items-center space-x-2 bg-white rounded-lg border border-gray-200 p-1">
-            <button 
-              className={`px-3 py-1 rounded ${activeTab === "grid" ? "bg-accent text-white" : "text-gray-600"}`}
-              onClick={() => setActiveTab("grid")}
-            >
-              Grid
-            </button>
-            <button 
-              className={`px-3 py-1 rounded ${activeTab === "list" ? "bg-accent text-white" : "text-gray-600"}`}
-              onClick={() => setActiveTab("list")}
-            >
-              List
-            </button>
-          </div>
-        </div>
-
-        {/* Información de conteo */}
-        {inventories && inventories.length > 0 && (
-          <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200 mb-6">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <div className="text-center">
-                <p className="text-sm text-gray-500">Total Items</p>
-                <p className="text-2xl font-bold text-gray-800">{inventories.length}</p>
-              </div>
-              <div className="text-center">
-                <p className="text-sm text-gray-500">Available</p>
-                <p className="text-2xl font-bold text-green-600">
-                  {inventories.filter(i => i.status === StatusInventory.NEW || i.status === StatusInventory.CHECK_IN).length}
-                </p>
-              </div>
-              <div className="text-center">
-                <p className="text-sm text-gray-500">Checked Out</p>
-                <p className="text-2xl font-bold text-yellow-600">
-                  {inventories.filter(i => i.status === StatusInventory.CHECK_OUT).length}
-                </p>
-              </div>
-              <div className="text-center">
-                <p className="text-sm text-gray-500">Other</p>
-                <p className="text-2xl font-bold text-gray-600">
-                  {inventories.filter(i => 
-                    ![StatusInventory.NEW, StatusInventory.CHECK_IN, StatusInventory.CHECK_OUT].includes(i.status)
-                  ).length}
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Estado de carga */}
+        {/* Información de conteo (ahora se manejará dentro del DataTable) */}
+        
+        {/* Estado de carga y tabla de datos */}
         {loading ? (
           <Loader />
-        ) : error ? (
-          <div className="bg-red-100 text-red-700 p-4 rounded-lg mb-6">
-            {error}
-          </div>
-        ) : filteredInventories.length === 0 ? (
-          <div className="text-center py-12 bg-white rounded-lg shadow-sm border border-gray-200">
-            <FaWineBottle className="mx-auto text-gray-400 text-4xl mb-3" />
-            <h3 className="text-lg font-medium text-gray-900 mb-2">No inventory items found</h3>
-            <p className="text-gray-500 max-w-md mx-auto">
-              {searchTerm 
-                ? "Try adjusting your search or filter criteria" 
-                : "There are no inventory items for this bottle yet"}
-            </p>
-          </div>
         ) : (
-          // Vista de grid o lista según tab activo
-          activeTab === "grid" ? renderGridView() : renderListView()
+          <DataTable
+            data={inventories || []}
+            columns={columns}
+            loading={loading}
+            error={error ?? undefined}
+            onRowClick={handleRowClick}
+            emptyStateMessage="There are no inventory items for this bottle yet"
+            searchPlaceholder="Search inventory..."
+            initialViewMode="grid"
+            renderGridItem={renderGridItem}
+          />
         )}
       </div>
     </div>
