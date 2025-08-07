@@ -1,19 +1,21 @@
-import type { createInventory } from "@/core/models/inventory";
+import type { createInventory, FilterInventoryDto } from "@/core/models/inventory";
 import api from "./config/apiConfig";
 import type { checkinData } from "@/context/InventoryContext";
+import type { PaginatedResponse, PaginationParams } from "./paginationService";
+import { paginationService } from "./paginationService";
 
-class InventoryService{
+class InventoryService {
 
     async createInventory(inventoryData: createInventory): Promise<any> {
         try {
             const response = await api.post('/inventory/create', inventoryData);
-            if (response.status !== 201) { 
+            if (response.status !== 201) {
                 throw new Error(`Error creating inventory: ${response.statusText}`);
             }
             const data = await response.data;
-            return data;    
+            return data;
         } catch (error) {
-            console.error("Error creating inventory:", error);  
+            console.error("Error creating inventory:", error);
             throw error;
         }
     }
@@ -100,9 +102,19 @@ class InventoryService{
             }
         } catch (error) {
             console.error("Error marking inventory as courtesy:", error);
+        }
+    }
+
+    async getInventories<T>(filters?: FilterInventoryDto & PaginationParams): Promise<PaginatedResponse<T>> {
+        try {
+            return await paginationService.fetchPaginatedData<T>('/inventory/paginated', filters || {});
+        } catch (error) {
+            console.error("Error fetching paginated inventories:", error);
             throw error;
         }
     }
 }
+    
+
 
 export const inventoryService = new InventoryService();

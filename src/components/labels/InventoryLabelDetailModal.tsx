@@ -24,7 +24,7 @@ const InventoryLabelDetailModal: React.FC<InventoryLabelDetailModalProps> = ({ i
   if (!isOpen || !label) return null;
   const { inventory, QR } = label;
   const bottle = inventory.bottle;
-  const dischargeDate = inventory.dischargeDate ? new Date(inventory.dischargeDate).toLocaleDateString() : 'N/A';
+  const dischargeDate = inventory.discharge_date ? new Date(inventory.discharge_date).toLocaleDateString() : 'N/A';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
@@ -118,7 +118,7 @@ const InventoryLabelDetailModal: React.FC<InventoryLabelDetailModalProps> = ({ i
                     </div>
                     <div>
                       <p className="text-xs font-medium text-gray-500 uppercase">Station</p>
-                      <p className="font-medium">{inventory.stationName || 'N/A'}</p>
+                      <p className="font-medium">{inventory.station?.type || 'N/A'}</p>
                     </div>
                     <div>
                       <p className="text-xs font-medium text-gray-500 uppercase">Discharge Date</p>
@@ -126,7 +126,7 @@ const InventoryLabelDetailModal: React.FC<InventoryLabelDetailModalProps> = ({ i
                     </div>
                     <div>
                       <p className="text-xs font-medium text-gray-500 uppercase">Reading Type</p>
-                      <p className="font-medium">{inventory.readingType || 'N/A'}</p>
+                      <p className="font-medium">{inventory.station?.type || 'N/A'}</p>
                     </div>
                     <div>
                       <p className="text-xs font-medium text-gray-500 uppercase">Last Use (ml)</p>
@@ -242,13 +242,13 @@ const InventoryLabelDetailModal: React.FC<InventoryLabelDetailModalProps> = ({ i
                 </div>
                 <div className="bg-accent/10 rounded-lg p-4 text-center">
                   <p className="text-sm font-medium text-accent uppercase mb-1">Sale Price</p>
-                  <p className="text-2xl font-bold text-accent">${inventory.salePrice?.toFixed(2) ?? 'N/A'}</p>
+                  <p className="text-2xl font-bold text-accent">${inventory.sale_price?.toFixed(2) ?? 'N/A'}</p>
                 </div>
               </div>
               <div className="mt-4 pt-4 border-t">
                 <div className="flex justify-between items-center">
                   <p className="text-sm font-medium">Current Cost</p>
-                  <p className="text-sm font-bold">${inventory.currentCost?.toFixed(2) ?? 'N/A'}</p>
+                  <p className="text-sm font-bold">${inventory.current_cost?.toFixed(2) ?? 'N/A'}</p>
                 </div>
               </div>
             </div>
