@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FaPlus } from 'react-icons/fa';
 import DataTable from '@/components/ui/tables/DataTable'; 
@@ -7,6 +7,8 @@ import { useStationContext } from '@/context/StationContext';
 import { useInventories } from '@/context/InventoryContext';
 import { StatusInventory } from '@/core/models/inventory';
 import { Toast } from '@/components/ui/Toast';
+import AddBottleModal from '@/components/bottles/AddBottleModal';
+import AddBottleDetailsModal from '@/components/bottles/AddBottleDetailsModal';
 
 export default function Inventory() {
   const navigate = useNavigate();
@@ -24,28 +26,67 @@ export default function Inventory() {
     clearMessages
   } = useInventories();
 
-  // Cargar datos iniciales
+  // --- MODAL STATE PARA AGREGAR INVENTARIO ---
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [modalStep, setModalStep] = useState<'select' | 'details' | 'final' | null>(null);
+  const [selectedBottleId, setSelectedBottleId] = useState<number | null>(null);
+  const [detailsData, setDetailsData] = useState<any>(null);
+
+  // Abrir flujo de agregar
+  const handleOpenAddModal = () => {
+    setModalStep('select');
+    setIsAddModalOpen(true);
+    setSelectedBottleId(null);
+    setDetailsData(null);
+    fetchStations();
+  };
+
+  // Cerrar todos los modales
+  const handleCloseAllModals = () => {
+    setIsAddModalOpen(false);
+    setModalStep(null);
+    setSelectedBottleId(null);
+    setDetailsData(null);
+    fetchPaginatedInventories();
+  };
+
+  // Siguiente paso desde detalles
+  const handleDetailsNext = (data: any) => {
+    setDetailsData(data);
+    setModalStep('final');
+  };
+
+  // Placeholder para el paso final
+  const FinalStepModal = ({ open, onClose }: { open: boolean; onClose: () => void }) => (
+    open ? (
+      <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+        <div className="bg-white rounded-lg shadow-2xl w-full max-w-md flex flex-col items-center p-8">
+          <h2 className="text-lg font-bold text-navy-700 mb-4">Final Step (Placeholder)</h2>
+          <pre className="bg-gray-100 rounded p-2 w-full text-xs mb-4 text-left overflow-x-auto">{JSON.stringify(detailsData, null, 2)}</pre>
+          <button onClick={onClose} className="bg-navy-700 text-white px-4 py-2 rounded hover:bg-navy-800">Close</button>
+        </div>
+      </div>
+    ) : null
+  );
+
+  // --- INVENTARIO ---
   useEffect(() => {
     fetchStations();
     fetchPaginatedInventories();
   }, []);
 
-  // Recargar cuando cambian los filtros relacionados con la paginación
   useEffect(() => {
     fetchPaginatedInventories();
   }, [currentFilters.page, currentFilters.limit, currentFilters.sortBy]);
 
-  // Manejar cambios de filtro
   const handleFiltersChange = (newFilters: any) => {
     updateFilters(newFilters);
   };
 
-  // Aplicar filtros (para filtros que no deben aplicarse automáticamente)
   const applyFilters = () => {
     fetchPaginatedInventories();
   };
 
-  // Resetear filtros
   const resetFilters = () => {
     updateFilters({
       search: '',
@@ -60,12 +101,10 @@ export default function Inventory() {
     fetchPaginatedInventories();
   };
 
-  // Manejar cambio de página
   const handlePageChange = (page: number) => {
     updateFilters({ page });
   };
 
-  // Definir columnas para la tabla
   const columns = [
     {
       key: 'id',
@@ -155,13 +194,11 @@ export default function Inventory() {
     }
   ];
 
-  // Helper para formatear fechas
   const formatDate = (dateString?: string) => {
     if (!dateString) return 'N/A';
     return new Date(dateString).toLocaleDateString();
   };
 
-  // Preparar datos de resumen
   const summaryData = [
     {
       title: "Total Items",
@@ -189,7 +226,6 @@ export default function Inventory() {
     }
   ];
 
-  // Extraer las botellas únicas de los datos de inventario para el filtro
   const uniqueBottles = inventories
     .filter(item => item.bottle && typeof item.bottle.id === 'number')
     .map(item => ({
@@ -210,13 +246,38 @@ export default function Inventory() {
         <div className="flex flex-wrap justify-between items-center mb-6">
           <h1 className="text-2xl font-bold text-gray-900">Inventory</h1>
           <button
-            onClick={() => navigate('/inventory/add')}
+            onClick={handleOpenAddModal}
             className="bg-accent hover:bg-accent-dark text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors"
           >
             <FaPlus />
             <span>Add Item</span>
           </button>
         </div>
+
+        {/* --- MODALS PARA AGREGAR INVENTARIO --- */}
+        {isAddModalOpen && modalStep === 'select' && (
+          <AddBottleModal
+            open={isAddModalOpen}
+            onClose={handleCloseAllModals}
+            onBottleSelected={(bottleId: string) => {
+              setSelectedBottleId(Number(bottleId));
+              setModalStep('details');
+            }}
+            stations={stations.map(s => ({ id: s.id!, name: s.type }))}
+          />
+        )}
+        {isAddModalOpen && modalStep === 'details' && selectedBottleId && (
+          <AddBottleDetailsModal
+            open={isAddModalOpen}
+            onClose={handleCloseAllModals}
+            idBottle={selectedBottleId.toString()}
+            stations={stations.map(s => ({ id: s.id!, name: s.type }))}
+            onNext={handleDetailsNext}
+          />
+        )}
+        {isAddModalOpen && modalStep === 'final' && (
+          <FinalStepModal open={isAddModalOpen} onClose={handleCloseAllModals} />
+        )}
 
         <div className="bg-white rounded-lg shadow mb-6 p-4">
           <InventoryFilters
