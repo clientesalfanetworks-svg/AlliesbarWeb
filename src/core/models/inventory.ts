@@ -5,7 +5,7 @@ export interface Inventory {
   id: number;
   lastUseML: number;
   remainingML: number;
-  status: StatusInventory;
+  status: InventoryStatus;
   userId: number;
   sale_price: number;
   discharge_date: string; // YYYY-MM-DD
@@ -31,7 +31,7 @@ export interface createInventory {
   cost: number;
 }
 
-export enum StatusInventory {
+export enum InventoryStatus {
   NEW = "NEW", // Nuevo inventario
   CHECK_OUT = "CHECK_OUT", // Sacado del inventario
   CHECK_IN = "CHECK_IN", // Devuelto al inventario
@@ -44,3 +44,26 @@ export enum ReadingType {
   AUTOMATIC = "AUTOMATIC", // Lectura automática
   MANUAL = "MANUAL", // Lectura manual
 }
+
+export const statusColors = {
+  [InventoryStatus.NEW]: "bg-green-100 text-green-800",
+  [InventoryStatus.CHECK_OUT]: "bg-yellow-100 text-yellow-800",
+  [InventoryStatus.CHECK_IN]: "bg-blue-100 text-blue-800",
+  [InventoryStatus.BROKEN]: "bg-red-100 text-red-800",
+  [InventoryStatus.COURTESY]: "bg-purple-100 text-purple-800",
+  [InventoryStatus.FINISHED]: "bg-gray-100 text-gray-800",
+};
+
+export const statusLabels = {
+  [InventoryStatus.NEW]: "New",
+  [InventoryStatus.CHECK_OUT]: "Checked Out",
+  [InventoryStatus.CHECK_IN]: "Checked In",
+  [InventoryStatus.BROKEN]: "Broken",
+  [InventoryStatus.COURTESY]: "Courtesy",
+  [InventoryStatus.FINISHED]: "Finished",
+};
+
+export const readingLabels = {
+  [ReadingType.AUTOMATIC]: "Automatic",
+  [ReadingType.MANUAL]: "Manual",
+};

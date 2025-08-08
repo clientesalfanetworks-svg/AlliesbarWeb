@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import { useInventories } from "@/context/InventoryContext";
 import { useParams, Link } from "react-router-dom";
 import {
@@ -9,31 +9,15 @@ import {
   FaEye,
 } from "react-icons/fa";
 import { MdLiquor } from "react-icons/md";
-import { StatusInventory, ReadingType } from "@/core/models/inventory";
+import {
+  StatusInventory,
+  statusColors,
+  statusLabels,
+  readingLabels,
+} from "@/core/models/inventory";
 import Loader from "@/components/ui/Loader";
-
-const statusColors = {
-  [StatusInventory.NEW]: "bg-green-100 text-green-800",
-  [StatusInventory.CHECK_OUT]: "bg-yellow-100 text-yellow-800",
-  [StatusInventory.CHECK_IN]: "bg-blue-100 text-blue-800",
-  [StatusInventory.BROKEN]: "bg-red-100 text-red-800",
-  [StatusInventory.COURTESY]: "bg-purple-100 text-purple-800",
-  [StatusInventory.FINISHED]: "bg-gray-100 text-gray-800",
-};
-
-const statusLabels = {
-  [StatusInventory.NEW]: "New",
-  [StatusInventory.CHECK_OUT]: "Checked Out",
-  [StatusInventory.CHECK_IN]: "Checked In",
-  [StatusInventory.BROKEN]: "Broken",
-  [StatusInventory.COURTESY]: "Courtesy",
-  [StatusInventory.FINISHED]: "Finished",
-};
-
-const readingLabels = {
-  [ReadingType.AUTOMATIC]: "Automatic",
-  [ReadingType.MANUAL]: "Manual",
-};
+import ViewMode from "@/components/ui/viewMode";
+import Filter from "@/components/ui/Filter";
 
 const InventoryLabels = () => {
   const { inventories, loading, error, fetchInventoriesByBottle } =
@@ -42,6 +26,7 @@ const InventoryLabels = () => {
   const [activeTab, setActiveTab] = useState<"grid" | "list">("grid");
   const [searchTerm, setSearchTerm] = useState("");
   const [dataFetched, setDataFetched] = useState(false);
+  const [selectedFilters, setSelectedFilters] = useState<string[]>([]);
 
   // Usar useCallback para asegurar que la función no cambie en cada renderizado
   const loadData = useCallback(() => {
@@ -56,15 +41,20 @@ const InventoryLabels = () => {
     loadData();
   }, [loadData]);
 
-  // Manejar inventarios vacíos de manera segura
-  const filteredInventories =
-    inventories?.filter(
-      (inv) =>
-        inv.bottle?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        inv.bottle?.brand?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        inv.barcode?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        inv.QRCode?.toLowerCase().includes(searchTerm.toLowerCase()),
-    ) || [];
+  const filteredInventories = useMemo(() => {
+    if (!inventories) return [];
+
+    return inventories?.filter((inv) => {
+      if (selectedFilters.length === 0) return true;
+      return (
+        // inv.bottle?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        // inv.bottle?.brand?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        // inv.barcode?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        // inv.QRCode?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        selectedFilters.includes(inv.status)
+      );
+    });
+  }, [selectedFilters, inventories]);
 
   const renderGridView = () => (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mt-6">
@@ -235,11 +225,11 @@ const InventoryLabels = () => {
                   </div>
                 </td>
                 <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-900">
-                  ${inventory.salePrice || "N/A"}
+                  ${inventory.sale_price || "N/A"}
                 </td>
                 <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-500">
-                  {inventory.dischargeDate || "N/A"}{" "}
-                  {inventory.dischargeTime || ""}
+                  {inventory.discharge_date || "N/A"}{" "}
+                  {inventory.discharge_time || ""}
                 </td>
                 <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-500">
                   {inventory.readingType
@@ -301,12 +291,6 @@ const InventoryLabels = () => {
                     {inventories[0].barcode}
                   </span>
                 </div>
-                <div className="flex items-center bg-gray-100 px-3 py-1 rounded-lg">
-                  <FaQrcode className="text-gray-500 mr-2" />
-                  <span className="text-sm font-medium">
-                    {inventories[0].QRCode?.substring(0, 10)}...
-                  </span>
-                </div>
               </div>
             </div>
           )}
@@ -340,19 +324,28 @@ const InventoryLabels = () => {
             </div>
           </div>
 
+          <div className="flex items-center space-x-2">
+            <Filter
+              options={[
+                ...Object.entries(statusLabels).map(([key, value]) => {
+                  return {
+                    id: key,
+                    label: value,
+                    value: key,
+                  };
+                }),
+              ]}
+              onFiltersChange={(filterToSet) => {
+                setSelectedFilters(filterToSet);
+              }}
+              selectedFilters={selectedFilters}
+              buttonText="Filter by status"
+              type="checkbox"
+            />
+          </div>
+
           <div className="flex items-center space-x-2 bg-white rounded-lg border border-gray-200 p-1">
-            <button
-              className={`px-3 py-1 rounded ${activeTab === "grid" ? "bg-accent text-white" : "text-gray-600"}`}
-              onClick={() => setActiveTab("grid")}
-            >
-              Grid
-            </button>
-            <button
-              className={`px-3 py-1 rounded ${activeTab === "list" ? "bg-accent text-white" : "text-gray-600"}`}
-              onClick={() => setActiveTab("list")}
-            >
-              List
-            </button>
+            <ViewMode setViewType={setActiveTab} viewType={activeTab} />
           </div>
         </div>
 

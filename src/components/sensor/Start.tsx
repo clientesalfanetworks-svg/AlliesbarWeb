@@ -123,7 +123,7 @@ const StartScreen = ({
       <div className="space-y-4">
         <button
           onClick={onStartCamera}
-          className="w-full py-4 px-6 cursor-pointer bg-accent-gradient hover:from-yellow-400 hover:to-accent
+          className="w-full py-4 px-6 cursor-pointer bg-accent-gradient-gold hover:from-yellow-400 hover:to-gold
                    rounded-xl flex items-center justify-center gap-3 text-dark font-semibold text-lg
                    transition-all duration-300 shadow-lg hover:shadow-accent/25 hover:scale-105
                    transform active:scale-95 relative overflow-hidden group"
