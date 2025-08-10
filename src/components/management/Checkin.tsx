@@ -4,13 +4,13 @@ import {
   FaCheckCircle,
   FaCamera,
   FaSpinner,
-  FaWineBottle
+  FaWineBottle,
 } from "react-icons/fa";
 import { useInventories } from "@/context/InventoryContext";
 import { useSensor } from "@/context/SensorContext";
 import { Button } from "@/components/ui/Button";
 import ResultView from "@/components/sensor/ResultView";
-import { StatusInventory, type Inventory } from "@/core/models/inventory";
+import { InventoryStatus, type Inventory } from "@/core/models/inventory";
 import CameraView from "../sensor/CameraView";
 
 interface CheckinFlowProps {
@@ -390,20 +390,20 @@ export default function CheckinFlow({
           Bottle Information
         </h3>
         <div className="space-y-2">
-         <div className="">
-          {inventory.bottle.photo && !imageError ? (
-            <img
-              src={inventory.bottle.photo}
-              alt={inventory.bottle?.name || "Bottle"}
-              className="mx-auto max-h-40 object-contain"
-              onError={() => setImageError(true)}
-            />
-          ) : (
-            <div className="flex justify-center items-center h-40">
-              <FaWineBottle className="text-6xl text-blue-200" />
-            </div>
-          )}
-        </div>
+          <div className="">
+            {inventory.bottle.photo && !imageError ? (
+              <img
+                src={inventory.bottle.photo}
+                alt={inventory.bottle?.name || "Bottle"}
+                className="mx-auto max-h-40 object-contain"
+                onError={() => setImageError(true)}
+              />
+            ) : (
+              <div className="flex justify-center items-center h-40">
+                <FaWineBottle className="text-6xl text-blue-200" />
+              </div>
+            )}
+          </div>
           <div className="flex justify-between">
             <span className="text-blue-700">Bottle:</span>
             <span className="font-medium text-blue-900">
@@ -419,7 +419,7 @@ export default function CheckinFlow({
           <div className="flex justify-between">
             <span className="text-blue-700">Current Status:</span>
             <span className="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full">
-              {StatusInventory[inventory.status].replace("_", " ")}
+              {InventoryStatus[inventory.status].replace("_", " ")}
             </span>
           </div>
           <div className="flex justify-between">

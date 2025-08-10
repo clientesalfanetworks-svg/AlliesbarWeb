@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { FaSearch, FaFilter, FaTimes, FaCalendarAlt } from 'react-icons/fa';
-import { StatusInventory } from '@/core/models/inventory';
+import React, { useState } from "react";
+import { FaSearch, FaFilter, FaTimes, FaCalendarAlt } from "react-icons/fa";
+import { InventoryStatus } from "@/core/models/inventory";
 
 export interface InventoryFilterValues {
   search?: string;
@@ -31,42 +31,42 @@ const InventoryFilters: React.FC<InventoryFiltersProps> = ({
   stations = [],
   bottles = [],
   loading = false,
-  className = '',
+  className = "",
 }) => {
   const [filtersOpen, setFiltersOpen] = useState(false);
-  
+
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     onFiltersChange({ ...filters, search: e.target.value });
   };
-  
+
   const handleStatusChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     onFiltersChange({ ...filters, status: e.target.value });
   };
-  
+
   const handleBottleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const value = e.target.value ? parseInt(e.target.value) : undefined;
     onFiltersChange({ ...filters, id_bottle: value });
   };
-  
+
   const handleStationChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const value = e.target.value ? parseInt(e.target.value) : undefined;
     onFiltersChange({ ...filters, id_station: value });
   };
-  
+
   const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     onFiltersChange({ ...filters, discharge_date: e.target.value });
   };
-  
+
   const handleSortChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     onFiltersChange({ ...filters, sortBy: e.target.value });
   };
 
   const hasActiveFilters = () => {
     return Boolean(
-      filters.status || 
-      filters.id_bottle || 
-      filters.id_station || 
-      filters.discharge_date
+      filters.status ||
+        filters.id_bottle ||
+        filters.id_station ||
+        filters.discharge_date,
     );
   };
 
@@ -79,7 +79,7 @@ const InventoryFilters: React.FC<InventoryFiltersProps> = ({
             type="text"
             placeholder="Search inventory..."
             className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent"
-            value={filters.search || ''}
+            value={filters.search || ""}
             onChange={handleSearchChange}
             disabled={loading}
           />
@@ -92,7 +92,7 @@ const InventoryFilters: React.FC<InventoryFiltersProps> = ({
         <div className="lg:w-48">
           <select
             className="w-full py-2 px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent"
-            value={filters.sortBy || 'updatedAt-desc'}
+            value={filters.sortBy || "updatedAt-desc"}
             onChange={handleSortChange}
             disabled={loading}
           >
@@ -108,8 +108,8 @@ const InventoryFilters: React.FC<InventoryFiltersProps> = ({
           onClick={() => setFiltersOpen(!filtersOpen)}
           className={`flex items-center gap-2 px-4 py-2 rounded-lg border ${
             hasActiveFilters()
-              ? 'bg-accent text-white border-accent'
-              : 'border-gray-300 text-gray-700 hover:bg-gray-100'
+              ? "bg-accent text-white border-accent"
+              : "border-gray-300 text-gray-700 hover:bg-gray-100"
           }`}
           disabled={loading}
         >
@@ -117,7 +117,9 @@ const InventoryFilters: React.FC<InventoryFiltersProps> = ({
           <span>Filters</span>
           {hasActiveFilters() && (
             <span className="bg-white text-accent rounded-full w-5 h-5 flex items-center justify-center text-xs font-bold">
-              {Object.values(filters).filter(Boolean).length - (filters.search ? 1 : 0) - (filters.sortBy ? 1 : 0)}
+              {Object.values(filters).filter(Boolean).length -
+                (filters.search ? 1 : 0) -
+                (filters.sortBy ? 1 : 0)}
             </span>
           )}
         </button>
@@ -140,30 +142,34 @@ const InventoryFilters: React.FC<InventoryFiltersProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-4 p-4 border-t border-gray-200">
           {/* Status filter */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Status
+            </label>
             <select
               className="w-full py-2 px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent"
-              value={filters.status || ''}
+              value={filters.status || ""}
               onChange={handleStatusChange}
               disabled={loading}
             >
               <option value="">All statuses</option>
-              <option value={StatusInventory.NEW}>New</option>
-              <option value={StatusInventory.CHECK_IN}>Checked In</option>
-              <option value={StatusInventory.CHECK_OUT}>Checked Out</option>
-              <option value={StatusInventory.BROKEN}>Broken</option>
-              <option value={StatusInventory.COURTESY}>Courtesy</option>
-              <option value={StatusInventory.FINISHED}>Finished</option>
+              <option value={InventoryStatus.NEW}>New</option>
+              <option value={InventoryStatus.CHECK_IN}>Checked In</option>
+              <option value={InventoryStatus.CHECK_OUT}>Checked Out</option>
+              <option value={InventoryStatus.BROKEN}>Broken</option>
+              <option value={InventoryStatus.COURTESY}>Courtesy</option>
+              <option value={InventoryStatus.FINISHED}>Finished</option>
             </select>
           </div>
 
           {/* Bottle filter - if bottles are provided */}
           {bottles.length > 0 && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Bottle</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Bottle
+              </label>
               <select
                 className="w-full py-2 px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent"
-                value={filters.id_bottle || ''}
+                value={filters.id_bottle || ""}
                 onChange={handleBottleChange}
                 disabled={loading}
               >
@@ -180,10 +186,12 @@ const InventoryFilters: React.FC<InventoryFiltersProps> = ({
           {/* Station filter - if stations are provided */}
           {stations.length > 0 && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Station</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Station
+              </label>
               <select
                 className="w-full py-2 px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent"
-                value={filters.id_station || ''}
+                value={filters.id_station || ""}
                 onChange={handleStationChange}
                 disabled={loading}
               >
@@ -199,12 +207,14 @@ const InventoryFilters: React.FC<InventoryFiltersProps> = ({
 
           {/* Date filter */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Discharge Date</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Discharge Date
+            </label>
             <div className="relative">
               <input
                 type="date"
                 className="w-full py-2 pl-10 pr-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent"
-                value={filters.discharge_date || ''}
+                value={filters.discharge_date || ""}
                 onChange={handleDateChange}
                 disabled={loading}
               />

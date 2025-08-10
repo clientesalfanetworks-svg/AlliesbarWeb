@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState } from "react";
 import type { createInventory, Inventory } from "@/core/models/inventory";
 import { inventoryService } from "@/services/inventory";
-import type { FilterInventoryDto } from "@/core/models/inventory"; 
+import type { FilterInventoryDto } from "@/core/models/inventory";
 
 export interface PaginationState {
   totalItems: number;
@@ -20,7 +20,7 @@ export interface InventoryFilters extends FilterInventoryDto {
 
 export interface checkinData {
   reading_type: "MANUAL" | "AUTOMATIC";
-  "levelDetected": number;
+  levelDetected: number;
 }
 
 interface InventoryContextType {
@@ -29,14 +29,22 @@ interface InventoryContextType {
   loading: boolean;
   error: string | null;
   successMessage: string | null;
-  createInventory: (inventoryData: createInventory) => Promise<Inventory | undefined>;
+  createInventory: (
+    inventoryData: createInventory,
+  ) => Promise<Inventory | undefined>;
   fecthInventory: (idInventory: number) => Promise<Inventory>;
   refreshData: (idBottle: number) => Promise<void>;
   clearMessages: () => void;
   fetchInventoriesByBottle: (bottleId: number) => Promise<void>;
   checkoutInventory: (inventoryId: number) => Promise<void>;
-  checkinInventory: (inventoryId: number, data: checkinData) => Promise<Inventory | undefined>;
-  brokenInventory: (inventoryId: number, photoFile: File | null) => Promise<void>;
+  checkinInventory: (
+    inventoryId: number,
+    data: checkinData,
+  ) => Promise<Inventory | undefined>;
+  brokenInventory: (
+    inventoryId: number,
+    photoFile: File | null,
+  ) => Promise<void>;
   courtesyInventory: (inventoryId: number) => Promise<void>;
   fetchPaginatedInventories: (filters?: InventoryFilters) => Promise<void>;
   currentFilters: InventoryFilters;
@@ -45,7 +53,7 @@ interface InventoryContextType {
 
 // Crear el contexto
 export const InventoryContext = createContext<InventoryContextType | undefined>(
-  undefined
+  undefined,
 );
 
 // Provider component
@@ -61,30 +69,33 @@ export function InventoriesProvider({
     currentPage: 1,
     totalPages: 1,
     hasNextPage: false,
-    hasPreviousPage: false
+    hasPreviousPage: false,
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [currentFilters, setCurrentFilters] = useState<InventoryFilters>({
-    search: '',
-    sortBy: 'updatedAt-desc',
+    search: "",
+    sortBy: "updatedAt-desc",
     page: 1,
-    limit: 10
+    limit: 10,
   });
 
   // Función para actualizar filtros
   const updateFilters = (newFilters: Partial<InventoryFilters>) => {
-    setCurrentFilters(prev => ({
+    setCurrentFilters((prev) => ({
       ...prev,
       ...newFilters,
       // Si cambian los filtros que no son de paginación, resetear a la página 1
-      page: (newFilters.search !== undefined || 
-             newFilters.status !== undefined || 
-             newFilters.id_bottle !== undefined || 
-             newFilters.id_station !== undefined || 
-             newFilters.discharge_date !== undefined ||
-             newFilters.sortBy !== undefined) ? 1 : newFilters.page || prev.page
+      page:
+        newFilters.search !== undefined ||
+        newFilters.status !== undefined ||
+        newFilters.id_bottle !== undefined ||
+        newFilters.id_station !== undefined ||
+        newFilters.discharge_date !== undefined ||
+        newFilters.sortBy !== undefined
+          ? 1
+          : newFilters.page || prev.page,
     }));
   };
 
@@ -98,7 +109,8 @@ export function InventoriesProvider({
     setLoading(true);
     clearMessages();
     try {
-      const createdInventory = await inventoryService.createInventory(inventoryData);
+      const createdInventory =
+        await inventoryService.createInventory(inventoryData);
       setInventories((prev) => [...prev, createdInventory]);
       setSuccessMessage("Inventory created successfully");
       return createdInventory;
@@ -109,8 +121,7 @@ export function InventoriesProvider({
     } finally {
       setLoading(false);
     }
-
-  }
+  };
 
   const courtesyInventory = async (inventoryId: number) => {
     setLoading(true);
@@ -131,9 +142,12 @@ export function InventoriesProvider({
     setLoading(true);
     clearMessages();
     try {
-      const updatedInventory = await inventoryService.checkinInventory(inventoryId, data);
+      const updatedInventory = await inventoryService.checkinInventory(
+        inventoryId,
+        data,
+      );
       setInventories((prev) =>
-        prev.map((inv) => (inv.id === inventoryId ? updatedInventory : inv))
+        prev.map((inv) => (inv.id === inventoryId ? updatedInventory : inv)),
       );
       setSuccessMessage("Inventory checked in successfully");
       return updatedInventory;
@@ -145,7 +159,10 @@ export function InventoriesProvider({
     }
   };
 
-  const brokenInventory = async (inventoryId: number, photoFile: File | null) => {
+  const brokenInventory = async (
+    inventoryId: number,
+    photoFile: File | null,
+  ) => {
     setLoading(true);
     clearMessages();
     try {
@@ -164,7 +181,8 @@ export function InventoriesProvider({
     setLoading(true);
     clearMessages();
     try {
-      const fetchedInventory = await inventoryService.fetchInventory(idInventory);
+      const fetchedInventory =
+        await inventoryService.fetchInventory(idInventory);
       setInventories((prev) => [...prev, fetchedInventory]);
       setSuccessMessage("Inventory fetched successfully");
       return fetchedInventory;
@@ -181,9 +199,10 @@ export function InventoriesProvider({
     setLoading(true);
     clearMessages();
     try {
-      const updatedInventory = await inventoryService.checkoutInventory(inventoryId);
+      const updatedInventory =
+        await inventoryService.checkoutInventory(inventoryId);
       setInventories((prev) =>
-        prev.map((inv) => (inv.id === inventoryId ? updatedInventory : inv))
+        prev.map((inv) => (inv.id === inventoryId ? updatedInventory : inv)),
       );
       setSuccessMessage("Inventory checked out successfully");
       return updatedInventory;
@@ -193,7 +212,7 @@ export function InventoriesProvider({
     } finally {
       setLoading(false);
     }
-  }
+  };
 
   const fetchInventoriesByBottle = async (bottleId: number) => {
     setLoading(true);
@@ -215,31 +234,37 @@ export function InventoriesProvider({
   const fetchPaginatedInventories = async (filters?: InventoryFilters) => {
     setLoading(true);
     clearMessages();
-    
+
     const filtersToUse = filters || currentFilters;
-    
+
     try {
       // Preparar los parámetros del filtro para la API
       const apiFilters: any = { ...filtersToUse };
-      
+
       // Manejar el ordenamiento
       if (filtersToUse.sortBy) {
-        const [field, direction] = filtersToUse.sortBy.split('-');
+        const [field, direction] = filtersToUse.sortBy.split("-");
         apiFilters.orderBy = field;
         apiFilters.orderDirection = direction;
         delete apiFilters.sortBy;
       }
-      
-      const response = await inventoryService.getInventories(apiFilters);
-      
+      // Filtrar parámetros vacíos/undefined/null antes de enviarlos
+      const cleanedFilters = Object.fromEntries(
+        Object.entries(apiFilters).filter(([, value]) => {
+          // Mantener valores que no sean vacíos, undefined o null
+          return value !== "" && value !== undefined && value !== null;
+        }),
+      );
+
+      const response = await inventoryService.getInventories(cleanedFilters);
+
       setInventories(response.items as Inventory[]);
       setPagination(response.pagination);
-      
+
       // Actualizar filtros si se proporcionaron nuevos
       if (filters) {
         setCurrentFilters(filters);
       }
-      
     } catch (err) {
       setError("Error fetching paginated inventories");
       console.error("Error fetching paginated inventories:", err);
@@ -252,7 +277,6 @@ export function InventoriesProvider({
   const refreshData = async (idBottle: number) => {
     await fetchInventoriesByBottle(idBottle);
   };
-
 
   const value = {
     inventories,
@@ -271,7 +295,7 @@ export function InventoriesProvider({
     courtesyInventory,
     fetchPaginatedInventories,
     currentFilters,
-    updateFilters
+    updateFilters,
   };
 
   return (

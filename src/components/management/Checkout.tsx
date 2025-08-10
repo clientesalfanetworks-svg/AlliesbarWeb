@@ -1,7 +1,12 @@
-import { FaArrowLeft, FaCheckCircle, FaSpinner, FaWineBottle } from "react-icons/fa";
+import {
+  FaArrowLeft,
+  FaCheckCircle,
+  FaSpinner,
+  FaWineBottle,
+} from "react-icons/fa";
 import { useInventories } from "@/context/InventoryContext";
 import { Button } from "@/components/ui/Button";
-import { StatusInventory, type Inventory } from "@/core/models/inventory";
+import { InventoryStatus, type Inventory } from "@/core/models/inventory";
 import { useState } from "react";
 
 interface CheckoutFlowProps {
@@ -27,8 +32,6 @@ export default function CheckoutFlow({
   const [loadingCheckout, setLoadingCheckout] = useState(false);
   const [loadingCourtesy, setLoadingCourtesy] = useState(false);
   const [imageError, setImageError] = useState(false);
-
-
 
   const handleCheckout = async () => {
     onSetActionType("checkout");
@@ -113,7 +116,7 @@ export default function CheckoutFlow({
           Bottle Information
         </h3>
         <div className="space-y-2">
-         <div className="">
+          <div className="">
             {inventory.bottle.photo && !imageError ? (
               <img
                 src={inventory.bottle.photo}
@@ -142,7 +145,7 @@ export default function CheckoutFlow({
           <div className="flex justify-between">
             <span className="text-blue-700">Current Status:</span>
             <span className="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full">
-              {StatusInventory[inventory.status].replace("_", " ")}
+              {InventoryStatus[inventory.status].replace("_", " ")}
             </span>
           </div>
           <div className="flex justify-between">

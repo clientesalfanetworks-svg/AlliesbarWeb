@@ -1,12 +1,15 @@
 import { useState, useEffect } from "react";
-import { useStationContext } from "@/context/StationContext";
+import { useStations } from "@/context/StationContext";
 import { Toast } from "@/components/ui/Toast";
 import { StationsHeader } from "@/components/stations/StationsHeader";
 import { StationsTable } from "@/components/stations/StationsTable";
 import { StationModal } from "@/components/stations/StationModal";
+import { StationSettingsModal } from "@/components/stations/StationSettingsModal";
+import type { Station } from "@/core/models/station";
 
 export default function Stations() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [editStation, setEditStation] = useState<any | null>(null);
   const [toastMessage, setToastMessage] = useState<{
     type: "success" | "error";
@@ -25,7 +28,7 @@ export default function Stations() {
     updateStation,
     deleteStation,
     clearError,
-  } = useStationContext();
+  } = useStations();
 
   // Filter stations by search term
   const filteredStations = searchTerm
@@ -33,7 +36,9 @@ export default function Stations() {
         (station) =>
           station.type?.toLowerCase().includes(searchTerm.toLowerCase()) ||
           station.shedule?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          station.days_attention?.toLowerCase().includes(searchTerm.toLowerCase())
+          station.days_attention
+            ?.toLowerCase()
+            .includes(searchTerm.toLowerCase()),
       )
     : stations;
 
@@ -42,7 +47,7 @@ export default function Stations() {
   const totalPages = Math.ceil(totalItems / itemsPerPage);
   const currentStations = filteredStations.slice(
     (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
+    currentPage * itemsPerPage,
   );
 
   useEffect(() => {
@@ -157,6 +162,11 @@ export default function Stations() {
     }
   };
 
+  const handleSettinsStation = async (station: Station) => {
+    setIsSettingsModalOpen(true);
+    setEditStation(station);
+  };
+
   const handleSearch = (term: string) => {
     setSearchTerm(term);
     setCurrentPage(1); // Reset to first page on search
@@ -184,12 +194,22 @@ export default function Stations() {
           onPageChange={handlePageChange}
           onEdit={handleEditStation}
           onDelete={handleDeleteStation}
+          onSettings={handleSettinsStation}
         />
         {isAddModalOpen && (
           <StationModal
             onClose={handleCloseAddModal}
             onSave={editStation ? handleUpdateStation : handleAddStation}
             initialData={editStation}
+          />
+        )}
+        {isSettingsModalOpen && (
+          <StationSettingsModal
+            onSave={() => {}}
+            onClose={() => {
+              setIsSettingsModalOpen(false);
+            }}
+            station={editStation}
           />
         )}
         {toastMessage && (
