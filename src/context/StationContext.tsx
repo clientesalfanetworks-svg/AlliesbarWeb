@@ -13,11 +13,13 @@ interface StationContextType {
   error: string | null;
   fetchStations: () => Promise<void>;
   fetchStationById: (id: number) => Promise<void>;
+  fetchBottleSettingsById: (id: number) => Promise<any>;
   createStation: (stationData: StationCreate) => Promise<StationCreate>;
   updateStation: (
     id: number,
-    stationData: StationUpdate
+    stationData: StationUpdate,
   ) => Promise<StationUpdate>;
+  updateStationStock: (id: number, settingsData: any) => Promise<any>;
   deleteStation: (id: number) => Promise<void>;
   clearError: () => void;
 }
@@ -29,7 +31,7 @@ export const StationProvider: React.FC<{ children: React.ReactNode }> = ({
 }) => {
   const [stations, setStations] = React.useState<Station[]>([]);
   const [currentStation, setCurrentStation] = React.useState<Station | null>(
-    null
+    null,
   );
   const [isLoading, setIsLoading] = React.useState<boolean>(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -65,9 +67,38 @@ export const StationProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   };
 
+  const fetchBottleSettingsById = async (id: number) => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await stationService.fetchSettingsBottleById(id);
+      return response;
+    } catch (err) {
+      setError(`Error fetch bottle settings with station ID: ${id}`);
+      console.error(err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const updateStationStock = async (id: id, data: any) => {
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const response = await stationService.updateSettingsStation(id, data);
+      return response;
+    } catch (err) {
+      setError(`Error to update settings of bottles in station`);
+      console.error(err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   // Create a new station
   const createStation = async (
-    stationData: StationCreate
+    stationData: StationCreate,
   ): Promise<StationCreate> => {
     try {
       const response = await stationService.createStation(stationData);
@@ -84,22 +115,19 @@ export const StationProvider: React.FC<{ children: React.ReactNode }> = ({
   // Update an existing station
   const updateStation = async (
     id: number,
-    stationData: StationUpdate
+    stationData: StationUpdate,
   ): Promise<StationUpdate> => {
     try {
-      console.log("enter updateStation", id, stationData);
       // Ensure id_user is included for Station type
       const stationToUpdate: Station = {
         ...(currentStation as Station),
         ...stationData,
       };
-      console.log("stationToUpdate:", stationToUpdate);
       const response = await stationService.updateStation(id, stationToUpdate);
-      console.log("response from update:", response);
       setStations((prev) =>
         prev.map((station) =>
-          station.id === id ? { ...station, ...response } : station
-        )
+          station.id === id ? { ...station, ...response } : station,
+        ),
       );
 
       const updatedStation: StationUpdate = {
@@ -144,6 +172,8 @@ export const StationProvider: React.FC<{ children: React.ReactNode }> = ({
     updateStation,
     deleteStation,
     clearError,
+    fetchBottleSettingsById,
+    updateStationStock,
   };
 
   return (
@@ -151,7 +181,7 @@ export const StationProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 };
 
-export const useStationContext = (): StationContextType => {
+export const useStations = (): StationContextType => {
   const context = React.useContext(StationContext);
   if (!context) {
     throw new Error("useStationContext must be used within a StationProvider");

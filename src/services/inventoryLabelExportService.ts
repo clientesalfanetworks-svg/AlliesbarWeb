@@ -36,7 +36,7 @@ class InventoryLabelExportService {
     const clientName = this.getClientName();
     const labelsHtml = labels.map((label) => {
       const inv = label.inventory;
-      const bottle = inv.bottle || {};
+      const bottle: { category?: string; brand?: string } = inv.bottle || {};
       return `
         <div class="label-container">
           <div class="label">
@@ -129,9 +129,9 @@ class InventoryLabelExportService {
         l.inventory.id,
         l.inventory.status,
         l.inventory.barcode,
-        l.inventory.stationId,
-        l.inventory.salePrice,
-        l.inventory.dischargeDate,
+        l.inventory.id_station,
+        l.inventory.sale_price,
+        l.inventory.discharge_date,
       ]),
     ].map(row => row.join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv' });

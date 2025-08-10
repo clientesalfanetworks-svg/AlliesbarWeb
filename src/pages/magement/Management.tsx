@@ -2,7 +2,7 @@ import { useState } from "react";
 import { FaExclamationTriangle, FaSpinner } from "react-icons/fa";
 import QRScanner from "@/components/ui/QrScanner";
 import { useInventories } from "@/context/InventoryContext";
-import { StatusInventory } from "@/core/models/inventory";
+import { InventoryStatus } from "@/core/models/inventory";
 import CheckoutFlow from "@/components/management/Checkout";
 import CheckinFlow from "@/components/management/Checkin";
 import StartScreen from "@/components/sensor/Start";
@@ -37,19 +37,19 @@ export default function InventoryManagement({
 
       // Determine flow automatically based on status
       if (
-        inventory.status === StatusInventory.NEW ||
-        inventory.status === StatusInventory.CHECK_IN
+        inventory.status === InventoryStatus.NEW ||
+        inventory.status === InventoryStatus.CHECK_IN
       ) {
         setCurrentFlow("checkout");
-      } else if (inventory.status === StatusInventory.CHECK_OUT) {
+      } else if (inventory.status === InventoryStatus.CHECK_OUT) {
         setCurrentFlow("checkin");
-      } else if (inventory.status === StatusInventory.BROKEN) {
+      } else if (inventory.status === InventoryStatus.BROKEN) {
         setError("This bottle is already marked as broken");
         return;
-      } else if (inventory.status === StatusInventory.FINISHED) {
+      } else if (inventory.status === InventoryStatus.FINISHED) {
         setError("This bottle is already marked as finished");
         return;
-      } else if (inventory.status === StatusInventory.COURTESY) {
+      } else if (inventory.status === InventoryStatus.COURTESY) {
         setError("This bottle is already marked as courtesy");
         return;
       }

@@ -124,11 +124,11 @@ const InventoryLabelTable: React.FC<InventoryLabelTableProps> = ({
                 </td>
                 {/* Sale Price */}
                 <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-accent">
-                  ${inventory.salePrice ? inventory.salePrice.toFixed(2) : 'N/A'}
+                  ${inventory.sale_price ? inventory.sale_price.toFixed(2) : 'N/A'}
                 </td>
                 {/* Station */}
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  {inventory.stationName}
+                  {inventory.station?.type}
                 </td>
                 {/* Inventory image */}
                 <td className="px-6 py-4 whitespace-nowrap">
