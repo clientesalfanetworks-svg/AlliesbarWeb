@@ -1,5 +1,9 @@
 import React, { createContext, useContext, useState } from "react";
-import type { createInventory, Inventory } from "@/core/models/inventory";
+import type {
+  createInventory,
+  Inventory,
+  InventoryAction,
+} from "@/core/models/inventory";
 import { inventoryService } from "@/services/inventory";
 import type { FilterInventoryDto } from "@/core/models/inventory";
 
@@ -25,6 +29,7 @@ export interface checkinData {
 
 interface InventoryContextType {
   inventories: Inventory[];
+  actions: InventoryAction[];
   pagination: PaginationState;
   loading: boolean;
   error: string | null;
@@ -49,6 +54,7 @@ interface InventoryContextType {
   fetchPaginatedInventories: (filters?: InventoryFilters) => Promise<void>;
   currentFilters: InventoryFilters;
   updateFilters: (newFilters: Partial<InventoryFilters>) => void;
+  getInventoryActions: (idInventory: number) => Promise<InventoryAction[]>;
 }
 
 // Crear el contexto
@@ -63,6 +69,9 @@ export function InventoriesProvider({
   children: React.ReactNode;
 }) {
   const [inventories, setInventories] = useState<Inventory[]>([]);
+  const [inventoryActions, setInventoryActions] = useState<InventoryAction[]>(
+    [],
+  );
   const [pagination, setPagination] = useState<PaginationState>({
     totalItems: 0,
     itemsPerPage: 10,
@@ -195,6 +204,23 @@ export function InventoriesProvider({
     }
   };
 
+  const getInventoryActions = async (idInventory: number) => {
+    // setLoading(true);
+    clearMessages();
+    try {
+      const fetchActions =
+        await inventoryService.fetchInventoryActions(idInventory);
+      setInventoryActions(() => [fetchActions]);
+      return fetchActions;
+    } catch (err) {
+      setError("Error fetching actions of inventory");
+      console.error("Error fetching actions of inventory:", err);
+      throw err; // Re-throw the error for further handling if needed
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const checkoutInventory = async (inventoryId: number) => {
     setLoading(true);
     clearMessages();
@@ -296,6 +322,8 @@ export function InventoriesProvider({
     fetchPaginatedInventories,
     currentFilters,
     updateFilters,
+    getInventoryActions,
+    inventoryActions,
   };
 
   return (

@@ -5,11 +5,12 @@ import DataTable from "@/components/ui/tables/DataTable";
 import InventoryFilters from "@/components/ui/fliters/InventoryFilters";
 import { useStations } from "@/context/StationContext";
 import { useInventories } from "@/context/InventoryContext";
-import { InventoryStatus } from "@/core/models/inventory";
+import { Inventory, InventoryStatus } from "@/core/models/inventory";
 import { Toast } from "@/components/ui/Toast";
 import AddBottleModal from "@/components/bottles/AddBottleModal";
-import AddBottleDetailsModal from "@/components/bottles/AddBottleDetailsModal";
+import AddBottleDetailsModal from "@/components/inventory/AddBottleDetailsModal";
 import { MdLocalBar } from "react-icons/md";
+import InventoryDetailsModal from "@/components/inventory/InventoryDetailsModal";
 
 export default function Inventory() {
   const navigate = useNavigate();
@@ -29,11 +30,15 @@ export default function Inventory() {
 
   // --- MODAL STATE PARA AGREGAR INVENTARIO ---
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
   const [modalStep, setModalStep] = useState<
     "select" | "details" | "final" | null
   >(null);
   const [selectedBottleId, setSelectedBottleId] = useState<number | null>(null);
   const [detailsData, setDetailsData] = useState<any>(null);
+  const [currentInventory, setCurrentInventory] = useState<Inventory | null>(
+    null,
+  );
 
   // Abrir flujo de agregar
   const handleOpenAddModal = () => {
@@ -329,6 +334,15 @@ export default function Inventory() {
           />
         )}
 
+        {isDetailsModalOpen && (
+          <InventoryDetailsModal
+            inventory={currentInventory!}
+            onClose={() => {
+              setIsDetailsModalOpen(false);
+            }}
+          />
+        )}
+
         <div className="bg-white rounded-lg shadow mb-6 p-4">
           <InventoryFilters
             filters={{
@@ -356,8 +370,8 @@ export default function Inventory() {
           error={error || undefined}
           onPageChange={handlePageChange}
           onRowClick={(item) => {
-            console.log("Id de la botella", item);
-            return navigate(`/inventory/${item.id}`);
+            setCurrentInventory(item);
+            setIsDetailsModalOpen(true);
           }}
           searchPlaceholder="Quick search..."
           initialViewMode="list"

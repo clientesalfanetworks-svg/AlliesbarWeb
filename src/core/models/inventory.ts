@@ -106,3 +106,17 @@ export const readingLabels = {
   [ReadingType.AUTOMATIC]: "Automatic",
   [ReadingType.MANUAL]: "Manual",
 };
+
+export interface InventoryAction {
+  id: number;
+  action_type: Omit<InventoryStatus, "FINISHED">;
+  new_ml: number;
+  reading_type: ReadingType;
+  movement_date: string;
+  movement_time: string;
+  user?: {
+    name: string;
+    lastName: string;
+    email: string;
+  };
+}
