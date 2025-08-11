@@ -1,6 +1,5 @@
 import { Route, Routes } from "react-router-dom";
 import "./styles/App.css";
-import Sensor from "./pages/sensor/Sensor";
 import Signin from "./pages/auth/Signin";
 import Home from "./pages/home/Home";
 import Profile from "./pages/profile/Profile";
@@ -21,7 +20,6 @@ import Inventory from "./pages/inventory/Inventory";
 import { Feature, LayeredProviders } from "./context/LayeredProviders";
 import Catalog from "./pages/catalog/Catalog";
 import QuickCheckout from "./pages/magement/Management";
-import InventoryLabels from "./pages/inventory/InventoryLabels";
 import LabelsInventory from "./pages/labels/InventoryLabels";
 import { useUser } from "@/hooks/useUser";
 
@@ -118,8 +116,8 @@ function App() {
                     UserRole.UNIVERSAL_SUPER_ADMIN,
                   ]}
                 >
-                  <LayeredProviders features={[Feature.INVENTORY]}>   
-                  <Dashboard />
+                  <LayeredProviders features={[Feature.INVENTORY]}>
+                    <Dashboard />
                   </LayeredProviders>
                 </RoleProtectedRoute>
               }
@@ -147,19 +145,6 @@ function App() {
                     features={[Feature.INVENTORY, Feature.SENSOR]}
                   >
                     <QuickCheckout onClose={() => {}} onSuccess={() => {}} />
-                  </LayeredProviders>
-                </RoleProtectedRoute>
-              }
-            />
-
-            <Route
-              path="/inventory/:idBottle"
-              element={
-                <RoleProtectedRoute
-                  allowedRoles={[UserRole.USER, UserRole.SUPER_ADMIN]}
-                >
-                  <LayeredProviders features={[Feature.INVENTORY]}>
-                    <InventoryLabels />
                   </LayeredProviders>
                 </RoleProtectedRoute>
               }
