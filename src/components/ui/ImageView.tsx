@@ -1,12 +1,11 @@
+import api from "@/services/config/apiConfig";
+import { useEffect, useState } from "react";
 import { IoImageOutline } from "react-icons/io5";
 
 interface Props {
   src: string | null;
   alt: string;
   className?: string;
-  loading: boolean;
-  error: boolean;
-  setError: (value: React.SetStateAction<boolean>) => void;
   isBottle?: boolean; // Nueva prop para identificar si es una botella
 }
 
@@ -15,11 +14,75 @@ const ImageView = ({
   src,
   alt,
   className = "w-full h-32 object-cover rounded-lg",
-  loading,
-  error,
-  setError,
   isBottle = false,
 }: Props) => {
+  const [error, setError] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [url, setUrl] = useState<string | null>(null);
+
+  // Function to check if URL is external
+  const isExternalUrl = (url: string): boolean => {
+    return url.startsWith("http://") || url.startsWith("https://");
+  };
+
+  // Function to convert blob to data URL
+  const blobToDataURL = (blob: Blob): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+  };
+
+  // Function to fetch internal images
+  const fetchInternalImage = async (
+    photoPath: string,
+  ): Promise<string | null> => {
+    try {
+      const response = await api.get(photoPath, {
+        responseType: "blob",
+      });
+
+      const dataUrl = await blobToDataURL(response.data);
+      return dataUrl;
+    } catch (error) {
+      console.error("Error fetching internal image:", error);
+      return null;
+    }
+  };
+
+  // Main function to get image URL
+  const getImageUrl = async (photoPath: string): Promise<string | null> => {
+    if (!photoPath) return null;
+
+    if (isExternalUrl(photoPath)) {
+      return photoPath;
+    } else {
+      return await fetchInternalImage(photoPath);
+    }
+  };
+
+  // Load images when component mounts
+  useEffect(() => {
+    const loadImages = async () => {
+      setLoading(true);
+      setError(false);
+
+      try {
+        const urlFound = await getImageUrl(src!);
+        setUrl(urlFound);
+      } catch (error) {
+        console.error("Error loading images:", error);
+        setError(true);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadImages();
+  }, [src]);
+
   if (loading) {
     return (
       <div
@@ -49,7 +112,7 @@ const ImageView = ({
 
   return (
     <img
-      src={src}
+      src={url!}
       alt={alt}
       className={finalClassName}
       onError={() => setError(true)}
