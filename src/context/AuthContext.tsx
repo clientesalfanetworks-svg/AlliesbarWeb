@@ -76,7 +76,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const handleLoginError = (error: any) => {
         if (error && error.statusCode === 401) {
             setTypeError("warning");
-            setError("Credenciales incorrectas. Por favor, verifica tu email y contraseña.");
+            setError("Invalid credentials or user not found.");
         }
         else if (error instanceof Error) {
             setTypeError("error");
@@ -84,7 +84,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         }
         else {
             setTypeError("error");
-            setError("Error desconocido al iniciar sesión. Por favor, inténtalo de nuevo más tarde.");
+            setError("Unknown error occurred during login.");
         }
     };
 

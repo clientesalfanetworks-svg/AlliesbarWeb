@@ -13,7 +13,7 @@ interface BottlesContextType {
 }
 
 // Crear el contexto
-export const BottlesContext = createContext<BottlesContextType | undefined>(undefined);
+const BottlesContext = createContext<BottlesContextType | undefined>(undefined);
 
 // Provider component
 export function BottlesProvider({ children }: { children: React.ReactNode }) {
@@ -39,10 +39,10 @@ export function BottlesProvider({ children }: { children: React.ReactNode }) {
       bottlesApi.forEach((bottle: Bottle) => {
         // Convertir las fechas de string a Date si es necesario
         if (bottle.photo) {
-          bottle.photo = import.meta.env.VITE_API_URL + bottle.photo;
+          bottle.photo = bottle.photo ?? "";
         }
       });
-    
+
       setBottles(bottlesApi);
       setError(null);
     } catch (err) {
@@ -58,8 +58,8 @@ export function BottlesProvider({ children }: { children: React.ReactNode }) {
     setLoading(true);
     clearMessages();
     try {
-       await bottlesService.synchronizeBottles();
-       await fetchBottles(); // Refrescar botellas después de sincronizar
+      await bottlesService.synchronizeBottles();
+      await fetchBottles(); // Refrescar botellas después de sincronizar
       setError(null);
     } catch (err) {
       setError("Error al sincronizar las botellas");
@@ -86,13 +86,11 @@ export function BottlesProvider({ children }: { children: React.ReactNode }) {
     successMessage,
     refreshData,
     synchronizeBottles,
-    clearMessages
+    clearMessages,
   };
 
   return (
-    <BottlesContext.Provider value={value}>
-      {children}
-    </BottlesContext.Provider>
+    <BottlesContext.Provider value={value}>{children}</BottlesContext.Provider>
   );
 }
 

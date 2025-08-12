@@ -1,6 +1,6 @@
 import React from 'react';
-import type { ViewType } from '@/hooks/useBottleLabelManager';
-import { FaTable, FaThLarge } from 'react-icons/fa';
+import ViewMode from '../ui/viewMode';
+import type { ViewType } from '@/lib/constants/ui';
 
 interface BottleLabelHeaderProps {
   viewType: ViewType;
@@ -24,30 +24,10 @@ const BottleLabelHeader: React.FC<BottleLabelHeaderProps> = ({
         </p>
       </div>
       
-      <div className="flex space-x-2">
-        <button
-          onClick={() => setViewType('grid')}
-          className={`p-2 rounded-md ${
-            viewType === 'grid' 
-              ? 'bg-accent text-white' 
-              : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-          }`}
-          title="Grid view"
-        >
-          <FaThLarge />
-        </button>
-        <button
-          onClick={() => setViewType('table')}
-          className={`p-2 rounded-md ${
-            viewType === 'table' 
-              ? 'bg-accent text-white' 
-              : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-          }`}
-          title="Table view"
-        >
-          <FaTable />
-        </button>
-      </div>
+     <ViewMode 
+        viewType={viewType} 
+        setViewType={setViewType} 
+      />
     </div>
   );
 };

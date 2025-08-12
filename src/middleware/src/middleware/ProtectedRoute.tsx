@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
-import { Navigate, Outlet, useLocation } from 'react-router-dom';
-import { authService } from '@/services/auth';
+import { useState, useEffect } from "react";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { authService } from "@/services/auth";
 
 // Componente de carga mientras verificamos la autenticación
 const LoadingScreen = () => (
@@ -8,7 +8,9 @@ const LoadingScreen = () => (
     <div className="bg-white p-6 rounded-lg shadow-xl">
       <div className="flex items-center space-x-4">
         <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-amber-500"></div>
-        <span className="text-gray-700 text-lg">Verificando autenticación...</span>
+        <span className="text-gray-700 text-lg">
+          Verificando autenticación...
+        </span>
       </div>
     </div>
   </div>
@@ -34,7 +36,7 @@ const ProtectedRoute = ({ allowedRoles }: ProtectedRouteProps) => {
         // Validar el token contra el servidor
         const validationResult = await authService.validateToken();
         console.log("Resultado de validación+++:", validationResult);
-        
+
         if (validationResult.isValid && validationResult.user) {
           setIsAuthenticated(true);
           setUserRole(validationResult.user.role);
@@ -63,7 +65,12 @@ const ProtectedRoute = ({ allowedRoles }: ProtectedRouteProps) => {
   }
 
   // Si hay roles permitidos y el usuario no tiene uno de ellos
-  if (allowedRoles && allowedRoles.length > 0 && userRole && !allowedRoles.includes(userRole)) {
+  if (
+    allowedRoles &&
+    allowedRoles.length > 0 &&
+    userRole &&
+    !allowedRoles.includes(userRole)
+  ) {
     // Redirigir a una página de acceso denegado o al dashboard
     return <Navigate to="/access-denied" replace />;
   }

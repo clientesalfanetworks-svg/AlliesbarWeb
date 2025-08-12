@@ -1,169 +1,393 @@
-import { useState, useMemo } from 'react';
-import {  FaWineBottle, FaSync } from 'react-icons/fa';
-import BottleCard from "@/components/ui/BottleCard";
-import BottleFilters from "@/components/bottles/BottleFilters"
-import { useBottles } from '@/context/BottlesContext';
-import { Toast } from '@/components/ui/Toast';
-import { useNavigate } from 'react-router-dom';
-
+import { useEffect, useState } from "react";
+import { FaPlus } from "react-icons/fa";
+import DataTable from "@/components/ui/tables/DataTable";
+import InventoryFilters from "@/components/ui/fliters/InventoryFilters";
+import { useStations } from "@/context/StationContext";
+import { useInventories } from "@/context/InventoryContext";
+import { Inventory, InventoryStatus } from "@/core/models/inventory";
+import { Toast } from "@/components/ui/Toast";
+import AddBottleModal from "@/components/bottles/AddBottleModal";
+import AddBottleDetailsModal from "@/components/inventory/AddBottleDetailsModal";
+import { MdLocalBar } from "react-icons/md";
+import InventoryDetailsModal from "@/components/inventory/InventoryDetailsModal";
 
 export default function Inventory() {
+  const { stations, fetchStations } = useStations();
+
   const {
-    bottles,
+    inventories,
+    pagination,
     loading,
     error,
     successMessage,
-    clearMessages
-  } = useBottles();
+    currentFilters,
+    updateFilters,
+    fetchPaginatedInventories,
+    clearMessages,
+  } = useInventories();
 
-  const navigate = useNavigate();
+  // --- MODAL STATE PARA AGREGAR INVENTARIO ---
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
+  const [modalStep, setModalStep] = useState<
+    "select" | "details" | "final" | null
+  >(null);
+  const [selectedBottleId, setSelectedBottleId] = useState<number | null>(null);
+  const [detailsData, setDetailsData] = useState<any>(null);
+  const [currentInventory, setCurrentInventory] = useState<Inventory | null>(
+    null,
+  );
 
-
-  const [filters, setFilters] = useState({
-    search: '',
-    type: '',
-    status: '',
-    priceRange: [0, 1000] as [number, number],
-    sortBy: 'name'
-  });
-
-  // Filtrar y ordenar botellas
-  const filteredBottles = useMemo(() => {
-    let filtered = bottles.filter(bottle => {
-      const matchesSearch = bottle.name.toLowerCase().includes(filters.search.toLowerCase()) ||
-        bottle.brand.toLowerCase().includes(filters.search.toLowerCase());
-      const matchesType = !filters.type || bottle.type === filters.type;
-      const matchesStatus = !filters.status || bottle.status === filters.status;
-
-      return matchesSearch && matchesType && matchesStatus;
-    });
-
-    // Ordenar
-    filtered.sort((a, b) => {
-      switch (filters.sortBy) {
-        case 'name-desc':
-          return b.name.localeCompare(a.name);
-        case 'price':
-          return a.retailPrice - b.retailPrice;
-        case 'price-desc':
-          return b.retailPrice - a.retailPrice;
-        default:
-          return a.name.localeCompare(b.name);
-      }
-    });
-
-    return filtered;
-  }, [bottles, filters]);
-
-  const resetFilters = () => {
-    setFilters({
-      search: '',
-      type: '',
-      status: '',
-      priceRange: [0, 1000],
-      sortBy: 'name'
-    });
+  // Abrir flujo de agregar
+  const handleOpenAddModal = () => {
+    setModalStep("select");
+    setIsAddModalOpen(true);
+    setSelectedBottleId(null);
+    setDetailsData(null);
+    fetchStations();
   };
 
+  // Cerrar todos los modales
+  const handleCloseAllModals = () => {
+    setIsAddModalOpen(false);
+    setModalStep(null);
+    setSelectedBottleId(null);
+    setDetailsData(null);
+    fetchPaginatedInventories();
+  };
 
- 
-  
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-6">
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="mb-8">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-            <div>
-              <h1 className="text-4xl font-bold text-navy-700 mb-2">
-                Bottle Inventory
-              </h1>
-              <p className="text-lg text-secondary">
-                Manage and track your alcohol inventory
-              </p>
+  // Siguiente paso desde detalles
+  const handleDetailsNext = (data: any) => {
+    setDetailsData(data);
+    setModalStep("final");
+  };
+
+  // Placeholder para el paso final
+  const FinalStepModal = ({
+    open,
+    onClose,
+  }: {
+    open: boolean;
+    onClose: () => void;
+  }) =>
+    open ? (
+      <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+        <div className="bg-white rounded-lg shadow-2xl w-full max-w-md flex flex-col items-center p-8">
+          <h2 className="text-lg font-bold text-navy-700 mb-4">
+            Final Step (Placeholder)
+          </h2>
+          <pre className="bg-gray-100 rounded p-2 w-full text-xs mb-4 text-left overflow-x-auto">
+            {JSON.stringify(detailsData, null, 2)}
+          </pre>
+          <button
+            onClick={onClose}
+            className="bg-navy-700 text-white px-4 py-2 rounded hover:bg-navy-800"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    ) : null;
+
+  // --- INVENTARIO ---
+  useEffect(() => {
+    fetchStations();
+    fetchPaginatedInventories();
+  }, []);
+
+  useEffect(() => {
+    fetchPaginatedInventories();
+  }, [currentFilters.page, currentFilters.limit, currentFilters.sortBy]);
+
+  const handleFiltersChange = (newFilters: any) => {
+    updateFilters(newFilters);
+  };
+
+  const applyFilters = () => {
+    fetchPaginatedInventories();
+  };
+
+  const resetFilters = () => {
+    updateFilters({
+      search: "",
+      status: "",
+      id_bottle: undefined,
+      id_station: undefined,
+      discharge_date: undefined,
+      sortBy: "updatedAt-desc",
+      page: 1,
+      limit: 10,
+    });
+    fetchPaginatedInventories();
+  };
+
+  const handlePageChange = (page: number) => {
+    updateFilters({ page });
+  };
+
+  const columns = [
+    {
+      key: "id",
+      title: "ID",
+      width: "60px",
+    },
+    {
+      key: "bottle",
+      title: "Bottle",
+      render: (item: any) => (
+        <div className="flex items-center">
+          <div className="flex-shrink-0 h-10 w-10">
+            {item.bottle?.photo ? (
+              <img
+                src={item.bottle.photo}
+                alt={item.bottle.name}
+                className="h-10 w-10 rounded-full object-cover border border-gray-200"
+                onError={(e) => {
+                  const target = e.target as HTMLImageElement;
+                  target.style.display = "none";
+                  const placeholder = target.nextElementSibling as HTMLElement;
+                  if (placeholder) {
+                    placeholder.style.display = "flex";
+                  }
+                }}
+              />
+            ) : null}
+            <div
+              className={`h-10 w-10 rounded-full bg-gradient-to-br from-blue-100 to-blue-200 flex items-center justify-center ${item.bottle?.photo ? "hidden" : "flex"}`}
+              style={{ display: item.bottle?.photo ? "none" : "flex" }}
+            >
+              <MdLocalBar className="text-blue-600 text-lg" />
             </div>
-
-            <div className="flex items-center gap-3">
-              
-
+          </div>
+          <div className="ml-4">
+            <div className="text-sm font-medium text-gray-900">
+              {item.bottle?.name || "Unknown Bottle"}
+            </div>
+            <div className="text-xs text-gray-500">
+              {item.bottle?.brand || "No brand"}
             </div>
           </div>
         </div>
+      ),
+    },
+    {
+      key: "status",
+      title: "Status",
+      render: (item: any) => {
+        const statusColors: Record<string, string> = {
+          [InventoryStatus.NEW]: "bg-green-100 text-green-800",
+          [InventoryStatus.CHECK_OUT]: "bg-yellow-100 text-yellow-800",
+          [InventoryStatus.CHECK_IN]: "bg-blue-100 text-blue-800",
+          [InventoryStatus.BROKEN]: "bg-red-100 text-red-800",
+          [InventoryStatus.COURTESY]: "bg-purple-100 text-purple-800",
+          [InventoryStatus.FINISHED]: "bg-gray-100 text-gray-800",
+        };
 
-        {/* Filters */}
-        <BottleFilters
-          filters={filters}
-          onFiltersChange={setFilters}
-          onReset={resetFilters}
-        />
+        const statusLabels: Record<string, string> = {
+          [InventoryStatus.NEW]: "New",
+          [InventoryStatus.CHECK_OUT]: "Checked Out",
+          [InventoryStatus.CHECK_IN]: "Checked In",
+          [InventoryStatus.BROKEN]: "Broken",
+          [InventoryStatus.COURTESY]: "Courtesy",
+          [InventoryStatus.FINISHED]: "Finished",
+        };
 
-        {/* Loading Overlay */}
-        {loading && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-            <div className="bg-white rounded-lg p-8 flex flex-col items-center">
-              <FaSync className="text-4xl text-primary animate-spin mb-4" />
-              
-              <p className="text-sm text-gray-500 mt-2">
-                Please wait while we update your inventory
-              </p>
-            </div>
+        return (
+          <span
+            className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${statusColors[item.status]}`}
+          >
+            {statusLabels[item.status]}
+          </span>
+        );
+      },
+    },
+    {
+      key: "remainingML",
+      title: "Remaining",
+      render: (item: any) => (
+        <div className="flex items-center">
+          <div className="w-16 bg-gray-200 rounded-full h-2.5">
+            <div
+              className="bg-accent h-2.5 rounded-full"
+              style={{
+                width: `${item.bottle?.milliliters ? (item.remainingML / item.bottle.milliliters) * 100 : 0}%`,
+              }}
+            ></div>
           </div>
+          <span className="ml-2 text-sm text-gray-600">
+            {item.remainingML}/{item.bottle?.milliliters || 0}ml
+          </span>
+        </div>
+      ),
+    },
+    {
+      key: "station.type",
+      title: "Station",
+    },
+    {
+      key: "sale_price",
+      title: "Sale Price",
+      render: (item: any) => <span>${item.sale_price || "N/A"}</span>,
+    },
+    {
+      key: "discharge_date",
+      title: "Discharge Date",
+      render: (item: any) => formatDate(item.discharge_date),
+    },
+  ];
+
+  const formatDate = (dateString?: string) => {
+    if (!dateString) return "N/A";
+    return new Date(dateString).toLocaleDateString();
+  };
+
+  const summaryData = [
+    {
+      title: "Total Items",
+      value: pagination.totalItems,
+      color: "text-gray-800",
+    },
+    {
+      title: "Available",
+      value: inventories.filter(
+        (i) =>
+          i.status === InventoryStatus.NEW ||
+          i.status === InventoryStatus.CHECK_IN,
+      ).length,
+      color: "text-green-600",
+    },
+    {
+      title: "Checked Out",
+      value: inventories.filter((i) => i.status === InventoryStatus.CHECK_OUT)
+        .length,
+      color: "text-yellow-600",
+    },
+    {
+      title: "Other",
+      value: inventories.filter(
+        (i) =>
+          ![
+            InventoryStatus.NEW,
+            InventoryStatus.CHECK_IN,
+            InventoryStatus.CHECK_OUT,
+          ].includes(i.status as InventoryStatus),
+      ).length,
+      color: "text-gray-600",
+    },
+  ];
+
+  const uniqueBottles = inventories
+    .filter((item) => item.bottle && typeof item.bottle.id === "number")
+    .map((item) => ({
+      id: item.bottle!.id as number,
+      name: item.bottle!.name || "Unknown",
+    }))
+    .reduce((acc: { id: number; name: string }[], current) => {
+      if (!acc.some((bottle) => bottle.id === current.id)) {
+        acc.push(current);
+      }
+      return acc;
+    }, [])
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+  return (
+    <div className="bg-gray-50 min-h-screen p-4 sm:p-6">
+      <div className="max-w-7xl mx-auto">
+        <div className="flex flex-wrap justify-between items-center mb-6">
+          <h1 className="text-2xl font-bold text-gray-900">Inventory</h1>
+          <button
+            onClick={handleOpenAddModal}
+            className="bg-accent hover:bg-accent-dark text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors"
+          >
+            <FaPlus />
+            <span>Add Item</span>
+          </button>
+        </div>
+
+        {/* --- MODALS PARA AGREGAR INVENTARIO --- */}
+        {isAddModalOpen && modalStep === "select" && (
+          <AddBottleModal
+            open={isAddModalOpen}
+            onClose={handleCloseAllModals}
+            onBottleSelected={(bottleId: string) => {
+              setSelectedBottleId(Number(bottleId));
+              setModalStep("details");
+            }}
+            stations={stations.map((s) => ({ id: s.id!, name: s.type }))}
+          />
+        )}
+        {isAddModalOpen && modalStep === "details" && selectedBottleId && (
+          <AddBottleDetailsModal
+            open={isAddModalOpen}
+            onClose={handleCloseAllModals}
+            idBottle={selectedBottleId.toString()}
+            stations={stations.map((s) => ({ id: s.id!, name: s.type }))}
+            onNext={handleDetailsNext}
+          />
+        )}
+        {isAddModalOpen && modalStep === "final" && (
+          <FinalStepModal
+            open={isAddModalOpen}
+            onClose={handleCloseAllModals}
+          />
         )}
 
-        {/* Results Header */}
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-xl font-semibold text-primary">
-            {filteredBottles.length} Bottles Found
-          </h2>
-          {filters.search && (
-            <p className="text-secondary">
-              Showing results for "{filters.search}"
-            </p>
-          )}
+        {isDetailsModalOpen && (
+          <InventoryDetailsModal
+            inventory={currentInventory!}
+            onClose={() => {
+              setIsDetailsModalOpen(false);
+            }}
+          />
+        )}
+
+        <div className="bg-white rounded-lg shadow mb-6 p-4">
+          <InventoryFilters
+            filters={{
+              search: currentFilters.search,
+              status: currentFilters.status,
+              id_bottle: currentFilters.id_bottle,
+              id_station: currentFilters.id_station,
+              discharge_date: currentFilters.discharge_date,
+              sortBy: currentFilters.sortBy,
+            }}
+            onFiltersChange={handleFiltersChange}
+            onApplyFilters={applyFilters}
+            onReset={resetFilters}
+            stations={stations.map((s) => ({ id: s.id!, name: s.type }))}
+            bottles={uniqueBottles}
+            loading={loading}
+          />
         </div>
 
-        {/* Bottles Grid/List */}
-        {filteredBottles.length === 0 ? (
-          <div className="text-center py-16 bg-white rounded-xl shadow-lg">
-            <FaWineBottle className="text-6xl text-gray-300 mx-auto mb-4" />
-            <h3 className="text-xl font-semibold text-gray-600 mb-2">No bottles found</h3>
-            <p className="text-gray-500">Try adjusting your filters or add new bottles to your inventory.</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {filteredBottles.map(bottle => (
-              <BottleCard
-                key={bottle.id}
-              bottle={bottle}
-                // onEdit={(id) => handleBottleAction('edit', id)}
-                // onDelete={(id) => handleBottleAction('delete', id)}
-                // onView={(id) => handleBottleAction('view', id)}
-                onClick={() => navigate(`/inventory/${bottle.id}`)}
-              />
-            ))}
-          </div>
+        <DataTable
+          data={inventories}
+          columns={columns}
+          pagination={pagination}
+          loading={loading}
+          error={error || undefined}
+          onPageChange={handlePageChange}
+          onRowClick={(item) => {
+            setCurrentInventory(item);
+            setIsDetailsModalOpen(true);
+          }}
+          searchPlaceholder="Quick search..."
+          initialViewMode="list"
+          summaryData={summaryData}
+        />
+
+        {/* Toasts */}
+        {error && (
+          <Toast type="error" message={error} onClose={clearMessages} />
+        )}
+        {successMessage && (
+          <Toast
+            type="success"
+            message={successMessage}
+            onClose={clearMessages}
+          />
         )}
       </div>
-
-    
-
-      {/* Toast de Error */}
-      {error && (
-        <Toast
-          type='error'
-          message={error}
-          onClose={clearMessages}
-        />
-      )}
-
-      {/* Toast de Éxito */}
-      {successMessage && (
-        <Toast
-          type='success'
-          message={successMessage}
-          onClose={clearMessages}
-        />
-      )}
     </div>
   );
 }

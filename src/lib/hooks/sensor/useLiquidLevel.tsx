@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, type Dispatch, type SetStateAction } from "react";
 
 export interface BottleLimits {
   topLimit: number;
@@ -6,7 +6,10 @@ export interface BottleLimits {
   effectiveHeight: number;
 }
 
-export const useLiquidLevel = (liquidLevel: any) => {
+export const useLiquidLevel = (
+  liquidLevel: any,
+  setLevel: Dispatch<SetStateAction<number>>,
+) => {
   const [userAdjustedLevel, setUserAdjustedLevel] = useState<number | null>(
     null,
   );
@@ -15,8 +18,8 @@ export const useLiquidLevel = (liquidLevel: any) => {
       ? Math.round(liquidLevel.fillPercentage * 100)
       : 0,
   );
-  const [volumeText, setVolumeText] = useState(
-    liquidLevel?.volumeML ? `${liquidLevel.volumeML} ml` : "N/A",
+  const [volume, setVolume] = useState<number>(
+    liquidLevel?.volumeML ? liquidLevel.volumeML : 0,
   );
 
   // Límites para el nivel de líquido (porcentajes de la altura total de la botella)
@@ -50,15 +53,19 @@ export const useLiquidLevel = (liquidLevel: any) => {
           bottomLimit: bottomLimitPercent,
           effectiveHeight: effectiveHeightPercent,
         });
-
-        console.log("Límites de botella actualizados:", {
-          topLimit: topLimitPercent,
-          bottomLimit: bottomLimitPercent,
-          effectiveHeight: effectiveHeightPercent,
-        });
       }
     }
   }, [liquidLevel]);
+
+  // Normalizar un valor entre 0-1 al rango efectivo de la botella
+  const normalizeToEffectiveHeight = (value: number): number => {
+    // Verificar si el valor está dentro del rango permitido
+    if (value > 1 - bottleLimits.topLimit) return 1; // Si está por encima del límite superior
+    if (value < bottleLimits.bottomLimit) return 0; // Si está por debajo del límite inferior
+
+    // Normalizar al rango efectivo
+    return (value - bottleLimits.bottomLimit) / bottleLimits.effectiveHeight;
+  };
 
   // Actualizar el porcentaje cuando cambia el nivel ajustado
   useEffect(() => {
@@ -76,25 +83,16 @@ export const useLiquidLevel = (liquidLevel: any) => {
         const maxVolume =
           liquidLevel.volumeML / (liquidLevel.fillPercentage || 0.5);
         const estimatedVolume = Math.round((percentage / 100) * maxVolume);
-        setVolumeText(`${estimatedVolume} ml`);
+        setVolume(estimatedVolume);
+        setLevel(estimatedVolume);
       }
     } else if (liquidLevel?.fillPercentage) {
       setCurrentFillPercentage(Math.round(liquidLevel.fillPercentage * 100));
-      setVolumeText(
-        liquidLevel.volumeML ? `${liquidLevel.volumeML} ml` : "N/A",
-      );
+      const estimatedVolume = liquidLevel.volumeML ? liquidLevel.volumeML : 0;
+      setVolume(estimatedVolume);
+      setLevel(estimatedVolume);
     }
   }, [userAdjustedLevel, liquidLevel, bottleLimits]);
-
-  // Normalizar un valor entre 0-1 al rango efectivo de la botella
-  const normalizeToEffectiveHeight = (value: number): number => {
-    // Verificar si el valor está dentro del rango permitido
-    if (value > 1 - bottleLimits.topLimit) return 1; // Si está por encima del límite superior
-    if (value < bottleLimits.bottomLimit) return 0; // Si está por debajo del límite inferior
-
-    // Normalizar al rango efectivo
-    return (value - bottleLimits.bottomLimit) / bottleLimits.effectiveHeight;
-  };
 
   // Convertir un valor normalizado en el espacio efectivo de la botella a la escala completa
   const effectiveToFullScale = (effectiveValue: number): number => {
@@ -122,7 +120,7 @@ export const useLiquidLevel = (liquidLevel: any) => {
     userAdjustedLevel,
     setUserAdjustedLevel,
     currentFillPercentage,
-    volumeText,
+    volume,
     bottleLimits,
     normalizeToEffectiveHeight,
     effectiveToFullScale,
