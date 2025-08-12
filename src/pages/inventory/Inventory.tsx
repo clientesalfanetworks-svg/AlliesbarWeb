@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { FaPlus } from "react-icons/fa";
 import DataTable from "@/components/ui/tables/DataTable";
 import InventoryFilters from "@/components/ui/fliters/InventoryFilters";
@@ -13,7 +12,6 @@ import { MdLocalBar } from "react-icons/md";
 import InventoryDetailsModal from "@/components/inventory/InventoryDetailsModal";
 
 export default function Inventory() {
-  const navigate = useNavigate();
   const { stations, fetchStations } = useStations();
 
   const {

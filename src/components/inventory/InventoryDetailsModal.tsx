@@ -18,8 +18,8 @@ import {
   FiRefreshCw,
 } from "react-icons/fi";
 import { useInventories } from "@/context/InventoryContext";
-import api from "@/services/config/apiConfig";
 import ImageView from "../ui/ImageView";
+import { BottleTypes } from "@/core/models/bottle";
 
 interface Props {
   inventory: Inventory;
@@ -28,12 +28,6 @@ interface Props {
 
 const InventoryDetailsModal = ({ inventory, onClose }: Props) => {
   const modalContentRef = useRef<HTMLDivElement>(null);
-  const [inventoryPhotoUrl, setInventoryPhotoUrl] = useState<string | null>(
-    null,
-  );
-  const [bottlePhotoUrl, setBottlePhotoUrl] = useState<string | null>(null);
-  const [photoLoading, setPhotoLoading] = useState(false);
-  const [photoError, setPhotoError] = useState(false);
   const [actions, setActions] = useState<InventoryAction[]>([]);
   const [actionsLoading, setActionsLoading] = useState(false);
   const { getInventoryActions } = useInventories();
@@ -62,76 +56,6 @@ const InventoryDetailsModal = ({ inventory, onClose }: Props) => {
 
     loadActions();
   }, [inventory.id, getInventoryActions]);
-
-  // Function to check if URL is external
-  const isExternalUrl = (url: string): boolean => {
-    return url.startsWith("http://") || url.startsWith("https://");
-  };
-
-  // Function to convert blob to data URL
-  const blobToDataURL = (blob: Blob): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result as string);
-      reader.onerror = reject;
-      reader.readAsDataURL(blob);
-    });
-  };
-
-  // Function to fetch internal images
-  const fetchInternalImage = async (
-    photoPath: string,
-  ): Promise<string | null> => {
-    try {
-      const response = await api.get(photoPath, {
-        responseType: "blob",
-      });
-
-      const dataUrl = await blobToDataURL(response.data);
-      return dataUrl;
-    } catch (error) {
-      console.error("Error fetching internal image:", error);
-      return null;
-    }
-  };
-
-  // Main function to get image URL
-  const getImageUrl = async (photoPath: string): Promise<string | null> => {
-    if (!photoPath) return null;
-
-    if (isExternalUrl(photoPath)) {
-      return photoPath;
-    } else {
-      return await fetchInternalImage(photoPath);
-    }
-  };
-
-  // Load images when component mounts
-  useEffect(() => {
-    const loadImages = async () => {
-      setPhotoLoading(true);
-      setPhotoError(false);
-
-      try {
-        if (inventory.photo) {
-          const inventoryUrl = await getImageUrl(inventory.photo);
-          setInventoryPhotoUrl(inventoryUrl);
-        }
-
-        if (inventory.bottle?.photo) {
-          const bottleUrl = await getImageUrl(inventory.bottle.photo);
-          setBottlePhotoUrl(bottleUrl);
-        }
-      } catch (error) {
-        console.error("Error loading images:", error);
-        setPhotoError(true);
-      } finally {
-        setPhotoLoading(false);
-      }
-    };
-
-    loadImages();
-  }, [inventory.photo, inventory.bottle?.photo]);
 
   // Calculate liquid level percentage
   const liquidPercentage = inventory.bottle?.milliliters
@@ -237,12 +161,9 @@ const InventoryDetailsModal = ({ inventory, onClose }: Props) => {
                     Current Photo
                   </h6>
                   <ImageView
-                    src={inventoryPhotoUrl}
+                    src={inventory?.photo}
                     alt="Current inventory"
                     className="w-full h-24 object-cover rounded-lg"
-                    error={photoError}
-                    setError={setPhotoError}
-                    loading={photoLoading}
                   />
                 </div>
               )}
@@ -253,13 +174,10 @@ const InventoryDetailsModal = ({ inventory, onClose }: Props) => {
                     Bottle Photo
                   </h6>
                   <ImageView
-                    src={bottlePhotoUrl}
+                    src={inventory.bottle.photo}
                     alt="Bottle"
-                    className="w-full  object-cover rounded-lg h-full"
+                    className="w-full  object-cover rounded-lg h-[40vh]"
                     isBottle={true}
-                    error={photoError}
-                    setError={setPhotoError}
-                    loading={photoLoading}
                   />
                 </div>
               )}
@@ -278,7 +196,7 @@ const InventoryDetailsModal = ({ inventory, onClose }: Props) => {
                     <div className="flex justify-between">
                       <span className="text-gray-500">Type:</span>
                       <span className="font-medium">
-                        {inventory.bottle.type}
+                        {BottleTypes[inventory.bottle.type]}
                       </span>
                     </div>
                     <div className="flex justify-between">
