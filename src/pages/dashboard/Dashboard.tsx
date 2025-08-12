@@ -83,7 +83,7 @@ export default function Dashboard() {
         action,
         actionColor,
         quantity,
-        user: item.user?.name || `User #${item.id_user}`,
+        user: item.user?.name || `User #${item.userId}`,
         date: formattedDate,
       };
     });
