@@ -160,7 +160,12 @@ function App() {
                   ]}
                 >
                   <LayeredProviders
-                    features={[Feature.BOTTLES_LABEL, Feature.BOTTLES, Feature.BOTTLES_CLIENT]}
+                    features={[
+                      Feature.BOTTLES_LABEL,
+                      Feature.BOTTLES,
+                      Feature.BOTTLES_CLIENT,
+                      Feature.PQR,
+                    ]}
                   >
                     <Labels />
                   </LayeredProviders>

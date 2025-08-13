@@ -1,21 +1,41 @@
 import React, { useState } from "react";
 import { useBottleClient } from "@/context/BottleClientContext";
-import { FaBarcode, FaSearch, FaTimes } from "react-icons/fa";
+import {
+  FaBarcode,
+  FaSearch,
+  FaTimes,
+  FaWineBottle,
+  FaGlobe,
+  FaPalette,
+  FaDollarSign,
+  FaPaperPlane,
+} from "react-icons/fa";
+import { MdCategory } from "react-icons/md";
+import { GiWineGlass } from "react-icons/gi";
+import { usePqr } from "@/context/PqrContext";
 
 interface UpcLookupModalProps {
   open: boolean;
   onClose: () => void;
-  onResult?: (data: any) => void;
+  onSuccess?: () => void;
 }
 
-const UpcLookupModal: React.FC<UpcLookupModalProps> = ({ open, onClose, onResult }) => {
+const UpcLookupModal: React.FC<UpcLookupModalProps> = ({
+  open,
+  onClose,
+  onSuccess,
+}) => {
   const [upc, setUpc] = useState("");
-  const [touched, setTouched] = useState(false);
+  const [result, setResult] = useState<any>(null);
   const { lookupUpc, loading, error, clearMessages } = useBottleClient();
+  const [pqrMessage, setPqrMessage] = useState("");
+  const [sending, setSending] = useState(false);
+
+  const { createPqr } = usePqr();
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setUpc(e.target.value);
-    setTouched(true);
+    setResult(null);
     clearMessages();
   };
 
@@ -24,55 +44,193 @@ const UpcLookupModal: React.FC<UpcLookupModalProps> = ({ open, onClose, onResult
     if (!upc.trim()) return;
     try {
       const data = await lookupUpc(upc.trim());
-      if (onResult) onResult(data);
+      setResult(data);
+    } catch {
+      setResult(null);
+    }
+  };
+
+  const handleSendPqr = async () => {
+    if (!result?.data || !pqrMessage.trim()) return;
+    setSending(true);
+    try {
+      await createPqr({
+        upc: result.data.upc,
+        message: pqrMessage.trim(),
+        bottle_name: result.data.name,
+        bottle_brand: result.data.brand,
+        bottle_type: result.data.type,
+        bottle_category: result.data.category,
+        bottle_volume_ml: result.data.volume_ml,
+        bottle_height_cm: result.data.height_cm,
+        bottle_color: result.data.color,
+        bottle_country: result.data.country_of_origin,
+        bottle_manufacture: result.data.manufacture,
+        bottle_retail_price: result.data.retail_price,
+      });
+      setPqrMessage("");
+      setResult(null);
       setUpc("");
       onClose();
-    } catch {
-      // error handled by context
+      if (onSuccess) onSuccess();
+    } catch (err) {
+      console.error("Error sending PQR", err);
+    } finally {
+      setSending(false);
     }
   };
 
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-      <div className="bg-white rounded-xl shadow-2xl w-full max-w-sm p-6 relative flex flex-col items-center">
-        <button
-          className="absolute top-3 right-3 text-gray-400 hover:text-gray-600"
-          onClick={onClose}
-          aria-label="Close"
-        >
-          <FaTimes size={18} />
-        </button>
-        <div className="flex items-center mb-4">
-          <FaBarcode className="text-accent text-2xl mr-2" />
-          <h2 className="text-lg font-bold text-gray-800">Buscar botella por UPC</h2>
-        </div>
-        <form className="w-full" onSubmit={handleSubmit}>
-          <input
-            type="text"
-            className="w-full border border-gray-300 rounded-lg px-4 py-2 mb-3 focus:outline-none focus:ring-2 focus:ring-accent text-lg"
-            placeholder="Ingresa el código UPC"
-            value={upc}
-            onChange={handleInputChange}
-            autoFocus
-            onKeyDown={e => {
-              if (e.key === "Enter") handleSubmit(e);
-            }}
-            disabled={loading}
-          />
+    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+      <div className="bg-white rounded-lg shadow-2xl w-full max-w-md mx-auto flex flex-col max-h-[90vh]">
+        {/* Header */}
+        <div className="bg-navy-700 rounded-t-lg px-6 py-4 flex justify-between items-center text-white sticky top-0 z-10">
+          <div className="flex items-center space-x-3">
+            <FaBarcode className="text-2xl text-white" />
+            <h3 className="text-lg font-bold flex items-center gap-2">
+              <FaSearch className="text-accent" />
+              Search bottle by UPC
+            </h3>
+          </div>
           <button
-            type="submit"
-            className="w-full flex items-center justify-center bg-accent hover:bg-accent-dark text-white font-semibold py-2 rounded-lg transition-colors text-lg"
-            disabled={loading || !upc.trim()}
+            onClick={onClose}
+            className="text-white hover:text-gray-200 transition-colors"
+            aria-label="Close"
           >
-            <FaSearch className="mr-2" />
-            {loading ? "Buscando..." : "Buscar"}
+            <FaTimes size={22} />
           </button>
-        </form>
-        {error && (
-          <div className="mt-3 text-red-600 text-sm text-center">{error}</div>
-        )}
+        </div>
+        {/* Content */}
+        <div className="overflow-y-auto p-6 flex-grow">
+          {!result ? (
+            <form className="w-full" onSubmit={handleSubmit}>
+              <input
+                type="text"
+                className="w-full border border-gray-300 rounded-lg px-4 py-3 mb-4 focus:outline-none focus:ring-2 focus:ring-accent text-lg"
+                placeholder="Enter UPC code"
+                value={upc}
+                onChange={handleInputChange}
+                autoFocus
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") handleSubmit(e);
+                }}
+                disabled={loading}
+              />
+              <button
+                type="submit"
+                className="w-full flex items-center justify-center bg-accent hover:bg-accent-dark text-white font-semibold py-3 rounded-lg transition-colors text-lg shadow"
+                disabled={loading || !upc.trim()}
+              >
+                <FaSearch className="mr-2" />
+                {loading ? "Searching..." : "Search"}
+              </button>
+              {error && (
+                <div className="mt-4 text-red-600 text-sm text-center">
+                  {error}
+                </div>
+              )}
+            </form>
+          ) : (
+            <div className="w-full">
+              <h3 className="text-lg font-semibold text-gray-700 mb-5 flex items-center">
+                <FaWineBottle className="mr-2 text-amber-600" />
+                Bottle Details
+              </h3>
+              <div className="bg-gray-50 rounded-xl p-4 text-base mb-5 space-y-4 border border-gray-100">
+                <div className="flex items-center">
+                  <FaWineBottle className="text-accent mr-2" />
+                  <span className="font-bold text-gray-700">Name:</span>
+                  <span className="ml-2 font-semibold">
+                    {result.data?.name || "-"}
+                  </span>
+                </div>
+                <div className="flex items-center">
+                  <MdCategory className="text-blue-600 mr-2" />
+                  <span className="font-bold text-gray-700">Category:</span>
+                  <span className="ml-2">{result.data?.category || "-"}</span>
+                </div>
+                <div className="flex items-center">
+                  <GiWineGlass className="text-purple-600 mr-2" />
+                  <span className="font-bold text-gray-700">Type:</span>
+                  <span className="ml-2">{result.data?.type || "-"}</span>
+                </div>
+                <div className="flex items-center">
+                  <FaBarcode className="text-gray-600 mr-2" />
+                  <span className="font-bold text-gray-700">UPC:</span>
+                  <span className="ml-2">{result.data?.upc || "-"}</span>
+                </div>
+                <div className="flex items-center">
+                  <FaPalette className="text-pink-500 mr-2" />
+                  <span className="font-bold text-gray-700">Color:</span>
+                  <span className="ml-2">{result.data?.color || "-"}</span>
+                </div>
+                <div className="flex items-center">
+                  <FaWineBottle className="text-green-600 mr-2" />
+                  <span className="font-bold text-gray-700">Volume:</span>
+                  <span className="ml-2">
+                    {result.data?.volume_ml
+                      ? `${result.data.volume_ml} ml`
+                      : "-"}
+                  </span>
+                </div>
+                <div className="flex items-center">
+                  <FaGlobe className="text-indigo-600 mr-2" />
+                  <span className="font-bold text-gray-700">
+                    Country of Origin:
+                  </span>
+                  <span className="ml-2">
+                    {result.data?.country_of_origin || "-"}
+                  </span>
+                </div>
+                <div className="flex items-center">
+                  <FaGlobe className="text-indigo-400 mr-2" />
+                  <span className="font-bold text-gray-700">Manufacture:</span>
+                  <span className="ml-2">
+                    {result.data?.manufacture || "-"}
+                  </span>
+                </div>
+                <div className="flex items-center">
+                  <FaDollarSign className="text-green-700 mr-2" />
+                  <span className="font-bold text-gray-700">Retail Price:</span>
+                  <span className="ml-2">
+                    {result.data?.retail_price || "-"}
+                  </span>
+                </div>
+                <div className="flex items-center">
+                  <FaWineBottle className="text-gray-400 mr-2" />
+                  <span className="font-bold text-gray-700">Brand:</span>
+                  <span className="ml-2">{result.data?.brand || "-"}</span>
+                </div>
+              </div>
+              <textarea
+                className="w-full border border-gray-300 rounded-lg px-4 py-3 mb-4 focus:outline-none focus:ring-2 focus:ring-accent text-base"
+                placeholder="Write your PQR message here..."
+                value={pqrMessage}
+                onChange={(e) => setPqrMessage(e.target.value)}
+                rows={3}
+                disabled={sending}
+              />
+              <button
+                className="w-full flex items-center justify-center bg-accent hover:bg-accent-dark text-white font-semibold py-3 rounded-lg transition-colors text-lg shadow"
+                onClick={handleSendPqr}
+                disabled={sending || !pqrMessage.trim()}
+              >
+                <FaPaperPlane className="mr-2" />
+                {sending ? "Sending..." : "Send PQR"}
+              </button>
+              {!pqrMessage.trim() && (
+                <button
+                  className="w-full flex items-center justify-center bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold py-3 rounded-lg transition-colors text-lg mt-3"
+                  onClick={onClose}
+                >
+                  Close
+                </button>
+              )}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

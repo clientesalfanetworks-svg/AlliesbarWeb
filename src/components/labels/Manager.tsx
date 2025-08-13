@@ -11,10 +11,12 @@ import { FaBarcode, FaSync } from "react-icons/fa";
 import type { BottleLabel } from "@/core/models/labelBottle";
 import Loader from "../ui/Loader";
 import UpcLookupModal from "./UpcLookupModal";
+import { Toast } from "../ui/Toast";
 
 const BottleLabelManager: React.FC = () => {
   const manager = useBottleLabelManager();
   const [isSynchronizing, setIsSynchronizing] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // State for the modal
   const [selectedLabel, setSelectedLabel] = useState<BottleLabel | null>(null);
@@ -82,6 +84,14 @@ const BottleLabelManager: React.FC = () => {
 
   return (
     <div className="bg-white rounded-lg shadow-md">
+      {toastMessage && (
+        <Toast
+          message={toastMessage}
+          type="success"
+          duration={1800}
+          onClose={() => setToastMessage(null)}
+        />
+      )}
       {/* Header with view controllers and synchronization */}
       <div className="border-b border-gray-200">
         <div className="p-4 flex flex-col sm:flex-row justify-between items-center">
@@ -133,11 +143,7 @@ const BottleLabelManager: React.FC = () => {
             <UpcLookupModal
               open={isUpcModalOpen}
               onClose={() => setIsUpcModalOpen(false)}
-              onResult={(data) => {
-                // Aquí puedes manejar el resultado del lookup
-                // Por ejemplo, abrir otro modal, mostrar info, etc.
-                console.log("Resultado UPC:", data);
-              }}
+              onSuccess={() => setToastMessage("PQR sent successfully!")}
             />
           </div>
         </div>
