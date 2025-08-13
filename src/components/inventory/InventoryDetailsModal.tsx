@@ -55,7 +55,7 @@ const InventoryDetailsModal = ({ inventory, onClose }: Props) => {
     };
 
     loadActions();
-  }, [inventory.id, getInventoryActions]);
+  }, [inventory.id]);
 
   // Calculate liquid level percentage
   const liquidPercentage = inventory.bottle?.milliliters

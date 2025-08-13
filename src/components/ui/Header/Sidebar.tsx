@@ -19,7 +19,6 @@ import {
   FaChevronDown,
   FaQrcode,
 } from "react-icons/fa";
-import { TbRulerMeasure2 } from "react-icons/tb";
 import type { IconType } from "react-icons";
 import { useUser } from "@/hooks/useUser";
 import { UserRole } from "@/core/models/user";
