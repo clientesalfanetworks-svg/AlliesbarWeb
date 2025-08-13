@@ -1,6 +1,14 @@
 import React, { createContext, useContext, useState } from "react";
 import PqrService from "@/services/pqrService";
-import type { pqrCreate, pqrUpdate } from "@/core/models/pqr";
+import type {
+  PaginatedPqrQuery,
+  pqrCreate,
+  pqrUpdate,
+} from "@/core/models/pqr";
+import type {
+  PaginatedResponse,
+  PaginationParams,
+} from "@/services/paginationService";
 
 interface PqrContextType {
   loading: boolean;
@@ -9,6 +17,9 @@ interface PqrContextType {
   pqrs: any[];
   currentPqr: any | null;
   fetchPqrs: () => Promise<void>;
+  fetchPaginatedPqrs: (
+    filters?: PaginatedPqrQuery & PaginationParams
+  ) => Promise<PaginatedResponse<any>>;
   getPqrById: (id: number) => Promise<any>;
   createPqr: (data: pqrCreate) => Promise<any>;
   updatePqr: (id: number, data: pqrUpdate) => Promise<any>;
@@ -40,6 +51,23 @@ export function PqrProvider({ children }: { children: React.ReactNode }) {
       setPqrs(data);
     } catch (err: any) {
       setError("Error fetching PQR data");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchPaginatedPqrs = async (
+    filters?: PaginatedPqrQuery & PaginationParams
+  ) => {
+    setLoading(true);
+    clearMessages();
+    try {
+      const data = await service.getPaginatedPqrs<any>(filters);
+      setPqrs(data.items);
+      return data;
+    } catch (err: any) {
+      setError("Error fetching paginated PQRs");
+      throw err;
     } finally {
       setLoading(false);
     }
@@ -115,6 +143,7 @@ export function PqrProvider({ children }: { children: React.ReactNode }) {
         pqrs,
         currentPqr,
         fetchPqrs,
+        fetchPaginatedPqrs,
         getPqrById,
         createPqr,
         updatePqr,

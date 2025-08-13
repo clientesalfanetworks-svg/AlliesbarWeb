@@ -1,5 +1,6 @@
-import type { pqrCreate, pqrUpdate } from "@/core/models/pqr";
+import type { PaginatedPqrQuery, pqrCreate, pqrUpdate } from "@/core/models/pqr";
 import api from "./config/apiConfig";
+import { paginationService, type PaginatedResponse, type PaginationParams } from "./paginationService";
 
 class PqrService {
 
@@ -50,6 +51,20 @@ class PqrService {
             return response.data;
         } catch (error) {
             console.error('Error fetching PQR data:', error);
+            throw error;
+        }
+    }
+
+    async getPaginatedPqrs<T>(
+        filters?: PaginatedPqrQuery & PaginationParams
+    ): Promise<PaginatedResponse<T>> {
+        try {
+            return await paginationService.fetchPaginatedData<T>(
+                "/pqr/paginate",
+                filters || {}
+            );
+        } catch (error) {
+            console.error("Error fetching paginated PQRs:", error);
             throw error;
         }
     }

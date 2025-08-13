@@ -137,7 +137,7 @@ const BottleLabelManager: React.FC = () => {
               onClick={() => setIsUpcModalOpen(true)}
             >
               <FaBarcode className="mr-2" />
-              Buscar por UPC
+              Search by UPC
             </button>
 
             <UpcLookupModal

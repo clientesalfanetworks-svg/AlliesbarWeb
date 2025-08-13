@@ -26,3 +26,13 @@ export interface pqrUpdate {
   bottle_manufacture?: string,
   bottle_retail_price?: number
 }
+
+export interface PaginatedPqrQuery {
+  id_client?: number;
+  status?: string;
+  upc?: string;
+  search?: string;
+  activatePaginated?: boolean;
+  page?: number;
+  limit?: number;
+}
