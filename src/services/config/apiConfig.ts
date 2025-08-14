@@ -68,7 +68,7 @@ api.interceptors.response.use(
       // Token inválido o expirado
       localStorage.removeItem("token");
       // Redireccionar al login o mostrar mensaje
-      window.location.href = "/login";
+      window.location.href = "/";
     }
     
     return Promise.reject(error);

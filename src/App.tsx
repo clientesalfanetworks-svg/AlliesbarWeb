@@ -22,6 +22,7 @@ import Catalog from "./pages/catalog/Catalog";
 import QuickCheckout from "./pages/magement/Management";
 import LabelsInventory from "./pages/labels/InventoryLabels";
 import { useUser } from "@/hooks/useUser";
+import Pqr from "./pages/pqrs/Pqr";
 
 function App() {
   const { user } = useUser();
@@ -151,6 +152,22 @@ function App() {
             />
 
             <Route
+              path="/pqr"
+              element={
+                <RoleProtectedRoute
+                  allowedRoles={[UserRole.UNIVERSAL_SUPER_ADMIN]}
+                >
+                  <LayeredProviders
+                    features={[Feature.PQR]}
+                    userRole={userRole}
+                  >
+                    <Pqr />
+                  </LayeredProviders>
+                </RoleProtectedRoute>
+              }
+            />
+
+            <Route
               path="/labels"
               element={
                 <RoleProtectedRoute
@@ -160,7 +177,12 @@ function App() {
                   ]}
                 >
                   <LayeredProviders
-                    features={[Feature.BOTTLES_LABEL, Feature.BOTTLES]}
+                    features={[
+                      Feature.BOTTLES_LABEL,
+                      Feature.BOTTLES,
+                      Feature.BOTTLES_CLIENT,
+                      Feature.PQR,
+                    ]}
                   >
                     <Labels />
                   </LayeredProviders>
