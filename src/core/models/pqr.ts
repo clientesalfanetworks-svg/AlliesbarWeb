@@ -25,6 +25,13 @@ export interface pqrUpdate {
   bottle_country?: string,
   bottle_manufacture?: string,
   bottle_retail_price?: number
+  status?: PqrStatus
+}
+
+export enum PqrStatus {
+  PENDING = "PENDING",
+  APROVED = "APPROVED",
+  REJECTED = "REJECTED"
 }
 
 export interface PaginatedPqrQuery {

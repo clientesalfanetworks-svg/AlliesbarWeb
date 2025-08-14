@@ -16,7 +16,7 @@ class PqrService {
 
     async updatePqr(id: number, data: pqrUpdate): Promise<any> {
         try {
-            const response = await api.put(`/pqr/${id}`, data);
+            const response = await api.patch(`/pqr/${id}`, data);
             return response.data;
         } catch (error) {
             console.error(`Error updating PQR with ID ${id}:`, error);

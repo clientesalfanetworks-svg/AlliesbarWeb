@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import type { ReactNode } from "react";
 import type { FieldError, UseFormRegisterReturn } from "react-hook-form";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
@@ -18,6 +18,7 @@ interface FloatingInputProps {
   max?: string | number;
   step?: string | number;
   disabled?: boolean;
+  value?: string | number; // Añadimos esta prop para verificar el valor inicial
 }
 
 export function FloatingInput({
@@ -35,10 +36,23 @@ export function FloatingInput({
   max,
   step,
   disabled = false,
+  value, // Aceptamos el valor actual como prop
 }: FloatingInputProps) {
   const [isFocused, setIsFocused] = useState(false);
   const [hasValue, setHasValue] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+
+  // Detectar valores iniciales y actualizar hasValue
+  useEffect(() => {
+    // Verificar el valor desde la prop o desde el DOM
+    const inputElement = document.getElementById(id) as HTMLInputElement;
+    const currentValue = inputElement?.value || value;
+    
+    // Si hay algún valor (inicial o por cambio), mover el label hacia arriba
+    if (currentValue !== undefined && currentValue !== "") {
+      setHasValue(true);
+    }
+  }, [id, value]); // Ejecutar cuando cambie value o id
 
   const inputType = type === "password" && showPassword ? "text" : type;
   const hasIcon = !!icon;
@@ -119,8 +133,6 @@ export function FloatingInput({
       if (char === "." && !currentValue.includes(".")) {
         return;
       }
-      
-    
       
       // Bloquear todo lo demás
       e.preventDefault();
