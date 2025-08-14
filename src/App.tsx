@@ -158,7 +158,7 @@ function App() {
                   allowedRoles={[UserRole.UNIVERSAL_SUPER_ADMIN]}
                 >
                   <LayeredProviders
-                    features={[Feature.PQR]}
+                    features={[Feature.PQR, Feature.CATALOG]}
                     userRole={userRole}
                   >
                     <Pqr />

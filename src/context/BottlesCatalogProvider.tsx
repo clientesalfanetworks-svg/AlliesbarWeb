@@ -8,7 +8,7 @@ interface BottlesCatalogContextType {
   error: string | null;
   successMessage: string | null;
   refreshData: () => Promise<void>;
-  createBottle: (user: Omit<Bottle, "id">) => Promise<void>;
+  createBottle: (user: Omit<Bottle, "id">) => Promise<Bottle>;
   clearMessages: () => void;
 }
 
@@ -62,6 +62,7 @@ export function BottlesCatalogProvider({ children }: { children: React.ReactNode
       // setBottles(prev => [...prev, newBottle]);
       fetchBottles(); // Refrescar la lista después de crear
       setError(null);
+       return newBottle;
     } catch (err) {
       setError("Error al crear la botella");
       console.error("Error creating bottle:", err);

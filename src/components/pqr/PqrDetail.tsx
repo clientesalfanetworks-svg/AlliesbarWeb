@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { IoClose, IoCalendarOutline } from "react-icons/io5";
 import { MdCategory } from "react-icons/md";
 import {
@@ -7,21 +7,31 @@ import {
   FaPalette,
   FaBarcode,
   FaBuilding,
+  FaPlus,
 } from "react-icons/fa";
 import { GiWineGlass } from "react-icons/gi";
 import { FaDollarSign } from "react-icons/fa";
 import { BsChatDots, BsReplyFill } from "react-icons/bs";
 import { usePqr } from "@/context/PqrContext";
+import CreateBottleForm from "@/components/bottles/CreateBottleForm";
+import { PqrStatus } from "@/core/models/pqr";
+import { Toast } from "@/components/ui/Toast"; // Importar el componente Toast
 
 // Define status colors and labels
-type StatusType = "PENDING" | "RESOLVED" | "CLOSED" | "INPROGRESS";
+type StatusType = "PENDING" | "APROVED" | "REJECTED";
 
 const statusColors: Record<StatusType, string> = {
   PENDING: "bg-yellow-100 text-yellow-800",
-  RESOLVED: "bg-green-100 text-green-800",
-  CLOSED: "bg-gray-100 text-gray-800",
-  INPROGRESS: "bg-blue-100 text-blue-800",
+  APROVED: "bg-green-100 text-green-800",
+  REJECTED: "bg-red-100 text-red-800",
 };
+
+// Lista de opciones para el select de estados
+const statusOptions = [
+  { value: PqrStatus.PENDING, label: "Pending" },
+  { value: PqrStatus.APROVED, label: "Approved" },
+  { value: PqrStatus.REJECTED, label: "Rejected" },
+];
 
 interface Props {
   pqrId: number;
@@ -30,7 +40,30 @@ interface Props {
 
 const PqrDetailsModal = ({ pqrId, onClose }: Props) => {
   const modalContentRef = useRef<HTMLDivElement>(null);
-  const { getPqrById, currentPqr, loading } = usePqr();
+  const { getPqrById, currentPqr, loading, updatePqr } = usePqr();
+  // Estado para controlar el modal de creación de botella
+  const [showBottleForm, setShowBottleForm] = useState(false);
+  const [updatingStatus, setUpdatingStatus] = useState(false);
+
+  // Estado para el toast
+  const [toastConfig, setToastConfig] = useState<{
+    message: string;
+    type?: "success" | "error";
+    visible: boolean;
+  }>({
+    message: "",
+    type: undefined,
+    visible: false,
+  });
+
+  // Función para mostrar toast
+  const showToast = (message: string, type?: "success" | "error") => {
+    setToastConfig({ message, type, visible: true });
+    // Auto-ocultar después de 3 segundos
+    setTimeout(() => {
+      setToastConfig((prev) => ({ ...prev, visible: false }));
+    }, 3000);
+  };
 
   // Corregido para evitar el bucle infinito
   useEffect(() => {
@@ -40,6 +73,7 @@ const PqrDetailsModal = ({ pqrId, onClose }: Props) => {
         await getPqrById(pqrId);
       } catch (error) {
         console.error("Error fetching PQR:", error);
+        showToast("Error fetching PQR details", "error");
       }
     };
 
@@ -53,6 +87,80 @@ const PqrDetailsModal = ({ pqrId, onClose }: Props) => {
       modalContentRef.current.scrollTop = 0;
     }
   }, []);
+
+  // Función para preparar los datos iniciales para el formulario de botella
+  const getInitialBottleData = () => {
+    if (!currentPqr) return {};
+
+    return {
+      name: currentPqr.bottle_name || "",
+      brand: currentPqr.bottle_brand || "",
+      // Nota: Es posible que necesites convertir estos valores según tus enums
+      type: currentPqr.bottle_type || "DARK_BEER",
+      category: currentPqr.bottle_category || "WHISKEY",
+      color: currentPqr.bottle_color || "BLACK",
+      milliliters: currentPqr.bottle_volume_ml || 750,
+      barcode: currentPqr.upc || "",
+      countryOfOrigin: currentPqr.bottle_country || "US",
+      manufacture: currentPqr.bottle_manufacture || "US",
+      retailPrice: currentPqr.bottle_retail_price || 0,
+      // Valores por defecto para campos no presentes en PQR
+      height: 25,
+      cost: 0,
+    };
+  };
+
+  const handleBottleCreated = async () => {
+    // Cerrar el formulario de creación de botella
+    setShowBottleForm(false);
+    try {
+      // Actualizar el estado de la PQR a RESOLVED
+      if (currentPqr && currentPqr.id) {
+        await updatePqr(currentPqr.id, { status: PqrStatus.APROVED });
+
+        // Mostrar notificación
+        showToast("Bottle created and PQR approved successfully", "success");
+
+        // Recargar los datos de la PQR para mostrar el estado actualizado
+        await getPqrById(pqrId);
+      }
+    } catch (error) {
+      console.error("Failed to update PQR status:", error);
+      showToast("Failed to approve PQR", "error");
+    }
+  };
+
+  // Función para manejar el cambio de estado
+  const handleStatusChange = async (
+    e: React.ChangeEvent<HTMLSelectElement>
+  ) => {
+    const newStatus = e.target.value as PqrStatus;
+
+    if (!currentPqr || newStatus === currentPqr.status) return;
+
+    setUpdatingStatus(true);
+
+    try {
+      await updatePqr(currentPqr.id, { status: newStatus });
+
+      // Mostrar mensaje según el estado seleccionado
+      if (newStatus === PqrStatus.APROVED) {
+        showToast("PQR approved successfully", "success");
+      } else if (newStatus === PqrStatus.REJECTED) {
+        showToast("PQR rejected", "error");
+      } else {
+        showToast(`PQR status updated to ${newStatus}`, "success");
+      }
+
+      // Recargar los datos
+      await getPqrById(pqrId);
+    } catch (error) {
+      console.error("Failed to update PQR status:", error);
+      showToast("Failed to update PQR status", "error");
+    } finally {
+      setUpdatingStatus(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -71,6 +179,7 @@ const PqrDetailsModal = ({ pqrId, onClose }: Props) => {
     if (!dateString) return "-";
     return new Date(dateString).toLocaleString();
   };
+
   return (
     <div className="fixed inset-0 z-50 overflow-hidden bg-black/50 flex items-center justify-center p-4">
       <div className="bg-white rounded-lg shadow-2xl w-full max-w-[85vw] transform flex flex-col max-h-[90vh]">
@@ -88,13 +197,16 @@ const PqrDetailsModal = ({ pqrId, onClose }: Props) => {
             </div>
           </div>
           <div className="flex items-center gap-3">
+            {/* Mostrar solo el estado como texto, no como select */}
             <span
-              className={`inline-flex items-center px-2 py-1 rounded-full text-sm font-medium ${
+              className={`px-2 py-1 rounded-full text-sm font-medium ${
                 statusColors[currentPqr.status as StatusType] ||
                 "bg-gray-100 text-gray-800"
               }`}
             >
-              {currentPqr.status}
+              {statusOptions.find(
+                (option) => option.value === currentPqr.status
+              )?.label || currentPqr.status}
             </span>
             <button
               onClick={onClose}
@@ -105,7 +217,7 @@ const PqrDetailsModal = ({ pqrId, onClose }: Props) => {
           </div>
         </div>
 
-        {/* Content - CORRECTED: Inside the main container */}
+        {/* Content - El resto del contenido permanece igual */}
         <div
           ref={modalContentRef}
           className="overflow-y-auto p-6 flex-grow"
@@ -127,17 +239,25 @@ const PqrDetailsModal = ({ pqrId, onClose }: Props) => {
                 </div>
 
                 <div className="mt-4 space-y-2">
-                  <div className="flex justify-between text-sm">
+                  <div className="flex justify-between text-sm items-center">
                     <span className="text-gray-500">Status:</span>
-                    <span
-                      className={`font-medium ${
-                        statusColors[currentPqr.status as StatusType]
-                          ?.replace("bg-", "text-")
-                          .replace("-100", "-600") || ""
+                    {/* Reemplazar el span estático con un select */}
+                    <select
+                      value={currentPqr.status}
+                      onChange={handleStatusChange}
+                      disabled={updatingStatus}
+                      className={`px-2 py-1 rounded-full text-sm font-medium ${
+                        statusColors[currentPqr.status as StatusType] ||
+                        "bg-gray-100 text-gray-800"
                       }`}
+                      style={{ paddingRight: "2rem" }}
                     >
-                      {currentPqr.status}
-                    </span>
+                      {statusOptions.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-500">Created:</span>
@@ -189,13 +309,25 @@ const PqrDetailsModal = ({ pqrId, onClose }: Props) => {
               </div>
             </div>
 
+            {/* Columna 2 y 3 permanecen igual */}
+            {/* ... */}
             {/* Column 2: Bottle Info */}
             <div className="space-y-4">
               <div className="bg-white border border-gray-200 rounded-xl p-4">
-                <h4 className="text-md font-semibold text-gray-800 mb-3 flex items-center">
-                  <FaWineBottle className="mr-2 text-amber-600" />
-                  Bottle Information
-                </h4>
+                {/* Título con botón de crear botella */}
+                <div className="flex justify-between items-center mb-3">
+                  <h4 className="text-md font-semibold text-gray-800 flex items-center">
+                    <FaWineBottle className="mr-2 text-amber-600" />
+                    Bottle Information
+                  </h4>
+                  <button
+                    type="button"
+                    onClick={() => setShowBottleForm(true)}
+                    className="flex items-center px-3 py-1 text-xs bg-green-600 text-white rounded hover:bg-green-700 transition-colors"
+                  >
+                    <FaPlus className="mr-1" /> Create Bottle
+                  </button>
+                </div>
 
                 <div className="space-y-3 text-sm">
                   <div className="flex items-center space-x-2">
@@ -320,6 +452,21 @@ const PqrDetailsModal = ({ pqrId, onClose }: Props) => {
           </div>
         </div>
       </div>
+
+      {/* Modal de creación de botella */}
+      {showBottleForm && (
+        <CreateBottleForm
+          isOpen={showBottleForm}
+          onClose={() => setShowBottleForm(false)}
+          onSuccess={handleBottleCreated}
+          initialValues={getInitialBottleData()}
+        />
+      )}
+
+      {/* Renderizar el componente Toast cuando sea visible */}
+      {toastConfig.visible && (
+        <Toast message={toastConfig.message} type={toastConfig.type} />
+      )}
     </div>
   );
 };
