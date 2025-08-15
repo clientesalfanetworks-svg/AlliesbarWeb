@@ -9,6 +9,7 @@ import { FloatingInput } from "@/components/ui/FloatingInput";
 import { useAuthContext } from "@/context/AuthContext";
 import { Toast } from "@/components/ui/Toast";
 import { useState } from "react";
+import CopaIcon from "@/components/icons/CopaIcon";
 
 const formSchema = z.object({
   email: z.string().min(2, {
@@ -21,17 +22,17 @@ const formSchema = z.object({
 
 export default function Signin() {
   const [isAdminMode, setIsAdminMode] = useState(false);
-  
-  const { 
-    loginUser, 
-    loginAdmin, 
-    handleBiometricLogin, 
-    isBiometricLoading, 
-    biometricError, 
-    error, 
-    clearError, 
-    typeError, 
-    isLoading 
+
+  const {
+    loginUser,
+    loginAdmin,
+    handleBiometricLogin,
+    isBiometricLoading,
+    biometricError,
+    error,
+    clearError,
+    typeError,
+    isLoading,
   } = useAuthContext();
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -70,29 +71,30 @@ export default function Signin() {
           flex items-center gap-2 px-3 py-2 rounded-full text-xs font-medium
           transition-all duration-300 ease-in-out transform hover:scale-110
           backdrop-blur-sm shadow-lg border
-          ${isAdminMode 
-            ? 'bg-red-100/90 text-red-700 hover:bg-red-200/90 border-red-200' 
-            : 'bg-slate-100/80 text-navy-700 hover:bg-slate-200/90 border-slate-200/50'
+          ${
+            isAdminMode
+              ? "bg-red-100/90 text-red-700 hover:bg-red-200/90 border-red-200"
+              : "bg-slate-100/80 text-navy-700 hover:bg-slate-200/90 border-slate-200/50"
           }
         `}
-        title={isAdminMode ? 'Switch to User Mode' : 'Switch to Admin Mode'}
+        title={isAdminMode ? "Switch to User Mode" : "Switch to Admin Mode"}
       >
         <MdSwapHoriz className="w-3 h-3" />
         <span className="hidden sm:inline">
-          {isAdminMode ? 'User' : 'Admin'}
+          {isAdminMode ? "User" : "Admin"}
         </span>
       </button>
 
       <header className="flex flex-col items-center mb-4">
         <div className="flex justify-center items-center rounded-full bg-navy-700 p-2 shadow-lg mb-8 aspect-square">
-          <PiWineBold className="text-2xl text-white m-1" />
+           <CopaIcon className="w-16 h-16 text-white" />
         </div>
         <h1 className="text-6xl font-bold mb-1 text-navy-900 luxury-font">
           ALLIES BAR
         </h1>
         <p className="text-md text-navy-700 font-medium">Inventory System</p>
       </header>
-      
+
       <main className="w-full max-w-md bg-white p-8 rounded-lg shadow-lg flex flex-col items-center border border-gray-200">
         <header>
           <div className="flex items-center justify-center mb-2">
@@ -106,10 +108,9 @@ export default function Signin() {
             </h2>
           </div>
           <p className="text-sm text-gray-500 text-center mb-6">
-            {isAdminMode 
-              ? "Administrator access to manage the system" 
-              : "Access to your account to manage your inventory"
-            }
+            {isAdminMode
+              ? "Administrator access to manage the system"
+              : "Access to your account to manage your inventory"}
           </p>
         </header>
 
@@ -127,14 +128,18 @@ export default function Signin() {
                   className={`flex items-center justify-center bg-white text-navy-700 border-2 border-navy-700 px-4 py-3 rounded-lg shadow 
                        hover:bg-navy-50 transition-all duration-300 ease-out font-bold 
                        group-hover:shadow-lg group-hover:scale-105 transform hover:cursor-pointer
-                       ${isBiometricLoading ? "opacity-70 cursor-not-allowed" : ""
-                    }`}
+                       ${
+                         isBiometricLoading
+                           ? "opacity-70 cursor-not-allowed"
+                           : ""
+                       }`}
                 >
                   <IoIosFingerPrint
-                    className={`text-xl mr-2 ${isBiometricLoading
-                      ? "animate-pulse"
-                      : "group-hover:animate-pulse"
-                      }`}
+                    className={`text-xl mr-2 ${
+                      isBiometricLoading
+                        ? "animate-pulse"
+                        : "group-hover:animate-pulse"
+                    }`}
                   />
                   {isBiometricLoading ? "Autenticando..." : "Biometric Access"}
                 </div>
@@ -164,7 +169,13 @@ export default function Signin() {
               label={isAdminMode ? "Admin Email" : "Email"}
               registration={form.register("email")}
               error={form.formState.errors.email}
-              icon={isAdminMode ? <FaUserShield size={18} /> : <FaUserAstronaut size={18} />}
+              icon={
+                isAdminMode ? (
+                  <FaUserShield size={18} />
+                ) : (
+                  <FaUserAstronaut size={18} />
+                )
+              }
               required={true}
             />
             <FloatingInput
@@ -196,12 +207,18 @@ export default function Signin() {
           )}
 
           <button className="w-full mt-6" type="submit" disabled={isLoading}>
-            <div className={`
+            <div
+              className={`
               bg-navy-700 flex items-center justify-center text-white px-4 py-3 rounded-lg shadow 
               hover:bg-navy-800 transition-all duration-300 ease-out font-bold hover:shadow-lg hover:scale-105 transform hover:cursor-pointer
               ${isLoading ? "opacity-70 cursor-not-allowed" : ""}
-            `}>
-              {isLoading ? "Signing in..." : (isAdminMode ? "Admin Sign in" : "Sign in")}
+            `}
+            >
+              {isLoading
+                ? "Signing in..."
+                : isAdminMode
+                ? "Admin Sign in"
+                : "Sign in"}
             </div>
           </button>
 
@@ -215,7 +232,7 @@ export default function Signin() {
           )}
         </form>
       </main>
-      
+
       {error && (
         <Toast
           type={typeError || "error"}
