@@ -30,11 +30,10 @@ function App() {
 
   return (
     <>
-      <LayeredProviders features={[Feature.NOTIFICATION]} userRole={userRole}>
         <Routes>
           <Route element={<RedirectIfAuthenticated />}>
             <Route
-              path=""
+              path="/"
               element={
                 <LayeredProviders features={[Feature.AUTH]} userRole={userRole}>
                   <Signin />
@@ -291,7 +290,6 @@ function App() {
             </Route>
           </Route>
         </Routes>
-      </LayeredProviders>
     </>
   );
 }
