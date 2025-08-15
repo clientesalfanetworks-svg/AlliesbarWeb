@@ -194,7 +194,7 @@ export default function Pqr() {
     <div className="bg-gray-50 min-h-screen p-4 sm:p-6">
       <div className="max-w-7xl mx-auto">
         <h1 className="text-2xl font-bold text-gray-900 mb-6">
-          PQRS Management
+          Registration Request
         </h1>
         <div className="bg-white rounded-lg shadow mb-6 p-4">
           <PqrFilters
