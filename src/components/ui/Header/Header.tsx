@@ -1,7 +1,6 @@
 import { FaBars } from "react-icons/fa";
 import { Link } from "react-router-dom";
 import Sidebar from "./Sidebar";
-import SearchBar from "./SearchBar";
 import NotificationMenu from "./NotificationMenu";
 import UserMenu from "./UserMenu";
 import { useSidebar } from "@/hooks/useSidebar";
@@ -47,9 +46,6 @@ export default function Header() {
               </Link>
             </div>
           </div>
-
-          {/* Search bar */}
-          <SearchBar />
 
           {/* Right section - notifications & user */}
           <div className="flex items-center space-x-4">

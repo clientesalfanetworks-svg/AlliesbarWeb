@@ -4,7 +4,13 @@ import type {
   WebAuthnSupportInfo,
 } from "@/core/models/types";
 import { IoIosFingerPrint, IoMdCheckmarkCircle } from "react-icons/io";
-import { FaUsb, FaInfoCircle, FaSpinner, FaKey, FaSyncAlt } from "react-icons/fa";
+import {
+  FaUsb,
+  FaInfoCircle,
+  FaSpinner,
+  FaKey,
+  FaSyncAlt,
+} from "react-icons/fa";
 
 interface BiometricAuthSectionProps {
   selectedBiometric: BiometricType;
@@ -29,34 +35,32 @@ export function BiometricAuthSection({
 }: BiometricAuthSectionProps) {
   return (
     <div className="bg-gradient-to-br from-white to-gray-50 rounded-xl shadow-lg p-6 mb-6 border border-gray-100">
-      {/* Cabecera y notificaciones existentes */}
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
           <div className="bg-gradient-to-br from-blue-500 to-purple-600 p-2 rounded-lg text-white">
             <IoIosFingerPrint className="text-xl" />
           </div>
-          Autenticación Biométrica
+          Biometric Authentication
         </h2>
         {hasExistingBiometric && (
           <span className="inline-flex items-center px-3 py-1 rounded-full bg-green-100 text-green-800 text-sm font-medium">
-            <IoMdCheckmarkCircle className="mr-1" /> Activa
+            <IoMdCheckmarkCircle className="mr-1" /> Active
           </span>
         )}
       </div>
 
-      {/* Notificaciones y selectores existentes */}
       {hasExistingBiometric && (
         <div className="mb-6 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 rounded-lg shadow-sm">
           <div className="flex items-start">
             <FaInfoCircle className="text-blue-500 mt-1 mr-3 text-xl flex-shrink-0" />
             <div>
               <p className="text-blue-800 font-medium">
-                Ya tienes una llave biométrica registrada
+                You already have a registered biometric key
                 {biometricKeyName ? `: ${biometricKeyName}` : ""}.
               </p>
               <p className="text-sm text-blue-600 mt-1">
-                Si actualizas tu llave biométrica, la anterior dejará de
-                funcionar.
+                If you update your biometric key, the previous one will stop
+                working.
               </p>
             </div>
           </div>
@@ -69,7 +73,7 @@ export function BiometricAuthSection({
             <FaInfoCircle className="text-yellow-500 mr-3 text-xl flex-shrink-0" />
             <p>
               {supportInfo.reason ||
-                "Tu navegador no soporta autenticación biométrica."}
+                "Your browser does not support biometric authentication."}
             </p>
           </div>
         </div>
@@ -77,13 +81,9 @@ export function BiometricAuthSection({
 
       <div className="mb-6">
         <h3 className="text-lg font-medium text-gray-700 mb-4">
-          Selecciona un método de autenticación:
+          Select an authentication method:
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {/* Opciones existentes */}
-          {/* ... */}
-          
-          {/* Opción de Huella Digital */}
           <button
             className={`relative overflow-hidden group rounded-xl transition-all duration-300 ${
               !supportInfo.hasPlatformAuthenticator
@@ -124,27 +124,25 @@ export function BiometricAuthSection({
                     : "text-gray-700 group-hover:text-primary-700"
                 }`}
               >
-                Huella Digital
+                Fingerprint
               </h4>
 
               <p className="text-sm text-gray-500 mt-1 text-center">
-                Usa la biometría integrada en tu dispositivo
+                Use the built-in biometric on your device
               </p>
 
               {!supportInfo.hasPlatformAuthenticator && (
                 <span className="mt-2 px-3 py-1 bg-red-100 text-red-600 text-xs font-medium rounded-full inline-block">
-                  No disponible en este dispositivo
+                  Not available on this device
                 </span>
               )}
             </div>
 
-            {/* Efecto de selección */}
             {selectedBiometric === "fingerprint" && (
               <div className="absolute bottom-0 left-0 w-full h-1 bg-gradient-to-r from-primary-500 to-blue-600"></div>
             )}
           </button>
 
-          {/* Opción de Llave de Dispositivo */}
           <button
             className={`relative overflow-hidden group rounded-xl transition-all duration-300 hover:shadow-md transform hover:-translate-y-1 ${
               selectedBiometric === "device"
@@ -177,15 +175,14 @@ export function BiometricAuthSection({
                     : "text-gray-700 group-hover:text-primary-700"
                 }`}
               >
-                Llave de Seguridad
+                Security Key
               </h4>
 
               <p className="text-sm text-gray-500 mt-1 text-center">
-                Usa un dispositivo de seguridad externo
+                Use an external security device
               </p>
             </div>
 
-            {/* Efecto de selección */}
             {selectedBiometric === "device" && (
               <div className="absolute bottom-0 left-0 w-full h-1 bg-gradient-to-r from-primary-500 to-blue-600"></div>
             )}
@@ -202,7 +199,6 @@ export function BiometricAuthSection({
         </div>
       )}
 
-      {/* BOTÓN CORREGIDO: Cambiamos los colores y añadimos iconos de react-icons */}
       <button
         className={`w-full py-3 px-4 rounded-lg font-medium text-center transition-all duration-300 shadow-sm flex items-center justify-center ${
           !selectedBiometric || registrationStatus === "registering"
@@ -217,17 +213,17 @@ export function BiometricAuthSection({
         {registrationStatus === "registering" ? (
           <>
             <FaSpinner className="animate-spin mr-2 text-lg" />
-            <span className="ml-1">Registrando...</span>
+            <span className="ml-1">Registering...</span>
           </>
         ) : hasExistingBiometric ? (
           <>
             <FaSyncAlt className="mr-2 text-lg" />
-            <span className="ml-1">Actualizar llave biométrica</span>
+            <span className="ml-1">Update biometric key</span>
           </>
         ) : (
           <>
             <FaKey className="mr-2 text-lg" />
-            <span className="ml-1">Registrar llave biométrica</span>
+            <span className="ml-1">Register biometric key</span>
           </>
         )}
       </button>
@@ -235,7 +231,7 @@ export function BiometricAuthSection({
       {registrationStatus === "success" && (
         <div className="mt-4 p-4 bg-gradient-to-r from-green-50 to-emerald-50 text-green-700 rounded-lg border border-green-200 shadow-sm flex items-center">
           <IoMdCheckmarkCircle className="text-green-500 mr-3 text-xl flex-shrink-0" />
-          <p>¡Llave biométrica registrada con éxito!</p>
+          <p>Biometric key registered successfully!</p>
         </div>
       )}
     </div>
