@@ -320,10 +320,19 @@ const PqrDetailsModal = ({ pqrId, onClose }: Props) => {
                     <FaWineBottle className="mr-2 text-amber-600" />
                     Bottle Information
                   </h4>
+                  {/*
+                    Deshabilitar creación de botella si la PQR ya está aprobada
+                  */}
                   <button
                     type="button"
-                    onClick={() => setShowBottleForm(true)}
-                    className="flex items-center px-3 py-1 text-xs bg-green-600 text-white rounded hover:bg-green-700 transition-colors"
+                    onClick={() => currentPqr.status !== PqrStatus.APROVED && setShowBottleForm(true)}
+                    disabled={currentPqr.status === PqrStatus.APROVED}
+                    aria-disabled={currentPqr.status === PqrStatus.APROVED}
+                    className={`flex items-center px-3 py-1 text-xs rounded transition-colors
+                      ${currentPqr.status === PqrStatus.APROVED
+                        ? "bg-gray-300 text-gray-600 cursor-not-allowed opacity-60"
+                        : "bg-green-600 text-white hover:bg-green-700"}
+                    `}
                   >
                     <FaPlus className="mr-1" /> Create Bottle
                   </button>

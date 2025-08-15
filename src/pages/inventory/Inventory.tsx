@@ -244,7 +244,7 @@ export default function Inventory() {
 
   const summaryData = [
     {
-      title: "Total Items",
+      title: "Total Bottles",
       value: pagination.totalItems,
       color: "text-gray-800",
     },
@@ -301,7 +301,7 @@ export default function Inventory() {
             className="bg-accent hover:bg-accent-dark text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors"
           >
             <FaPlus />
-            <span>Add Item</span>
+            <span>Add Bottle</span>
           </button>
         </div>
 
