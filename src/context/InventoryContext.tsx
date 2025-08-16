@@ -306,6 +306,7 @@ export function InventoriesProvider({
 
   const value = {
     inventories,
+    actions: inventoryActions,
     pagination,
     loading,
     error,

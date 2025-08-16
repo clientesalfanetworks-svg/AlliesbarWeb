@@ -17,24 +17,24 @@ export default function NotificationMenu() {
     isLoading
   } = useNotifications();
 
-  // Función para formatear fechas de manera segura
+  // Function to safely format dates
   const formatDate = (dateString: string | number | Date | undefined | null) => {
-    if (!dateString) return 'Fecha desconocida';
+    if (!dateString) return 'Unknown date';
     
     try {
       const date = new Date(dateString);
-      // Verificar si la fecha es válida
+      // Verify if date is valid
       if (isNaN(date.getTime())) {
-        return 'Fecha inválida';
+        return 'Invalid date';
       }
       return date.toLocaleString();
     } catch (error) {
-      console.error('Error formateando fecha:', error);
-      return 'Fecha inválida';
+      console.error('Error formatting date:', error);
+      return 'Invalid date';
     }
   };
 
-  // Detectar cambios en el tamaño de pantalla
+  // Detect screen size changes
   useEffect(() => {
     const handleResize = () => {
       setIsMobile(window.innerWidth < 640);
@@ -44,7 +44,7 @@ export default function NotificationMenu() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Cierre del menú al hacer click fuera
+  // Close menu when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
@@ -64,7 +64,7 @@ export default function NotificationMenu() {
     };
   }, [notificationMenuOpen]);
 
-  // Evitar scroll en el body cuando el modal móvil está abierto
+  // Prevent body scroll when mobile modal is open
   useEffect(() => {
     if (isMobile && notificationMenuOpen) {
       document.body.style.overflow = 'hidden';
@@ -99,16 +99,16 @@ export default function NotificationMenu() {
       {/* Notification dropdown menu - Desktop vs Mobile */}
       {notificationMenuOpen && (
         <>
-          {/* Para dispositivos móviles: Modal de pantalla completa */}
+          {/* For mobile devices: Full screen modal */}
           {isMobile ? (
             <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
               <div className="bg-white w-full h-full max-w-md max-h-full flex flex-col">
-                {/* Encabezado del modal */}
+                {/* Modal header */}
                 <div className="px-4 py-3 border-b border-gray-100 flex justify-between items-center bg-primary-gradient text-white">
                   <div>
-                    <p className="text-base font-medium">Notificaciones</p>
+                    <p className="text-base font-medium">Notifications</p>
                     <p className="text-xs">
-                      {unreadNotifications} no leídas
+                      {unreadNotifications} unread
                     </p>
                   </div>
                   <button
@@ -119,15 +119,15 @@ export default function NotificationMenu() {
                   </button>
                 </div>
                 
-                {/* Contenido del modal */}
+                {/* Modal content */}
                 <div className="flex-1 overflow-y-auto">
                   {isLoading ? (
                     <div className="p-4 text-center text-gray-500">
-                      Cargando notificaciones...
+                      Loading notifications...
                     </div>
                   ) : notifications.length === 0 ? (
                     <div className="p-4 text-center text-gray-500">
-                      No hay notificaciones
+                      No notifications
                     </div>
                   ) : (
                     notifications.map((notification) => (
@@ -151,7 +151,7 @@ export default function NotificationMenu() {
                               <button
                                 onClick={() => handleMarkAsRead(notification.id)}
                                 className="text-blue-500 hover:text-blue-700 p-1"
-                                title="Marcar como leída"
+                                title="Mark as read"
                               >
                                 <FaCheckCircle size={18} />
                               </button>
@@ -159,7 +159,7 @@ export default function NotificationMenu() {
                             <button
                               onClick={() => handleClearNotification(notification.id)}
                               className="text-red-400 hover:text-red-600 p-1"
-                              title="Eliminar"
+                              title="Delete"
                             >
                               <FaTrash size={18} />
                             </button>
@@ -170,37 +170,37 @@ export default function NotificationMenu() {
                   )}
                 </div>
                 
-                {/* Footer del modal */}
+                {/* Modal footer */}
                 {notifications.length > 0 && (
                   <div className="px-4 py-3 border-t border-gray-100">
                     <button 
                       className="w-full text-center py-2 text-sm text-white bg-blue-500 rounded-md hover:bg-blue-600 transition"
                       onClick={markAllAsRead}
                     >
-                      Marcar todas como leídas
+                      Mark all as read
                     </button>
                   </div>
                 )}
               </div>
             </div>
           ) : (
-            /* Para dispositivos desktop: Dropdown tradicional */
+            /* For desktop: Traditional dropdown */
             <div className="absolute right-0 mt-2 py-2 w-80 max-w-[calc(100vw-16px)] bg-white rounded-md shadow-xl z-20">
               <div className="px-4 py-2 border-b border-gray-100">
-                <p className="text-sm font-medium text-gray-800">Notificaciones</p>
+                <p className="text-sm font-medium text-gray-800">Notifications</p>
                 <p className="text-xs text-gray-500">
-                  {unreadNotifications} no leídas
+                  {unreadNotifications} unread
                 </p>
               </div>
 
               <div className="max-h-80 overflow-y-auto">
                 {isLoading ? (
                   <div className="p-4 text-center text-gray-500">
-                    Cargando notificaciones...
+                    Loading notifications...
                   </div>
                 ) : notifications.length === 0 ? (
                   <div className="p-4 text-center text-gray-500">
-                    No hay notificaciones
+                    No notifications
                   </div>
                 ) : (
                   notifications.map((notification) => (
@@ -224,7 +224,7 @@ export default function NotificationMenu() {
                             <button
                               onClick={() => handleMarkAsRead(notification.id)}
                               className="text-blue-500 hover:text-blue-700 p-1"
-                              title="Marcar como leída"
+                              title="Mark as read"
                             >
                               <FaCheckCircle size={14} />
                             </button>
@@ -232,7 +232,7 @@ export default function NotificationMenu() {
                           <button
                             onClick={() => handleClearNotification(notification.id)}
                             className="text-red-400 hover:text-red-600 p-1"
-                            title="Eliminar"
+                            title="Delete"
                           >
                             <FaTrash size={14} />
                           </button>
@@ -249,7 +249,7 @@ export default function NotificationMenu() {
                     className="w-full text-center text-xs text-blue-500 hover:text-blue-700"
                     onClick={markAllAsRead}
                   >
-                    Marcar todas como leídas
+                    Mark all as read
                   </button>
                 </div>
               )}

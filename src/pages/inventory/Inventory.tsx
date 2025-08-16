@@ -4,9 +4,8 @@ import DataTable from "@/components/ui/tables/DataTable";
 import InventoryFilters from "@/components/ui/fliters/InventoryFilters";
 import { useStations } from "@/context/StationContext";
 import { useInventories } from "@/context/InventoryContext";
-import { InventoryStatus } from "@/core/models/inventory";
 import type { Inventory } from "@/core/models/inventory";
-
+import { InventoryStatus } from "@/core/models/inventory";
 import { Toast } from "@/components/ui/Toast";
 import AddBottleModal from "@/components/bottles/AddBottleModal";
 import AddBottleDetailsModal from "@/components/inventory/AddBottleDetailsModal";
@@ -245,7 +244,7 @@ export default function Inventory() {
 
   const summaryData = [
     {
-      title: "Total Items",
+      title: "Total Bottles",
       value: pagination.totalItems,
       color: "text-gray-800",
     },
@@ -302,7 +301,7 @@ export default function Inventory() {
             className="bg-accent hover:bg-accent-dark text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors"
           >
             <FaPlus />
-            <span>Add Item</span>
+            <span>Add Bottle</span>
           </button>
         </div>
 

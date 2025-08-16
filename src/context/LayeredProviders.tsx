@@ -10,6 +10,8 @@ import { InventoriesProvider } from "./InventoryContext";
 import { StationProvider } from "./StationContext";
 import { InventoryLabelProvider } from "./InventoryLabelContext";
 import { UserRole } from "@/core/models/user";
+import { BottleClientProvider } from "./BottleClientContext";
+import { PqrProvider } from "./PqrContext";
 
 export enum Feature {
   BOTTLES = "bottles",
@@ -22,6 +24,8 @@ export enum Feature {
   CATALOG = "catalog",
   INVENTORY = "inventories",
   STATION = "station",
+  BOTTLES_CLIENT = "bottles_client",
+  PQR = "pqr",
 }
 
 type FeatureType = Feature;
@@ -61,11 +65,17 @@ export function LayeredProviders({
       case Feature.AUTH:
         content = <AuthProvider>{content}</AuthProvider>;
         break;
+      case Feature.PQR:
+        content = <PqrProvider>{content}</PqrProvider>;
+        break;
       case Feature.NOTIFICATION:
         content = <NotificationProvider>{content}</NotificationProvider>;
         break;
       case Feature.BOTTLES_LABEL:
         content = <BottleLabelProvider>{content}</BottleLabelProvider>;
+        break;
+      case Feature.BOTTLES_CLIENT:
+        content = <BottleClientProvider>{content}</BottleClientProvider>;
         break;
       case Feature.INVENTORY_LABEL:
         content = <InventoryLabelProvider>{content}</InventoryLabelProvider>;

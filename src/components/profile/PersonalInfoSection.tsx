@@ -16,11 +16,13 @@ export const PersonalInfoSection: React.FC<PersonalInfoSectionProps> = ({
   return (
     <div className="bg-gradient-to-br from-white to-gray-50 rounded-xl shadow-lg mb-6 border border-gray-100 overflow-hidden">
       {/* Cabecera mejorada con gradiente */}
-      <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-4 flex items-center">
-        <div className="bg-white/20 p-2 rounded-lg mr-3">
-          <FaIdCard className="text-xl" />
+      <div className="flex items-center justify-between mb-0 p-4">
+        <div className="flex items-center gap-3">
+          <div className="bg-gradient-to-br from-blue-500 to-purple-600 p-2 rounded-lg text-white mr-3">
+            <FaIdCard className="text-xl" />
+          </div>
+          <h2 className="text-2xl font-bold text-gray-800">Personal Information</h2>
         </div>
-        <span className="text-xl font-bold">Información Personal</span>
       </div>
       
       {/* Contenido principal con tarjetas para cada dato */}
@@ -31,10 +33,10 @@ export const PersonalInfoSection: React.FC<PersonalInfoSectionProps> = ({
             <div className="bg-gradient-to-br from-blue-500 to-indigo-600 p-2 rounded-md text-white mr-3">
               <FaUser className="text-sm" />
             </div>
-            <p className="font-semibold text-gray-700">Nombre</p>
+            <p className="font-semibold text-gray-700">First Name</p>
           </div>
           <p className="text-gray-800 bg-white py-2 px-3 rounded-md border border-gray-200 font-medium">
-            {firstName || "No especificado"}
+            {firstName || "Not specified"}
           </p>
         </div>
         
@@ -44,10 +46,10 @@ export const PersonalInfoSection: React.FC<PersonalInfoSectionProps> = ({
             <div className="bg-gradient-to-br from-blue-500 to-indigo-600 p-2 rounded-md text-white mr-3">
               <FaUser className="text-sm" />
             </div>
-            <p className="font-semibold text-gray-700">Apellidos</p>
+            <p className="font-semibold text-gray-700">Last Name</p>
           </div>
           <p className="text-gray-800 bg-white py-2 px-3 rounded-md border border-gray-200 font-medium">
-            {lastName || "No especificado"}
+            {lastName || "Not specified"}
           </p>
         </div>
         
@@ -60,7 +62,7 @@ export const PersonalInfoSection: React.FC<PersonalInfoSectionProps> = ({
             <p className="font-semibold text-gray-700">Email</p>
           </div>
           <p className="text-gray-800 bg-white py-2 px-3 rounded-md border border-gray-200 font-medium">
-            {user?.email || "No especificado"}
+            {user?.email || "Not specified"}
           </p>
         </div>
         
@@ -70,7 +72,7 @@ export const PersonalInfoSection: React.FC<PersonalInfoSectionProps> = ({
             <div className="bg-gradient-to-br from-blue-500 to-indigo-600 p-2 rounded-md text-white mr-3">
               <FaUserTag className="text-sm" />
             </div>
-            <p className="font-semibold text-gray-700">Rol</p>
+            <p className="font-semibold text-gray-700">Role</p>
           </div>
           <div className="flex items-center">
             <p className={`py-2 px-3 rounded-full ${
@@ -78,7 +80,7 @@ export const PersonalInfoSection: React.FC<PersonalInfoSectionProps> = ({
                 ? 'bg-gradient-to-r from-amber-50 to-amber-100 text-amber-700 border border-amber-200' 
                 : 'bg-gradient-to-r from-blue-50 to-indigo-50 text-blue-700 border border-blue-200'
             } text-sm font-medium`}>
-              {user?.role === 'admin' ? 'Administrador' : user?.role || "No especificado"}
+              {user?.role === 'admin' ? 'Administrator' : user?.role || "Not specified"}
             </p>
           </div>
         </div>
@@ -87,7 +89,7 @@ export const PersonalInfoSection: React.FC<PersonalInfoSectionProps> = ({
       {/* Pie con información adicional */}
       <div className="px-6 pb-6 pt-2 text-center">
         <p className="text-xs text-gray-500">
-          Para actualizar tu información personal, contacta con el administrador del sistema.
+          To update your personal information, contact the system administrator.
         </p>
       </div>
     </div>

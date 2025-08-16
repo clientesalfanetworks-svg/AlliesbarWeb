@@ -1,0 +1,14 @@
+import api from "./config/apiConfig";
+
+class BottleeClientService {
+    async getLookupUpc(upc: string): Promise<any> {
+        try {
+            const response = await api.post(`/client-bottle/lookup-upc/`, { upc });
+            return await response.data;
+        } catch (error) {
+            console.error(`Error fetching bottle with UPC ${upc}:`, error);
+            throw error;
+        }
+    }
+}
+export default BottleeClientService;

@@ -14,7 +14,7 @@ export default function UserMenu() {
     getDisplayName
   } = useUserData();
 
-  // Cierre del menú al hacer click fuera
+  // Close menu when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
@@ -63,13 +63,13 @@ export default function UserMenu() {
         </svg>
       </div>
 
-      {/* Menú desplegable del usuario */}
+      {/* User dropdown menu */}
       {userMenuOpen && (
         <div className="absolute right-0 mt-2 py-2 w-48 bg-white rounded-md shadow-xl z-20">
           <div className="px-4 py-2 border-b border-gray-100">
-            <p className="text-sm text-gray-500">Conectado como</p>
+            <p className="text-sm text-gray-500">Signed in as</p>
             <p className="font-medium text-gray-800 truncate">
-              {userData?.email || "Usuario"}
+              {userData?.email || "User"}
             </p>
           </div>
 
@@ -81,7 +81,7 @@ export default function UserMenu() {
             className="flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
           >
             <FaUserCircle className="mr-2 text-gray-500" />
-            Mi perfil
+            My Profile
           </button>
 
           <button
@@ -89,7 +89,7 @@ export default function UserMenu() {
             className="flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:text-red-500"
           >
             <FaSignOutAlt className="mr-2 text-gray-500" />
-            Cerrar sesión
+            Sign Out
           </button>
         </div>
       )}

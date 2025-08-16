@@ -9,7 +9,7 @@ function mapInventoryFromApi(apiInv: any): Inventory {
     lastUseML: apiInv.lastUseML ?? apiInv.last_use_ml ?? null,
     remainingML: apiInv.remainingML ?? apiInv.remaining_ml ?? null,
     status: apiInv.status,
-    id_user: apiInv.userId ?? apiInv.id_user ?? null,
+    userId: apiInv.userId ?? apiInv.id_user ?? null,
     sale_price: apiInv.salePrice ?? apiInv.sale_price ?? null,
     discharge_date: apiInv.dischargeDate ?? apiInv.discharge_date ?? '',
     discharge_time: apiInv.dischargeTime ?? apiInv.discharge_time ?? '',

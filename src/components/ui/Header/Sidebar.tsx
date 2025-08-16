@@ -289,6 +289,12 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
           roles: [UserRole.UNIVERSAL_SUPER_ADMIN],
         },
         {
+          name:"Registration Request",
+          path: "/pqr",
+          icon: FaUsers,
+          roles: [UserRole.UNIVERSAL_SUPER_ADMIN],
+        },
+        {
           name: "Bottle scanner",
           path: "/checkout",
           icon: FaQrcode,
