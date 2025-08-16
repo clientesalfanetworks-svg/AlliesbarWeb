@@ -1,4 +1,3 @@
-import { PiWineBold } from "react-icons/pi";
 import { IoIosFingerPrint } from "react-icons/io";
 import { FaUserAstronaut, FaUserShield } from "react-icons/fa";
 import { MdLockOutline, MdSwapHoriz } from "react-icons/md";

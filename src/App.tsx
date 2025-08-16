@@ -117,7 +117,7 @@ function App() {
                       UserRole.UNIVERSAL_SUPER_ADMIN,
                     ]}
                   >
-                    <LayeredProviders features={[Feature.INVENTORY]}>
+                    <LayeredProviders features={[Feature.INVENTORY, Feature.NOTIFICATION]}>
                       <Dashboard />
                     </LayeredProviders>
                   </RoleProtectedRoute>
