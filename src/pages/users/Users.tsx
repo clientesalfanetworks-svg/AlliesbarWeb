@@ -5,6 +5,7 @@ import { AddUserModal } from "@/components/users/AddUserModal";
 import { useUserContext } from "../../context/UserContext";
 import { Toast } from "@/components/ui/Toast";
 import type { Status } from "@/core/models/user";
+import { FaUserPlus, FaUsers } from "react-icons/fa";
 
 export default function Users() {
   const [isAddUserModalOpen, setIsAddUserModalOpen] = useState(false);
@@ -33,7 +34,7 @@ export default function Users() {
     ? users.filter(
         (user) =>
           user.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          user.email?.toLowerCase().includes(searchTerm.toLowerCase())
+          user.email?.toLowerCase().includes(searchTerm.toLowerCase()),
       )
     : users;
 
@@ -42,7 +43,7 @@ export default function Users() {
   const totalPages = Math.ceil(totalItems / itemsPerPage);
   const currentUsers = filteredUsers.slice(
     (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
+    currentPage * itemsPerPage,
   );
 
   // Cargar usuarios al montar el componente
@@ -142,9 +143,14 @@ export default function Users() {
     <div className="p-4 bg-gray-50 min-h-screen">
       <div className="container mx-auto max-w-7xl">
         <UsersHeader
-          onAddUser={handleOpenAddUserModal}
+          onAddBtn={handleOpenAddUserModal}
           onSearch={handleSearch}
-          totalUsers={totalItems}
+          totalItems={totalItems}
+          title="User Management"
+          icon={FaUsers}
+          itemsName="users"
+          labelAddBtn="Add User"
+          btnAddIcon={FaUserPlus}
         />
 
         <UsersTable

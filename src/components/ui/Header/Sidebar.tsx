@@ -22,6 +22,7 @@ import {
 import type { IconType } from "react-icons";
 import { useUser } from "@/hooks/useUser";
 import { UserRole } from "@/core/models/user";
+import { GrShieldSecurity } from "react-icons/gr";
 
 // Definir interfaces para los tipos
 interface MenuItem {
@@ -349,6 +350,12 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
           path: "/settings",
           icon: FaCog,
           roles: [UserRole.UNIVERSAL_SUPER_ADMIN],
+        },
+        {
+          name: "Roles",
+          path: "/roles",
+          icon: GrShieldSecurity,
+          roles: [UserRole.SUPER_ADMIN],
         },
       ],
     },

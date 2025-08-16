@@ -22,6 +22,7 @@ import Catalog from "./pages/catalog/Catalog";
 import QuickCheckout from "./pages/magement/Management";
 import LabelsInventory from "./pages/labels/InventoryLabels";
 import { useUser } from "@/hooks/useUser";
+import Roles from "./pages/roles/Roles";
 
 function App() {
   const { user } = useUser();
@@ -209,6 +210,22 @@ function App() {
                 >
                   <LayeredProviders features={[Feature.USER]}>
                     <Users />
+                  </LayeredProviders>
+                </RoleProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/roles"
+              element={
+                <RoleProtectedRoute
+                  allowedRoles={[
+                    UserRole.SUPER_ADMIN,
+                    UserRole.UNIVERSAL_SUPER_ADMIN,
+                  ]}
+                >
+                  <LayeredProviders features={[]}>
+                    <Roles />
                   </LayeredProviders>
                 </RoleProtectedRoute>
               }
