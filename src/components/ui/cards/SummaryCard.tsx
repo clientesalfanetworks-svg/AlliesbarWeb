@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { type ReactNode } from "react";
 
 interface SummaryCardProps {
   title: string;
@@ -6,25 +6,42 @@ interface SummaryCardProps {
   subtitle?: string;
   trend?: {
     value: string;
-    isPositive?: boolean;
+    isPositive: boolean;
   };
+  icon?: ReactNode;
   className?: string;
 }
 
-const SummaryCard: React.FC<SummaryCardProps> = ({ title, value, subtitle, trend, className }) => {
+const SummaryCard: React.FC<SummaryCardProps> = ({
+  title,
+  value,
+  subtitle,
+  trend,
+  icon,
+  className = "",
+}) => {
   return (
-    <div className={`bg-white rounded-lg shadow-sm p-5 ${className}`}>
-      <h3 className="text-gray-600 text-sm font-medium">{title}</h3>
-      <div className="flex items-end justify-between mt-2">
-        <div>
-          <p className="text-3xl font-bold text-gray-800">{value}</p>
-          {subtitle && <p className="text-sm text-gray-500 mt-1">{subtitle}</p>}
-        </div>
+    <div className={`p-4 rounded-lg shadow-sm border ${className || "bg-white border-gray-100"}`}>
+      <div className="flex justify-between items-center mb-3">
+        <h3 className="text-gray-700 font-semibold">{title}</h3>
+        {icon && <div className="p-2 rounded-md">{icon}</div>}
+      </div>
+
+      <div className="flex flex-col">
+        <div className="text-2xl font-bold text-gray-800">{value}</div>
+        
         {trend && (
-          <p className={`text-sm font-medium ${trend.isPositive ? 'text-green-600' : 'text-red-600'}`}>
+          <div
+            className={`text-xs ${
+              trend.isPositive ? "text-green-600" : "text-red-600"
+            } mt-1 font-medium`}
+          >
+            {trend.isPositive ? "↑ " : "↓ "}
             {trend.value}
-          </p>
+          </div>
         )}
+
+        {subtitle && <div className="text-sm text-gray-500 mt-1">{subtitle}</div>}
       </div>
     </div>
   );
