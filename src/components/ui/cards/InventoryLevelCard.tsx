@@ -1,11 +1,13 @@
-import React from 'react';
+import React from "react";
 
 interface InventoryLevelCardProps {
   title: string;
   percentage: number;
-  status: 'Good' | 'Low' | 'Critical';
+  status: "Good" | "Low" | "Critical";
   lastUpdated: string;
-  className?: string;
+  count?: number;
+  remaining?: number;
+  total?: number;
 }
 
 const InventoryLevelCard: React.FC<InventoryLevelCardProps> = ({
@@ -13,46 +15,64 @@ const InventoryLevelCard: React.FC<InventoryLevelCardProps> = ({
   percentage,
   status,
   lastUpdated,
-  className,
+  count = 1,
+  remaining = 0,
+  total = 0
 }) => {
-  // Definir colores basados en el estado
+  // Define status colors
   const statusColors = {
     Good: {
-      badge: 'bg-green-500 text-white',
-      bar: 'bg-green-500',
+      text: "text-green-700",
+      bg: "bg-green-500",
+      label: "bg-green-100 text-green-800",
+      ring: "ring-green-500"
     },
     Low: {
-      badge: 'bg-red-500 text-white',
-      bar: 'bg-red-500',
+      text: "text-amber-700",
+      bg: "bg-amber-500",
+      label: "bg-amber-100 text-amber-800",
+      ring: "ring-amber-500"
     },
     Critical: {
-      badge: 'bg-orange-500 text-white',
-      bar: 'bg-orange-500',
-    },
+      text: "text-red-700",
+      bg: "bg-red-500",
+      label: "bg-red-100 text-red-800",
+      ring: "ring-red-500"
+    }
   };
 
-  // Calcular altura de la barra de porcentaje
-  const barHeight = `${percentage}%`;
+  const currentColors = statusColors[status];
 
   return (
-    <div className={`bg-white rounded-lg shadow-sm p-5 ${className}`}>
-      <div className="flex justify-between items-center mb-4">
-        <h3 className="font-semibold text-gray-800">{title}</h3>
-        <span className={`px-3 py-1 rounded-full text-xs font-medium ${statusColors[status].badge}`}>
+    <div className="bg-white rounded-xl shadow-md border border-gray-100 p-5 overflow-hidden">
+      <div className="flex justify-between items-start mb-4">
+        <div>
+          <h3 className="text-lg font-bold text-gray-800 mb-1">{title}</h3>
+          <div className="text-sm text-gray-500">
+            Updated: {lastUpdated}
+          </div>
+        </div>
+        <span className={`px-3 py-1 rounded-full text-xs font-medium ${currentColors.label}`}>
           {status}
         </span>
       </div>
 
-      <div className="flex items-end">
-        <div className="w-12 h-32 bg-gray-100 rounded-lg overflow-hidden relative">
+      <div className="mb-4">
+        <div className="relative h-4 bg-gray-200 rounded-full overflow-hidden">
           <div
-            className={`absolute bottom-0 w-full ${statusColors[status].bar}`}
-            style={{ height: barHeight }}
+            className={`absolute top-0 left-0 h-full ${currentColors.bg} transition-all duration-500 ease-in-out`}
+            style={{ width: `${percentage}%` }}
           ></div>
         </div>
-        <div className="ml-4">
-          <p className="text-3xl font-bold">{percentage}%</p>
-          <p className="text-xs text-gray-500 mt-1">Last updated: {lastUpdated}</p>
+      </div>
+
+      <div className="flex justify-between items-center">
+        <div className={`text-2xl font-bold ${currentColors.text}`}>
+          {percentage}%
+        </div>
+        <div className="text-sm text-gray-600">
+          {remaining.toLocaleString()}ml / {total.toLocaleString()}ml
+          {count > 1 && <span className="ml-2">({count} bottles)</span>}
         </div>
       </div>
     </div>
