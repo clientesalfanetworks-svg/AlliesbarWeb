@@ -206,7 +206,7 @@ const UpcLookupModal: React.FC<UpcLookupModalProps> = ({
               </div>
               <textarea
                 className="w-full border border-gray-300 rounded-lg px-4 py-3 mb-4 focus:outline-none focus:ring-2 focus:ring-accent text-base"
-                placeholder="Write your PQR message here..."
+                placeholder="Write your registration request message here..."
                 value={pqrMessage}
                 onChange={(e) => setPqrMessage(e.target.value)}
                 rows={3}
@@ -218,7 +218,7 @@ const UpcLookupModal: React.FC<UpcLookupModalProps> = ({
                 disabled={sending || !pqrMessage.trim()}
               >
                 <FaPaperPlane className="mr-2" />
-                {sending ? "Sending..." : "Send PQR"}
+                {sending ? "Sending..." : "Send registration request"}
               </button>
               {!pqrMessage.trim() && (
                 <button

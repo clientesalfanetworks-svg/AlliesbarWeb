@@ -19,7 +19,6 @@ import {
   FaChevronDown,
   FaQrcode,
 } from "react-icons/fa";
-import { TbRulerMeasure2 } from "react-icons/tb";
 import type { IconType } from "react-icons";
 import { useUser } from "@/hooks/useUser";
 import { UserRole } from "@/core/models/user";
@@ -289,7 +288,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
           roles: [UserRole.UNIVERSAL_SUPER_ADMIN],
         },
         {
-          name:"PQRS",
+          name:"Registration Request",
           path: "/pqr",
           icon: FaUsers,
           roles: [UserRole.UNIVERSAL_SUPER_ADMIN],
