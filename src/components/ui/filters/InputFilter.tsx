@@ -25,12 +25,16 @@ const InputFilter: React.FC<InputFilterProps> = ({
   icon,
   className = "",
 }) => {
-  const inputId = id || name || `input-${Math.random().toString(36).slice(2, 9)}`;
+  const inputId =
+    id || name || `input-${Math.random().toString(36).slice(2, 9)}`;
 
   return (
     <div className={`flex flex-col ${className}`}>
       {label && (
-        <label htmlFor={inputId} className="text-sm font-medium text-gray-700 mb-1">
+        <label
+          htmlFor={inputId}
+          className="text-sm font-medium text-gray-700 mb-1"
+        >
           {label}
         </label>
       )}

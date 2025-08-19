@@ -4,9 +4,9 @@ import { MdCalendarToday } from "react-icons/md";
 import DataTable from "@/components/ui/tables/DataTable";
 import { Toast } from "@/components/ui/Toast";
 import type { PaginatedPqrQuery } from "@/core/models/pqr";
-import PqrFilters from "@/components/ui/fliters/PqrFilters";
 import { usePqr } from "@/context/PqrContext";
 import PqrDetailsModal from "@/components/pqr/PqrDetail";
+import PqrFilters from "@/components/ui/filters/PqrFilters";
 
 export default function Pqr() {
   const { pqrs, loading, error, fetchPaginatedPqrs, clearMessages } = usePqr();
@@ -47,13 +47,21 @@ export default function Pqr() {
   // Helpers para mostrar estado con estilo solo en PQRs
   const getPqrStatusClass = (status: string) => {
     if (!status) return "bg-gray-100 text-gray-800";
-    if (status.includes("APROV") || status === "APROVED" || status === "APPROVED") return "bg-green-100 text-green-800";
-    if (status.includes("PEND") || status === "PENDING") return "bg-yellow-100 text-yellow-800";
-    if (status.includes("REJ") || status === "REJECTED") return "bg-red-100 text-red-800";
+    if (
+      status.includes("APROV") ||
+      status === "APROVED" ||
+      status === "APPROVED"
+    )
+      return "bg-green-100 text-green-800";
+    if (status.includes("PEND") || status === "PENDING")
+      return "bg-yellow-100 text-yellow-800";
+    if (status.includes("REJ") || status === "REJECTED")
+      return "bg-red-100 text-red-800";
     return "bg-gray-100 text-gray-800";
   };
 
-  const formatDateTime = (iso?: string) => (iso ? new Date(iso).toLocaleString() : "-");
+  const formatDateTime = (iso?: string) =>
+    iso ? new Date(iso).toLocaleString() : "-";
 
   const columns = [
     { key: "id", title: "ID", width: "60px" },
@@ -78,7 +86,9 @@ export default function Pqr() {
             ) : null}
             <div
               className={`h-10 w-10 rounded-full bg-gradient-to-br from-blue-100 to-blue-200 flex items-center justify-center ${item.photo || item.bottle?.photo ? "hidden" : "flex"}`}
-              style={{ display: item.photo || item.bottle?.photo ? "none" : "flex" }}
+              style={{
+                display: item.photo || item.bottle?.photo ? "none" : "flex",
+              }}
             >
               <FaWineBottle className="text-blue-600 text-lg" />
             </div>
@@ -88,9 +98,7 @@ export default function Pqr() {
               {item.bottle_name || item.bottle?.name || "Unknown Bottle"}
             </div>
             {/* opcional: mostrar UPC o vacío */}
-            <div className="text-xs text-gray-500">
-              {item.upc || ""}
-            </div>
+            <div className="text-xs text-gray-500">{item.upc || ""}</div>
           </div>
         </div>
       ),
@@ -103,7 +111,9 @@ export default function Pqr() {
       key: "status",
       title: "Status",
       render: (item: any) => (
-        <span className={`px-3 py-1 rounded-full text-sm font-medium ${getPqrStatusClass(item.status)}`}>
+        <span
+          className={`px-3 py-1 rounded-full text-sm font-medium ${getPqrStatusClass(item.status)}`}
+        >
           {item.status || "-"}
         </span>
       ),
@@ -125,7 +135,12 @@ export default function Pqr() {
     {
       key: "client.name",
       title: "Client",
-      render: (item: any) => (item.client?.name ? <span className="font-medium">{item.client.name}</span> : "-"),
+      render: (item: any) =>
+        item.client?.name ? (
+          <span className="font-medium">{item.client.name}</span>
+        ) : (
+          "-"
+        ),
     },
   ];
 
@@ -151,7 +166,11 @@ export default function Pqr() {
         <div className="w-1/3 flex justify-center items-center">
           <div className="h-24 w-24 bg-gray-100 rounded-lg flex items-center justify-center overflow-hidden">
             {item.photo || item.bottle?.photo ? (
-              <img src={item.photo || item.bottle?.photo} alt={item.bottle_name || 'Bottle'} className="h-full w-full object-contain" />
+              <img
+                src={item.photo || item.bottle?.photo}
+                alt={item.bottle_name || "Bottle"}
+                className="h-full w-full object-contain"
+              />
             ) : (
               <FaWineBottle className="text-gray-400 text-3xl" />
             )}
@@ -159,9 +178,13 @@ export default function Pqr() {
         </div>
         <div className="w-2/3 pl-3 flex flex-col justify-between">
           <div>
-            <h3 className="font-bold text-lg text-gray-800 line-clamp-1">{item.bottle_name || "-"}</h3>
+            <h3 className="font-bold text-lg text-gray-800 line-clamp-1">
+              {item.bottle_name || "-"}
+            </h3>
             {/* removed brand/type/category as requested */}
-            <p className="mt-2 text-sm text-gray-700 line-clamp-2">{item.message}</p>
+            <p className="mt-2 text-sm text-gray-700 line-clamp-2">
+              {item.message}
+            </p>
           </div>
           <div className="flex items-center justify-between text-sm mt-3">
             <div className="flex items-center text-gray-600">

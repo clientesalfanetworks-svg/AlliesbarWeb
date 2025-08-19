@@ -282,6 +282,8 @@ export function InventoriesProvider({
         }),
       );
 
+      console.log("CleanedFilters");
+
       const response = await inventoryService.getInventories(cleanedFilters);
 
       setInventories(response.items as Inventory[]);
