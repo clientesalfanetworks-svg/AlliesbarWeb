@@ -71,6 +71,24 @@ export function AddBottleModal({
   const [labelsLoading, setLabelsLoading] = React.useState(false);
   const [showToast, setShowToast] = React.useState(false);
 
+  // --- NUEVO: buscar estación "Main Store" (case-insensitive)
+  const mainStoreStation = React.useMemo(() => {
+    if (!stations || stations.length === 0) return undefined;
+    const target = stations.find((s) => {
+      return (
+        typeof s.name === "string" &&
+        s.name.trim().toLowerCase() === "main store"
+      );
+    });
+    if (target) return target;
+    // fallback: contains "main store"
+    return stations.find(
+      (s) =>
+        typeof s.name === "string" &&
+        s.name.trim().toLowerCase().includes("main store"),
+    );
+  }, [stations]);
+
   React.useEffect(() => {
     if (mode === "manual" && manualSectionRef.current) {
       manualSectionRef.current.scrollIntoView({
@@ -306,9 +324,18 @@ export function AddBottleModal({
                   open={detailsOpen}
                   onClose={handlePreviousStep}
                   idBottle={selectedBottleId}
-                  stations={stations}
+                  // si existe Main Store, pasar solo esa estación para forzar selección
+                  stations={mainStoreStation ? [mainStoreStation] : stations}
                   onNext={handleDetailsNext}
-                  initialData={confirmationData}
+                  // asegurar que initialData tenga id_station por defecto al id de Main Store
+                  initialData={{
+                    ...(confirmationData || {}),
+                    id_station:
+                      confirmationData?.id_station ?? mainStoreStation?.id,
+                  }}
+                  // indicamos que la estación está bloqueada (gris y no selectable)
+                  lockedStation={!!mainStoreStation}
+                  lockedStationId={mainStoreStation?.id}
                 />
               )}
               {/* Step 3: Confirmación/resumen */}
