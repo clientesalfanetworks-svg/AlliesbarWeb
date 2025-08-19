@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { FaPlus } from "react-icons/fa";
+import { FaPlus, FaSyncAlt } from "react-icons/fa";
 import DataTable from "@/components/ui/tables/DataTable";
 import InventoryFilters from "@/components/ui/fliters/InventoryFilters";
 import { useStations } from "@/context/StationContext";
@@ -296,13 +296,24 @@ export default function Inventory() {
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-wrap justify-between items-center mb-6">
           <h1 className="text-2xl font-bold text-gray-900">Inventory</h1>
-          <button
-            onClick={handleOpenAddModal}
-            className="bg-accent hover:bg-accent-dark text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors"
-          >
-            <FaPlus />
-            <span>Add Bottle</span>
-          </button>
+          <div className="flex items-center space-x-3">
+            <button
+              onClick={() => fetchPaginatedInventories()}
+              title="Refresh table"
+              className="inline-flex items-center px-3 py-2 border border-gray-200 rounded-md bg-white hover:bg-gray-50 text-sm text-gray-700 cursor-pointer"
+            >
+              <FaSyncAlt className="mr-2" />
+              Refresh
+            </button>
+
+            <button
+              onClick={handleOpenAddModal}
+              className="bg-accent hover:bg-accent-dark text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors"
+            >
+              <FaPlus />
+              <span>Add Bottle</span>
+            </button>
+          </div>
         </div>
 
         {/* --- MODALS PARA AGREGAR INVENTARIO --- */}
