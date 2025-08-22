@@ -19,12 +19,12 @@ api.interceptors.request.use(
   (config) => {
     // Obtener el token del localStorage
     const token = localStorage.getItem("token");
-    
+
     // Si existe un token, añadirlo a los headers
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
-    
+
     return config;
   },
   (error) => {
@@ -45,7 +45,7 @@ api.interceptors.response.use(
     if (error.response && error.response.status >= 500) {
       consecutiveServerErrors++;
       console.log(`Error de servidor detectado (${consecutiveServerErrors}/${ERROR_THRESHOLD}):`, error.response.status);
-      
+
       // Solo notificar después de varios errores consecutivos para evitar falsos positivos
       if (consecutiveServerErrors >= ERROR_THRESHOLD) {
         // notifyServerStatus(true);
@@ -54,15 +54,17 @@ api.interceptors.response.use(
       // Error de red (sin respuesta)
       consecutiveServerErrors++;
       console.log(`Error de conexión detectado (${consecutiveServerErrors}/${ERROR_THRESHOLD})`);
-      
+
       if (consecutiveServerErrors >= ERROR_THRESHOLD) {
         // notifyServerStatus(true);
       }
     } else {
       // Para otros errores (400s), no incrementar el contador
       console.log(`Error de aplicación (${error.response.status}):`, error.response.data);
+      return Promise.resolve(error.response);
+
     }
-    
+
     // Manejar errores comunes como 401 (no autorizado)
     if (error.response && error.response.status === 401) {
       // Token inválido o expirado
@@ -70,8 +72,8 @@ api.interceptors.response.use(
       // Redireccionar al login o mostrar mensaje
       window.location.href = "/";
     }
-    
-    return Promise.reject(error);
+
+    return Promise.reject(error.response);
   }
 );
 export default api;

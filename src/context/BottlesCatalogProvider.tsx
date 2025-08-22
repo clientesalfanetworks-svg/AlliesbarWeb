@@ -7,9 +7,17 @@ interface BottlesCatalogContextType {
   loading: boolean;
   error: string | null;
   successMessage: string | null;
-  refreshData: () => Promise<void>;
+  refreshData: (options?: { suppressLoading?: boolean }) => Promise<void>;
   createBottle: (user: Omit<Bottle, "id">) => Promise<Bottle>;
   clearMessages: () => void;
+  importFromCsv: (file: File, options?: { suppressGlobalMessage?: boolean; suppressGlobalLoading?: boolean }) => Promise<{
+    success: boolean;
+    totalProcessed?: number;
+    successCount?: number;
+    errorCount?: number;
+    errors?: Array<{ row: number; error: string }>;
+    message?: string;
+  }>;
 }
 
 // Crear el contexto
@@ -29,27 +37,75 @@ export function BottlesCatalogProvider({ children }: { children: React.ReactNode
   };
 
   // Cargar bottles
-  const fetchBottles = async () => {
-    setLoading(true);
-    clearMessages();
+  const fetchBottles = async (options?: { suppressLoading?: boolean }) => {
+    if (!options?.suppressLoading) setLoading(true);
     try {
       const data = await bottlesService.getCatalogBottles();
 
-      const bottlesApi = data.data || [];
-      bottlesApi.forEach((bottle: Bottle) => {
-        // Convertir las fechas de string a Date si es necesario
-        if (bottle.photo) {
-          bottle.photo = import.meta.env.VITE_API_URL + bottle.photo;
-        }
-      });
-    
-      setBottles(bottlesApi);
-      setError(null);
-    } catch (err) {
-      setError("Error al cargar las botellas");
+      // Normalizar distintas posibles formas de payload a un array de botellas
+      let items: any[] = [];
+
+      if (Array.isArray(data)) {
+        items = data;
+      } else if (data?.bottles && Array.isArray(data.bottles)) {
+        items = data.bottles;
+      } else if (data?.importedBottles && Array.isArray(data.importedBottles)) {
+        items = data.importedBottles;
+      } else if (data?.data && Array.isArray(data.data)) {
+        items = data.data;
+      } else {
+        // Si el backend devolvió un objeto con conteo + array en otra propiedad, intenta encontrar el array
+        const possibleArray = Object.values(data).find((v) => Array.isArray(v));
+        if (Array.isArray(possibleArray)) items = possibleArray as any[];
+      }
+
+      if (!Array.isArray(items)) items = [];
+
+      setBottles(items);
+    } catch (err: any) {
       console.error("Error fetching bottles:", err);
+      setError(err?.message || "Error fetching bottles");
     } finally {
-      setLoading(false);
+      if (!options?.suppressLoading) setLoading(false);
+    }
+  };
+
+  // Importar botellas desde CSV
+  const importFromCsv = async (
+    file: File,
+    options?: { suppressGlobalMessage?: boolean; suppressGlobalLoading?: boolean }
+  ) => {
+    if (!options?.suppressGlobalLoading) setLoading(true);
+    if (!options?.suppressGlobalMessage) clearMessages();
+    try {
+      const result = await bottlesService.importBottlesFromCsv(file);
+
+      if (result.success) {
+        if (!options?.suppressGlobalMessage) {
+          setSuccessMessage(result.message || "Importación completada");
+        }
+        // Refrescar listado para mostrar nuevas botellas.
+        // Si se suprimió el loading global, evitar activar loading durante el fetch
+        await fetchBottles({ suppressLoading: !!options?.suppressGlobalLoading });
+      } else {
+        if (!options?.suppressGlobalMessage) {
+          setError(result.message || "Error al importar CSV");
+        }
+      }
+
+      return result;
+    } catch (err: any) {
+      console.error("Error importing CSV in context:", err);
+      if (!options?.suppressGlobalMessage) {
+        setError(err?.message || "Error al importar CSV");
+      }
+      return {
+        success: false,
+        message: err?.message || "Error al importar CSV",
+        errors: [],
+      };
+    } finally {
+      if (!options?.suppressGlobalLoading) setLoading(false);
     }
   };
 
@@ -72,11 +128,9 @@ export function BottlesCatalogProvider({ children }: { children: React.ReactNode
     }
   };
 
-
-
   // Refrescar datos
-  const refreshData = async () => {
-    await fetchBottles();
+  const refreshData = async (options?: { suppressLoading?: boolean }) => {
+    await fetchBottles(options);
   };
 
   // Efecto para cargar los usuarios al montar el componente
@@ -91,7 +145,8 @@ export function BottlesCatalogProvider({ children }: { children: React.ReactNode
     successMessage,
     refreshData,
     createBottle,
-    clearMessages
+    clearMessages,
+    importFromCsv,
   };
 
   return (

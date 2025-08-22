@@ -14,6 +14,19 @@ class BottleeClientService {
         }
     }
 
+    async getBottles(): Promise<any> {
+        try {
+            const response = await api.get("/client-bottle");
+            if (!response.status || response.status !== 200) {
+                throw new Error("Error fetching bottles");
+            }
+            return await response.data;
+        } catch (error) {
+            console.error("Error fetching bottles:", error);
+            throw error;
+        }
+    }
+
     // paginado: GET /client-bottle/paginated
     async getPaginatedBottles(
         filters?: FilterClientBottle & PaginationParams
