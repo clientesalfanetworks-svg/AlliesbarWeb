@@ -19,7 +19,7 @@ class LabelExportService {
     try {
       const token = localStorage.getItem("token");
       if (!token) return "ALLIESBAR";
-      
+
       const decoded = jwtDecode<DecodedToken>(token);
       return decoded.clientName || decoded.name || "ALLIESBAR";
     } catch (error) {
@@ -35,10 +35,11 @@ class LabelExportService {
   generateLabelsHtml(labels: BottleLabel[]): string {
     // Get the client name from the JWT token
     const clientName = this.getClientName();
-    
+
     // Create an HTML template for printing
     const labelsHtml = labels.map((label) => {
       const bottle = label;
+      console.log('Generating label for bottle:', bottle);
       // Format the QR code and label information as per the design - each in its own container
       return `
         <div class="label-container">
@@ -47,16 +48,16 @@ class LabelExportService {
             <div class="label-content">
               <!-- QR Code on the left -->
               <div class="qr-code">
-                ${label.QR ? 
-                  `<img src="${label.QR}" alt="QR Code" class="qr-image">` : 
-                  '<div class="qr-placeholder">QR not available</div>'}
+                ${label.QR ?
+          `<img src="${label.QR}" alt="QR Code" class="qr-image">` :
+          '<div class="qr-placeholder">QR not available</div>'}
               </div>
               
               <!-- Text Information on the right -->
               <div class="label-text">
                 <div class="label-sn">SN: ${bottle.id || ''}</div>
                 <div class="label-category">${bottle.category || 'N/A'}</div>
-                <div class="label-brand">${bottle.brand || 'N/A'}</div>
+                <div class="label-brand">${bottle.name || 'N/A'}</div>
                 <div class="label-location">${clientName || 'ALLIESBAR'}</div>
               </div>
             </div>
@@ -70,6 +71,8 @@ class LabelExportService {
       <!DOCTYPE html>
       <html>
         <head>
+          <meta charset="UTF-8">
+          <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
           <title>Bottle Labels</title>
           <style>
             @media print {
@@ -195,13 +198,13 @@ class LabelExportService {
 
     // Create a Blob with the HTML content
     const blob = new Blob([labelsHtml], { type: 'text/html' });
-    
+
     // Create a URL for the Blob
     const url = URL.createObjectURL(blob);
-    
+
     // Open the URL in a new tab for printing
     const printWindow = window.open(url, '_blank');
-    
+
     if (printWindow) {
       printWindow.onload = () => {
         // Add print-specific script to properly configure printing
@@ -218,7 +221,7 @@ class LabelExportService {
           }
         `;
         printWindow.document.head.appendChild(styleElement);
-        
+
         // Add script to configure print settings
         const scriptElement = printWindow.document.createElement('script');
         scriptElement.textContent = `
@@ -237,7 +240,7 @@ class LabelExportService {
           configurePrint();
         `;
         printWindow.document.head.appendChild(scriptElement);
-        
+
         // Short delay to ensure styles are applied
         setTimeout(() => {
           // Automatically trigger the print dialog

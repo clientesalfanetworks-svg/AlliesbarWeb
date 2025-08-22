@@ -9,7 +9,7 @@ class PqrService {
             const response = await api.post('/pqr', data);
             return response.data;
         } catch (error) {
-            console.error('Error creating PQR:', error);
+            console.error('Error creating registration request:', error);
             throw error;
         }
     }
@@ -19,7 +19,7 @@ class PqrService {
             const response = await api.patch(`/pqr/${id}`, data);
             return response.data;
         } catch (error) {
-            console.error(`Error updating PQR with ID ${id}:`, error);
+            console.error(`Error updating registration request with ID ${id}:`, error);
             throw error;
         }
     }
@@ -29,7 +29,7 @@ class PqrService {
             const response = await api.delete(`/pqr/${id}`);
             return response.data;
         } catch (error) {
-            console.error(`Error deleting PQR with ID ${id}:`, error);
+            console.error(`Error deleting registration request with ID ${id}:`, error);
             throw error;
         }
     }
@@ -40,7 +40,7 @@ class PqrService {
             return response.data;
         }
         catch (error) {
-            console.error(`Error fetching PQR with ID ${id}:`, error);
+            console.error(`Error fetching registration request with ID ${id}:`, error);
             throw error;
         }
     }
@@ -50,7 +50,7 @@ class PqrService {
             const response = await api.get('/pqr');
             return response.data;
         } catch (error) {
-            console.error('Error fetching PQR data:', error);
+            console.error('Error fetching registration request data:', error);
             throw error;
         }
     }
@@ -64,7 +64,7 @@ class PqrService {
                 filters || {}
             );
         } catch (error) {
-            console.error("Error fetching paginated PQRs:", error);
+            console.error("Error fetching paginated registration request:", error);
             throw error;
         }
     }
