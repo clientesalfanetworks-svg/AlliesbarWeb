@@ -2,19 +2,6 @@ import type { Bottle } from "@/core/models/bottle";
 import api from "./config/apiConfig";
 
 class BottlesService {
-  async getBottles(): Promise<any> {
-    try {
-      const response = await api.get("/client-bottle");
-      if (!response.status || response.status !== 200) {
-        throw new Error("Error fetching bottles");
-      }
-      return await response.data;
-    } catch (error) {
-      console.error("Error fetching bottles:", error);
-      throw error;
-    }
-  }
-
   async getCatalogBottles(): Promise<any> {
     try {
       const response = await api.get("/bottle");
@@ -71,6 +58,52 @@ class BottlesService {
     } catch (error) {
       console.error("Error creating bottle:", error);
       throw error;
+    }
+  }
+
+  /**
+   * Imports bottles from a CSV file
+   * @param file The CSV file to import
+   * @returns Response with import results
+   */
+  async importBottlesFromCsv(file: File): Promise<{
+    success: boolean;
+    totalProcessed?: number;
+    successCount?: number;
+    errorCount?: number;
+    errors?: Array<{ row: number; error: string }>;
+    message?: string;
+  }> {
+    try {
+      // Create FormData to send the file
+      const formData = new FormData();
+      formData.append('file', file);
+
+      // Make the API request
+      const response = await api.post("/bottle/import-csv", formData, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      });
+      // Check response status
+      if (!response || response.status !== 201) {
+        throw new Error(response.data?.message || "Error importing bottles from CSV");
+      }
+
+      return {
+        success: true,
+        ...response.data,
+      };
+    } catch (error: any) {
+      console.error("Error importing bottles from CSV:", error);
+      
+      // Return structured error response
+      return {
+        success: false,
+        message: error.response?.data?.message || error.message || "Failed to import CSV file",
+        errorCount: error.response?.data?.errorCount || 0,
+        errors: error.response?.data?.errors || []
+      };
     }
   }
 }
