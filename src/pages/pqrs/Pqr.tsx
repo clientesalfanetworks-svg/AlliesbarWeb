@@ -210,9 +210,9 @@ export default function Pqr() {
           loading={loading}
           error={error || undefined}
           onPageChange={handlePageChange}
-          searchPlaceholder="Quick search PQRS..."
+          searchPlaceholder="Quick search registration request..."
           initialViewMode="grid"
-          emptyStateMessage="No PQRS found"
+          emptyStateMessage="No registration request found"
           onRowClick={handleRowClick}
           renderGridItem={renderPqrGridItem}
         />

@@ -145,11 +145,11 @@ const PqrDetailsModal = ({ pqrId, onClose }: Props) => {
 
       // Mostrar mensaje según el estado seleccionado
       if (newStatus === PqrStatus.APROVED) {
-        showToast("PQR approved successfully", "success");
+        showToast("registration request approved successfully", "success");
       } else if (newStatus === PqrStatus.REJECTED) {
-        showToast("PQR rejected", "error");
+        showToast("registration request rejected", "error");
       } else {
-        showToast(`PQR status updated to ${newStatus}`, "success");
+        showToast(`registration request status updated to ${newStatus}`, "success");
       }
 
       // Recargar los datos
