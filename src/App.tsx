@@ -4,9 +4,7 @@ import Signin from "./pages/auth/Signin";
 import Home from "./pages/home/Home";
 import Profile from "./pages/profile/Profile";
 import ProtectedRoute from "./middleware/src/middleware/ProtectedRoute";
-import RoleProtectedRoute, {
-  UserRole,
-} from "./middleware/src/middleware/RoleProtectedRoute";
+import RoleProtectedRoute from "./middleware/src/middleware/RoleProtectedRoute";
 import Dashboard from "./pages/dashboard/Dashboard";
 import Labels from "./pages/labels/BottleLabels";
 import RedirectIfAuthenticated from "./middleware/src/middleware/RedirectIfAuthenticated";
@@ -27,8 +25,6 @@ import Roles from "./pages/roles/Roles";
 
 function App() {
   const { user } = useUser();
-  const userRole = user?.role;
-
   return (
     <>
       <Routes>
@@ -36,7 +32,7 @@ function App() {
           <Route
             path="/"
             element={
-              <LayeredProviders features={[Feature.AUTH]} userRole={userRole}>
+              <LayeredProviders features={[Feature.AUTH]} isSuperAdmin={user?.isSuperAdmin}>
                 <Signin />
               </LayeredProviders>
             }
@@ -47,7 +43,7 @@ function App() {
             element={
               <LayeredProviders
                 features={[Feature.NOTIFICATION]}
-                userRole={userRole}
+                isSuperAdmin={user?.isSuperAdmin}
               >
                 <Home />
               </LayeredProviders>
@@ -72,27 +68,19 @@ function App() {
             <Route
               path="/profile"
               element={
-                <RoleProtectedRoute
-                  allowedRoles={[
-                    UserRole.USER,
-                    UserRole.SUPER_ADMIN,
-                    UserRole.UNIVERSAL_SUPER_ADMIN,
-                  ]}
-                >
-                  <LayeredProviders features={[Feature.USER]}>
-                    <Profile />
-                  </LayeredProviders>
-                </RoleProtectedRoute>
+
+                <LayeredProviders features={[Feature.USER]}>
+                  <Profile />
+                </LayeredProviders>
               }
             />
             <Route
               path="/inventory"
               element={
                 <RoleProtectedRoute
-                  allowedRoles={[
-                    UserRole.USER,
-                    UserRole.SUPER_ADMIN,
-                    UserRole.UNIVERSAL_SUPER_ADMIN,
+                  allowedPermissions={[
+                    { action: 'read', resource: 'inventory' },
+                    { action: 'update', resource: 'inventory' },
                   ]}
                 >
                   <LayeredProviders
@@ -112,10 +100,8 @@ function App() {
               path="/dashboard"
               element={
                 <RoleProtectedRoute
-                  allowedRoles={[
-                    UserRole.USER,
-                    UserRole.SUPER_ADMIN,
-                    UserRole.UNIVERSAL_SUPER_ADMIN,
+                  allowedPermissions={[
+
                   ]}
                 >
                   <LayeredProviders
@@ -130,7 +116,12 @@ function App() {
               path="/catalog"
               element={
                 <RoleProtectedRoute
-                  allowedRoles={[UserRole.UNIVERSAL_SUPER_ADMIN]}
+                  allowedPermissions={[
+                    { action: 'read', resource: 'bottle' },
+                    { action: 'create', resource: 'bottle' },
+                    { action: 'update', resource: 'bottle' },
+                    { action: 'delete', resource: 'bottle' },
+                  ]}
                 >
                   <LayeredProviders features={[Feature.CATALOG]}>
                     <Catalog />
@@ -143,12 +134,17 @@ function App() {
               path="/checkout"
               element={
                 <RoleProtectedRoute
-                  allowedRoles={[UserRole.USER, UserRole.SUPER_ADMIN]}
+                  allowedPermissions={[
+                    { action: 'checkout', resource: 'inventory' },
+                    { action: 'checkin', resource: 'inventory' },
+                    { action: 'broken', resource: 'inventory' },
+                    { action: "courtesy", resource: "inventory" }
+                  ]}
                 >
                   <LayeredProviders
                     features={[Feature.INVENTORY, Feature.SENSOR]}
                   >
-                    <QuickCheckout onClose={() => {}} onSuccess={() => {}} />
+                    <QuickCheckout />
                   </LayeredProviders>
                 </RoleProtectedRoute>
               }
@@ -158,11 +154,16 @@ function App() {
               path="/pqr"
               element={
                 <RoleProtectedRoute
-                  allowedRoles={[UserRole.UNIVERSAL_SUPER_ADMIN]}
+                  allowedPermissions={[
+                    { action: 'read', resource: 'pqr' },
+                    { action: 'create', resource: 'pqr' },
+                    { action: 'update', resource: 'pqr' },
+                    { action: 'delete', resource: 'pqr' },
+                  ]}
                 >
                   <LayeredProviders
                     features={[Feature.PQR, Feature.CATALOG]}
-                    userRole={userRole}
+                    isSuperAdmin={user?.isSuperAdmin}
                   >
                     <Pqr />
                   </LayeredProviders>
@@ -174,9 +175,11 @@ function App() {
               path="/labels"
               element={
                 <RoleProtectedRoute
-                  allowedRoles={[
-                    UserRole.SUPER_ADMIN,
-                    UserRole.UNIVERSAL_SUPER_ADMIN,
+                  allowedPermissions={[
+                    { action: 'read', resource: 'bottle' },
+                    { action: 'create', resource: 'bottle' },
+                    { action: 'update', resource: 'bottle' },
+                    { action: 'delete', resource: 'bottle' },
                   ]}
                 >
                   <LayeredProviders
@@ -197,9 +200,11 @@ function App() {
               path="/labels/inventory"
               element={
                 <RoleProtectedRoute
-                  allowedRoles={[
-                    UserRole.SUPER_ADMIN,
-                    UserRole.UNIVERSAL_SUPER_ADMIN,
+                  allowedPermissions={[
+                    { action: 'read', resource: 'inventory' },
+                    { action: 'create', resource: 'inventory' },
+                    { action: 'update', resource: 'inventory' },
+                    { action: 'delete', resource: 'inventory' },
                   ]}
                 >
                   <LayeredProviders
@@ -214,9 +219,8 @@ function App() {
               path="/events"
               element={
                 <RoleProtectedRoute
-                  allowedRoles={[
-                    UserRole.SUPER_ADMIN,
-                    UserRole.UNIVERSAL_SUPER_ADMIN,
+                  allowedPermissions={[
+
                   ]}
                 >
                   <Events />
@@ -227,9 +231,11 @@ function App() {
               path="/users"
               element={
                 <RoleProtectedRoute
-                  allowedRoles={[
-                    UserRole.SUPER_ADMIN,
-                    UserRole.UNIVERSAL_SUPER_ADMIN,
+                  allowedPermissions={[
+                    { action: 'read', resource: 'user' },
+                    { action: 'create', resource: 'user' },
+                    { action: 'update', resource: 'user' },
+                    { action: 'delete', resource: 'user' },
                   ]}
                 >
                   <LayeredProviders features={[Feature.USER]}>
@@ -242,24 +248,29 @@ function App() {
               path="/roles"
               element={
                 <RoleProtectedRoute
-                  allowedRoles={[
-                    UserRole.SUPER_ADMIN,
-                    UserRole.UNIVERSAL_SUPER_ADMIN,
+                  allowedPermissions={[
+                    { action: 'read', resource: 'role' },
+                    { action: 'create', resource: 'role' },
+                    { action: 'update', resource: 'role' },
+                    { action: 'delete', resource: 'role' },
                   ]}
                 >
-                  <LayeredProviders features={[]}>
+                  <LayeredProviders features={[Feature.ROLE]}>
                     <Roles />
                   </LayeredProviders>
                 </RoleProtectedRoute>
+
               }
             />
             <Route
               path="/analytics"
               element={
                 <RoleProtectedRoute
-                  allowedRoles={[
-                    UserRole.SUPER_ADMIN,
-                    UserRole.UNIVERSAL_SUPER_ADMIN,
+                  allowedPermissions={[
+                    { action: 'read', resource: 'analytics' },
+                    { action: 'create', resource: 'analytics' },
+                    { action: 'update', resource: 'analytics' },
+                    { action: 'delete', resource: 'analytics' },
                   ]}
                 >
                   <Analytics />
@@ -270,9 +281,11 @@ function App() {
               path="/exports"
               element={
                 <RoleProtectedRoute
-                  allowedRoles={[
-                    UserRole.SUPER_ADMIN,
-                    UserRole.UNIVERSAL_SUPER_ADMIN,
+                  allowedPermissions={[
+                    // { action: 'read', resource: 'exports' },
+                    // { action: 'create', resource: 'exports' },
+                    // { action: 'update', resource: 'exports' },
+                    // { action: 'delete', resource: 'exports' },
                   ]}
                 >
                   <Exports />
@@ -283,9 +296,11 @@ function App() {
               path="/stations"
               element={
                 <RoleProtectedRoute
-                  allowedRoles={[
-                    UserRole.SUPER_ADMIN,
-                    UserRole.UNIVERSAL_SUPER_ADMIN,
+                  allowedPermissions={[
+                    { action: 'read', resource: 'station' },
+                    { action: 'create', resource: 'station' },
+                    { action: 'update', resource: 'station' },
+                    { action: 'delete', resource: 'station' },
                   ]}
                 >
                   <LayeredProviders features={[Feature.STATION]}>
@@ -299,7 +314,8 @@ function App() {
               path="/settings"
               element={
                 <RoleProtectedRoute
-                  allowedRoles={[UserRole.UNIVERSAL_SUPER_ADMIN]}
+                  allowedPermissions={[
+                  ]}
                 >
                   <Settings />
                 </RoleProtectedRoute>

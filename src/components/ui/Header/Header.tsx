@@ -5,7 +5,6 @@ import NotificationMenu from "./NotificationMenu";
 import UserMenu from "./UserMenu";
 import { useSidebar } from "@/hooks/useSidebar";
 import { useUser } from "@/hooks/useUser";
-import { UserRole } from "@/core/models/user";
 
 export default function Header() {
   const {
@@ -18,13 +17,13 @@ export default function Header() {
   const { user } = useUser();
   // Show notifications for all except super admins
   const shouldShowNotifications =
-    user && user.role !== UserRole.UNIVERSAL_SUPER_ADMIN;
+    user && !user.isSuperAdmin;
+
 
   return (
     <div
-      className={`${
-        sidebarPinned && isLargeScreen ? "md:pl-64" : ""
-      } transition-all duration-300 `}
+      className={`${sidebarPinned && isLargeScreen ? "md:pl-64" : ""
+        } transition-all duration-300 `}
     >
       <header className="bg-navy-700 text-white shadow-lg fixed top-0 left-0 right-0 z-50">
         <div className="container mx-auto px-4 py-3 flex items-center justify-between">
@@ -49,7 +48,7 @@ export default function Header() {
 
           {/* Right section - notifications & user */}
           <div className="flex items-center space-x-4">
-            {shouldShowNotifications && <NotificationMenu />}
+            {shouldShowNotifications && user && <NotificationMenu />}
             <UserMenu />
           </div>
         </div>

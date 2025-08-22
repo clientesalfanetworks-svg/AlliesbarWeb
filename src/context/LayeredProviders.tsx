@@ -9,9 +9,9 @@ import { BottlesCatalogProvider } from "./BottlesCatalogProvider";
 import { InventoriesProvider } from "./InventoryContext";
 import { StationProvider } from "./StationContext";
 import { InventoryLabelProvider } from "./InventoryLabelContext";
-import { UserRole } from "@/core/models/user";
 import { BottleClientProvider } from "./BottleClientContext";
 import { PqrProvider } from "./PqrContext";
+import { RolesProvider } from "./RoleContext";
 
 export enum Feature {
   BOTTLES = "bottles",
@@ -26,6 +26,7 @@ export enum Feature {
   STATION = "station",
   BOTTLES_CLIENT = "bottles_client",
   PQR = "pqr",
+  ROLE = "role",
 }
 
 type FeatureType = Feature;
@@ -33,16 +34,17 @@ type FeatureType = Feature;
 interface LayeredProvidersProps {
   children: ReactNode;
   features: FeatureType[];
-  userRole?: string;
+  isSuperAdmin?: boolean;
 }
 
 export function LayeredProviders({
   children,
   features,
-  userRole,
+  isSuperAdmin = false,
 }: LayeredProvidersProps) {
   let filteredFeatures = features;
-  if (userRole === UserRole.UNIVERSAL_SUPER_ADMIN) {
+
+  if (isSuperAdmin) {
     filteredFeatures = features.filter((f) => f !== Feature.NOTIFICATION);
   }
   // Start with the children
@@ -88,6 +90,9 @@ export function LayeredProviders({
         break;
       case Feature.STATION:
         content = <StationProvider>{content}</StationProvider>;
+        break;
+      case Feature.ROLE:
+        content = <RolesProvider>{content}</RolesProvider>;
         break;
       default:
         console.error(`¡Feature desconocida: ${feature}!`);

@@ -12,6 +12,9 @@ import { MdLiquor, MdCalendarToday, MdAccessTime } from "react-icons/md";
 import Loader from "@/components/ui/Loader";
 import ViewMode from "../viewMode";
 import ImageView from "../ImageView";
+import { IoMdEye } from "react-icons/io";
+import Tooltip from "../Tooltip";
+import type { IconType } from "react-icons";
 
 export interface Pagination {
   totalItems: number;
@@ -49,6 +52,11 @@ interface DataTableProps {
     value: string | number;
     color?: string;
   }[];
+  actions?: {
+    label: string;
+    onClick: (item: any) => void;
+    icon: IconType;
+  }[];
 }
 
 export const DataTable: React.FC<DataTableProps> = ({
@@ -65,6 +73,7 @@ export const DataTable: React.FC<DataTableProps> = ({
   actionColumn = true,
   initialViewMode = "grid",
   summaryData,
+  actions = [],
 }) => {
   const [viewMode, setViewMode] = useState<"grid" | "list">(initialViewMode);
   const [searchTerm, setSearchTerm] = useState("");
@@ -100,75 +109,75 @@ export const DataTable: React.FC<DataTableProps> = ({
       {renderGridItem
         ? filteredData.map((item) => renderGridItem(item))
         : // Default grid item rendering if custom renderer not provided
-          filteredData.map((item) => (
-            <div
-              key={item.id}
-              className="bg-white rounded-xl shadow-md overflow-hidden border border-gray-200 hover:shadow-lg transition-shadow cursor-pointer"
-              onClick={() => onRowClick && onRowClick(item)}
-            >
-              <div className={`py-2 px-4 ${getStatusClass(item.status)}`}>
-                <div className="flex justify-between items-center">
-                  <span className="font-medium text-sm">
-                    {getStatusLabel(item.status)}
-                  </span>
-                  <span className="text-xs">#{item.id}</span>
+        filteredData.map((item) => (
+          <div
+            key={item.id}
+            className="bg-white rounded-xl shadow-md overflow-hidden border border-gray-200 hover:shadow-lg transition-shadow cursor-pointer"
+            onClick={() => onRowClick && onRowClick(item)}
+          >
+            <div className={`py-2 px-4 ${getStatusClass(item.status)}`}>
+              <div className="flex justify-between items-center">
+                <span className="font-medium text-sm">
+                  {getStatusLabel(item.status)}
+                </span>
+                <span className="text-xs">#{item.id}</span>
+              </div>
+            </div>
+
+            <div className="flex p-4 border-b">
+              <div className="w-1/3 flex justify-center items-center">
+                <div className="h-24 w-24 bg-gray-100 rounded-lg flex items-center justify-center overflow-hidden">
+                  {item.photo || (item.bottle && item.bottle.photo) ? (
+                    <ImageView
+                      src={item.bottle && item.bottle.photo}
+                      alt="Image of bottle"
+                    />
+                  ) : (
+                    <FaWineBottle className="text-gray-400 text-3xl" />
+                  )}
                 </div>
               </div>
+              <div className="w-2/3 pl-3">
+                <h3 className="font-bold text-lg text-gray-800 line-clamp-1">
+                  {item.name ||
+                    (item.bottle && item.bottle.name) ||
+                    "Unnamed Item"}
+                </h3>
+                <p className="text-sm text-gray-600">
+                  {item.brand || (item.bottle && item.bottle.brand) || ""}
+                </p>
 
-              <div className="flex p-4 border-b">
-                <div className="w-1/3 flex justify-center items-center">
-                  <div className="h-24 w-24 bg-gray-100 rounded-lg flex items-center justify-center overflow-hidden">
-                    {item.photo || (item.bottle && item.bottle.photo) ? (
-                      <ImageView
-                        src={item.bottle && item.bottle.photo}
-                        alt="Image of bottle"
-                      />
-                    ) : (
-                      <FaWineBottle className="text-gray-400 text-3xl" />
+                {item.bottle && item.bottle.milliliters && (
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    <div className="flex items-center">
+                      <MdLiquor className="text-accent mr-1" />
+                      <span className="text-sm">
+                        {item.bottle.milliliters}ml
+                      </span>
+                    </div>
+                    {item.remainingML !== undefined && (
+                      <div className="flex items-center">
+                        <MdLiquor className="text-green-600 mr-1" />
+                        <span className="text-sm">{item.remainingML}ml</span>
+                      </div>
                     )}
                   </div>
-                </div>
-                <div className="w-2/3 pl-3">
-                  <h3 className="font-bold text-lg text-gray-800 line-clamp-1">
-                    {item.name ||
-                      (item.bottle && item.bottle.name) ||
-                      "Unnamed Item"}
-                  </h3>
-                  <p className="text-sm text-gray-600">
-                    {item.brand || (item.bottle && item.bottle.brand) || ""}
-                  </p>
-
-                  {item.bottle && item.bottle.milliliters && (
-                    <div className="mt-2 grid grid-cols-2 gap-2">
-                      <div className="flex items-center">
-                        <MdLiquor className="text-accent mr-1" />
-                        <span className="text-sm">
-                          {item.bottle.milliliters}ml
-                        </span>
-                      </div>
-                      {item.remainingML !== undefined && (
-                        <div className="flex items-center">
-                          <MdLiquor className="text-green-600 mr-1" />
-                          <span className="text-sm">{item.remainingML}ml</span>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
+                )}
               </div>
+            </div>
 
-              <div className="p-4">
-                <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                  {item.salePrice !== undefined && (
-                    <div>
-                      <p className="text-gray-500 text-xs">Sale Price</p>
-                      <p className="font-semibold">
-                        ${item.salePrice || item.sale_price || "N/A"}
-                      </p>
-                    </div>
-                  )}
-                  {(item.currentCost !== undefined ||
-                    item.current_cost !== undefined) && (
+            <div className="p-4">
+              <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                {item.salePrice !== undefined && (
+                  <div>
+                    <p className="text-gray-500 text-xs">Sale Price</p>
+                    <p className="font-semibold">
+                      ${item.salePrice || item.sale_price || "N/A"}
+                    </p>
+                  </div>
+                )}
+                {(item.currentCost !== undefined ||
+                  item.current_cost !== undefined) && (
                     <div>
                       <p className="text-gray-500 text-xs">Current Cost</p>
                       <p className="font-semibold">
@@ -176,8 +185,8 @@ export const DataTable: React.FC<DataTableProps> = ({
                       </p>
                     </div>
                   )}
-                  {(item.dischargeDate !== undefined ||
-                    item.discharge_date !== undefined) && (
+                {(item.dischargeDate !== undefined ||
+                  item.discharge_date !== undefined) && (
                     <div className="flex items-center">
                       <MdCalendarToday className="text-gray-500 mr-1" />
                       <span>
@@ -187,8 +196,8 @@ export const DataTable: React.FC<DataTableProps> = ({
                       </span>
                     </div>
                   )}
-                  {(item.dischargeTime !== undefined ||
-                    item.discharge_time !== undefined) && (
+                {(item.dischargeTime !== undefined ||
+                  item.discharge_time !== undefined) && (
                     <div className="flex items-center">
                       <MdAccessTime className="text-gray-500 mr-1" />
                       <span>
@@ -196,24 +205,24 @@ export const DataTable: React.FC<DataTableProps> = ({
                       </span>
                     </div>
                   )}
-                </div>
+              </div>
 
-                {/* Action buttons */}
-                <div className="mt-4 flex justify-end">
-                  <button
-                    className="flex items-center space-x-1 bg-accent hover:bg-accent-dark text-white rounded-lg px-3 py-2 text-sm transition-colors"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onRowClick && onRowClick(item);
-                    }}
-                  >
-                    <FaEye />
-                    <span>Details</span>
-                  </button>
-                </div>
+              {/* Action buttons */}
+              <div className="mt-4 flex justify-end">
+                <button
+                  className="flex items-center space-x-1 bg-accent hover:bg-accent-dark text-white rounded-lg px-3 py-2 text-sm transition-colors"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onRowClick && onRowClick(item);
+                  }}
+                >
+                  <FaEye />
+                  <span>Details</span>
+                </button>
               </div>
             </div>
-          ))}
+          </div>
+        ))}
     </div>
   );
 
@@ -267,16 +276,28 @@ export const DataTable: React.FC<DataTableProps> = ({
                     </td>
                   ))}
                   {actionColumn && (
-                    <td className="px-4 py-4 whitespace-nowrap text-right text-sm font-medium">
-                      <button
-                        className="text-accent hover:text-accent-dark"
-                        onClick={(e) => {
-                          e.stopPropagation();
+                    <td className="px-4 py-4 whitespace-nowrap text-right text-sm font-medium flex items-center justify-end space-x-2">
+                      {[{  // IMPORTANT!! SI ALGUNA VEZ SE NECESITA QUITAR EL VIEW POR DEFECTO, HACERLO AQUÍ
+                        label: "View Details",
+                        onClick: (e: any) => {
+                          console.log("Entra aqui+++")
+                          // e.stopPropagation();
                           onRowClick && onRowClick(item);
-                        }}
-                      >
-                        View
-                      </button>
+                        },
+                        icon: IoMdEye
+                      }, ...actions,].map((action, index) => (
+                        <Tooltip key={index} text={action.label}>
+                          <button
+                            className="text-accent hover:text-accent-dark hover:cursor-pointer"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              action.onClick(item);
+                            }}
+                          >
+                            <action.icon className="text-xl" aria-label={action.label} />
+                          </button>
+                        </Tooltip>
+                      ))}
                     </td>
                   )}
                 </tr>
@@ -299,11 +320,10 @@ export const DataTable: React.FC<DataTableProps> = ({
               onPageChange && onPageChange(pagination.currentPage - 1)
             }
             disabled={!pagination.hasPreviousPage}
-            className={`relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md ${
-              pagination.hasPreviousPage
-                ? "bg-white text-gray-700 hover:bg-gray-50"
-                : "bg-gray-100 text-gray-400 cursor-not-allowed"
-            }`}
+            className={`relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md ${pagination.hasPreviousPage
+              ? "bg-white text-gray-700 hover:bg-gray-50"
+              : "bg-gray-100 text-gray-400 cursor-not-allowed"
+              }`}
           >
             Previous
           </button>
@@ -312,11 +332,10 @@ export const DataTable: React.FC<DataTableProps> = ({
               onPageChange && onPageChange(pagination.currentPage + 1)
             }
             disabled={!pagination.hasNextPage}
-            className={`ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md ${
-              pagination.hasNextPage
-                ? "bg-white text-gray-700 hover:bg-gray-50"
-                : "bg-gray-100 text-gray-400 cursor-not-allowed"
-            }`}
+            className={`ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md ${pagination.hasNextPage
+              ? "bg-white text-gray-700 hover:bg-gray-50"
+              : "bg-gray-100 text-gray-400 cursor-not-allowed"
+              }`}
           >
             Next
           </button>
@@ -349,11 +368,10 @@ export const DataTable: React.FC<DataTableProps> = ({
                   onPageChange && onPageChange(pagination.currentPage - 1)
                 }
                 disabled={!pagination.hasPreviousPage}
-                className={`relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 text-sm font-medium ${
-                  pagination.hasPreviousPage
-                    ? "bg-white text-gray-500 hover:bg-gray-50"
-                    : "bg-gray-100 text-gray-400 cursor-not-allowed"
-                }`}
+                className={`relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 text-sm font-medium ${pagination.hasPreviousPage
+                  ? "bg-white text-gray-500 hover:bg-gray-50"
+                  : "bg-gray-100 text-gray-400 cursor-not-allowed"
+                  }`}
               >
                 <span className="sr-only">Previous</span>
                 <FaChevronLeft className="h-4 w-4" />
@@ -367,11 +385,10 @@ export const DataTable: React.FC<DataTableProps> = ({
                 <button
                   key={page}
                   onClick={() => onPageChange && onPageChange(page)}
-                  className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium ${
-                    page === pagination.currentPage
-                      ? "z-10 bg-accent text-white border-accent"
-                      : "bg-white border-gray-300 text-gray-500 hover:bg-gray-50"
-                  }`}
+                  className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium ${page === pagination.currentPage
+                    ? "z-10 bg-accent text-white border-accent"
+                    : "bg-white border-gray-300 text-gray-500 hover:bg-gray-50"
+                    }`}
                 >
                   {page}
                 </button>
@@ -382,11 +399,10 @@ export const DataTable: React.FC<DataTableProps> = ({
                   onPageChange && onPageChange(pagination.currentPage + 1)
                 }
                 disabled={!pagination.hasNextPage}
-                className={`relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 text-sm font-medium ${
-                  pagination.hasNextPage
-                    ? "bg-white text-gray-500 hover:bg-gray-50"
-                    : "bg-gray-100 text-gray-400 cursor-not-allowed"
-                }`}
+                className={`relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 text-sm font-medium ${pagination.hasNextPage
+                  ? "bg-white text-gray-500 hover:bg-gray-50"
+                  : "bg-gray-100 text-gray-400 cursor-not-allowed"
+                  }`}
               >
                 <span className="sr-only">Next</span>
                 <FaChevronRight className="h-4 w-4" />

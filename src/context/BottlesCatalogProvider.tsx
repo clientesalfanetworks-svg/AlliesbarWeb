@@ -36,13 +36,8 @@ export function BottlesCatalogProvider({ children }: { children: React.ReactNode
       const data = await bottlesService.getCatalogBottles();
 
       const bottlesApi = data.data || [];
-      bottlesApi.forEach((bottle: Bottle) => {
-        // Convertir las fechas de string a Date si es necesario
-        if (bottle.photo) {
-          bottle.photo = import.meta.env.VITE_API_URL + bottle.photo;
-        }
-      });
-    
+
+
       setBottles(bottlesApi);
       setError(null);
     } catch (err) {
@@ -62,7 +57,7 @@ export function BottlesCatalogProvider({ children }: { children: React.ReactNode
       // setBottles(prev => [...prev, newBottle]);
       fetchBottles(); // Refrescar la lista después de crear
       setError(null);
-       return newBottle;
+      return newBottle;
     } catch (err) {
       setError("Error al crear la botella");
       console.error("Error creating bottle:", err);

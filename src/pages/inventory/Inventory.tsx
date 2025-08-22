@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { FaPlus } from "react-icons/fa";
+import { FaCalendarAlt, FaPlus, FaSearch } from "react-icons/fa";
 import InventoryFilters from "@/components/ui/filters/InventoryFilters";
 import { useStations } from "@/context/StationContext";
 import { useInventories } from "@/context/InventoryContext";
@@ -12,6 +12,8 @@ import { MdLocalBar } from "react-icons/md";
 import InventoryDetailsModal from "@/components/inventory/InventoryDetailsModal";
 import { DataTable } from "@/components/ui/tables/DataTable";
 import Header from "@/components/ui/Header";
+import type { FilterConfig } from "@/components/ui/HeaderFilter";
+import HeaderFilters from "@/components/ui/HeaderFilter";
 
 export default function Inventory() {
   const { stations, fetchStations } = useStations();
@@ -91,7 +93,7 @@ export default function Inventory() {
       </div>
     ) : null;
 
-  // --- INVENTARIO ---
+ 
   useEffect(() => {
     fetchStations();
     fetchPaginatedInventories();
@@ -106,9 +108,7 @@ export default function Inventory() {
     currentFilters.search,
   ]);
 
-  const handleFiltersChange = (newFilters: any) => {
-    updateFilters(newFilters);
-  };
+ 
 
   const applyFilters = () => {
     fetchPaginatedInventories();
@@ -297,6 +297,60 @@ export default function Inventory() {
     }, [])
     .sort((a, b) => a.name.localeCompare(b.name));
 
+    const inventoryFilterConfigs: FilterConfig[] = [
+    {
+      key: "status",
+      type: "select",
+      label: "Status",
+      placeholder: "All statuses",
+      options: [
+        { value: InventoryStatus.NEW, label: "New" },
+        { value: InventoryStatus.CHECK_IN, label: "Checked In" },
+        { value: InventoryStatus.CHECK_OUT, label: "Checked Out" },
+        { value: InventoryStatus.BROKEN, label: "Broken" },
+        { value: InventoryStatus.COURTESY, label: "Courtesy" },
+        { value: InventoryStatus.FINISHED, label: "Finished" },
+      ],
+      width: "w-full",
+    },
+    {
+      key: "id_bottle",
+      type: "select",
+      label: "Bottle",
+      placeholder: "All bottles",
+      options: uniqueBottles.map(bottle => ({ 
+        value: bottle.id, 
+        label: bottle.name 
+      })),
+      width: "w-full",
+      transform: (value: string) => value ? parseInt(value) : undefined,
+    },
+    {
+      key: "id_station",
+      type: "select",
+      label: "Station",
+      placeholder: "All stations",
+      options: stations.map(station => ({ 
+        value: station.id!, 
+        label: station.type 
+      })),
+      width: "w-full",
+      transform: (value: string) => value ? parseInt(value) : undefined,
+    },
+    {
+      key: "discharge_date",
+      type: "date",
+      label: "Discharge Date",
+      icon: <FaCalendarAlt />,
+      width: "w-full",
+    },
+  ];
+
+  const handleFiltersChange = (newFilters: any) => {
+    // Reset page to 1 when filters change
+    updateFilters({ ...newFilters, page: 1 });
+  };
+
   return (
     <div className="bg-gray-50 min-h-screen p-4 sm:p-6">
       <div className="max-w-7xl mx-auto">
@@ -306,7 +360,7 @@ export default function Inventory() {
           iconAdd={FaPlus}
           labelAdd="Add Bottle"
           filters={
-            <InventoryFilters
+            <HeaderFilters
               filters={{
                 search: currentFilters.search,
                 status: currentFilters.status,
@@ -318,9 +372,24 @@ export default function Inventory() {
               onFiltersChange={handleFiltersChange}
               onApplyFilters={applyFilters}
               onReset={resetFilters}
-              stations={stations.map((s) => ({ id: s.id!, name: s.type }))}
-              bottles={uniqueBottles}
+              filterConfigs={inventoryFilterConfigs}
+              searchConfig={{
+                key: "search",
+                placeholder: "Search inventory...",
+                icon: <FaSearch />,
+              }}
+              sortConfig={{
+                key: "sortBy",
+                options: [
+                  { value: "updatedAt-desc", label: "Newest first" },
+                  { value: "updatedAt-asc", label: "Oldest first" },
+                  { value: "remainingML-desc", label: "Most remaining" },
+                  { value: "remainingML-asc", label: "Least remaining" },
+                ],
+                defaultValue: "updatedAt-desc",
+              }}
               loading={loading}
+              applyOnChange={false}
             />
           }
         />

@@ -23,6 +23,7 @@ const RedirectIfAuthenticated = () => {
 
   useEffect(() => {
     const checkAuth = async () => {
+
       try {
         // Validar el token contra el servidor
         const validationResult = await authService.validateToken();

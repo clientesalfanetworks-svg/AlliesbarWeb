@@ -24,7 +24,7 @@ export const PersonalInfoSection: React.FC<PersonalInfoSectionProps> = ({
           <h2 className="text-2xl font-bold text-gray-800">Personal Information</h2>
         </div>
       </div>
-      
+
       {/* Contenido principal con tarjetas para cada dato */}
       <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-5">
         {/* Nombre */}
@@ -39,7 +39,7 @@ export const PersonalInfoSection: React.FC<PersonalInfoSectionProps> = ({
             {firstName || "Not specified"}
           </p>
         </div>
-        
+
         {/* Apellidos */}
         <div className="bg-gradient-to-br from-white to-gray-50 p-4 rounded-lg border border-gray-100 shadow-sm hover:shadow-md transition-all duration-200">
           <div className="flex items-center mb-3">
@@ -52,7 +52,7 @@ export const PersonalInfoSection: React.FC<PersonalInfoSectionProps> = ({
             {lastName || "Not specified"}
           </p>
         </div>
-        
+
         {/* Email */}
         <div className="bg-gradient-to-br from-white to-gray-50 p-4 rounded-lg border border-gray-100 shadow-sm hover:shadow-md transition-all duration-200">
           <div className="flex items-center mb-3">
@@ -65,7 +65,7 @@ export const PersonalInfoSection: React.FC<PersonalInfoSectionProps> = ({
             {user?.email || "Not specified"}
           </p>
         </div>
-        
+
         {/* Rol */}
         <div className="bg-gradient-to-br from-white to-gray-50 p-4 rounded-lg border border-gray-100 shadow-sm hover:shadow-md transition-all duration-200">
           <div className="flex items-center mb-3">
@@ -75,17 +75,16 @@ export const PersonalInfoSection: React.FC<PersonalInfoSectionProps> = ({
             <p className="font-semibold text-gray-700">Role</p>
           </div>
           <div className="flex items-center">
-            <p className={`py-2 px-3 rounded-full ${
-              user?.role === 'admin' 
-                ? 'bg-gradient-to-r from-amber-50 to-amber-100 text-amber-700 border border-amber-200' 
-                : 'bg-gradient-to-r from-blue-50 to-indigo-50 text-blue-700 border border-blue-200'
-            } text-sm font-medium`}>
-              {user?.role === 'admin' ? 'Administrator' : user?.role || "Not specified"}
+            <p className={`py-2 px-3 rounded-full ${user?.isSuperAdmin
+              ? 'bg-gradient-to-r from-amber-50 to-amber-100 text-amber-700 border border-amber-200'
+              : 'bg-gradient-to-r from-blue-50 to-indigo-50 text-blue-700 border border-blue-200'
+              } text-sm font-medium`}>
+              {user?.isSuperAdmin ? 'Administrator' : user?.roles.map(role => role.name).join(", ") || "Not specified"}
             </p>
           </div>
         </div>
       </div>
-      
+
       {/* Pie con información adicional */}
       <div className="px-6 pb-6 pt-2 text-center">
         <p className="text-xs text-gray-500">

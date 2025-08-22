@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { notificationService } from '@/services/notificationService';
 import type { Notification } from '@/core/models/notification';
+import { useUser } from '@/hooks/useUser';
 
 // Definir la forma del contexto
 interface NotificationContextType {
@@ -26,13 +27,30 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
     const [isLoading, setIsLoading] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);
 
-    // Cargar notificaciones al inicializar
+    // Obtener información del usuario
+    const { user, loading: userLoading } = useUser();
+
+ 
     useEffect(() => {
-        fetchNotifications();
-    }, []);
+  
+        if (userLoading || !user) {
+            return;
+        }
+
+
+        // Si hay usuario autenticado, cargar las notificaciones
+        if (!user.isSuperAdmin) {
+            fetchNotifications();
+        }
+    }, [user, userLoading]);
 
     // Función para obtener todas las notificaciones
     const fetchNotifications = async () => {
+        // No hacer nada si no hay usuario autenticado
+        if (!user) {
+            return;
+        }
+
         setIsLoading(true);
         setError(null);
         try {
@@ -67,7 +85,7 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
         setError(null);
         try {
             const updatedNotification = await notificationService.updateNotification(id, notificationData);
-            setNotifications(prevNotifications => 
+            setNotifications(prevNotifications =>
                 prevNotifications.map(notification => notification.id === id ? updatedNotification : notification)
             );
             if (currentNotification?.id === id) {

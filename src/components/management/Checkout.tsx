@@ -117,7 +117,7 @@ export default function CheckoutFlow({
         </h3>
         <div className="space-y-2">
           <div className="">
-            {inventory.bottle.photo && !imageError ? (
+            {inventory.bottle?.photo && !imageError ? (
               <img
                 src={inventory.bottle.photo}
                 alt={inventory.bottle?.name || "Bottle"}
@@ -151,7 +151,7 @@ export default function CheckoutFlow({
           <div className="flex justify-between">
             <span className="text-blue-700">Station:</span>
             <span className="font-medium text-blue-900">
-              {inventory.station.type || "N/A"}
+              {inventory.station?.type || "N/A"}
             </span>
           </div>
         </div>

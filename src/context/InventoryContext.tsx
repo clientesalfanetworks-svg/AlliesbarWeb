@@ -6,15 +6,8 @@ import type {
 } from "@/core/models/inventory";
 import { inventoryService } from "@/services/inventory";
 import type { FilterInventoryDto } from "@/core/models/inventory";
+import type { PaginationState } from "@/lib/utils/pagination.types";
 
-export interface PaginationState {
-  totalItems: number;
-  itemsPerPage: number;
-  currentPage: number;
-  totalPages: number;
-  hasNextPage: boolean;
-  hasPreviousPage: boolean;
-}
 
 export interface InventoryFilters extends FilterInventoryDto {
   sortBy?: string;
@@ -282,7 +275,6 @@ export function InventoriesProvider({
         }),
       );
 
-      console.log("CleanedFilters");
 
       const response = await inventoryService.getInventories(cleanedFilters);
 

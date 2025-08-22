@@ -5,8 +5,9 @@ import { useEffect, useState } from 'react';
 
 interface RoleProtectedRouteProps {
   children: React.ReactNode;
-  allowedRoles: UserRole[];
+  allowedPermissions: { action: string; resource: string }[];
   redirectTo?: string;
+  requireAll?: boolean; // Nueva prop para requerir todos los permisos
 }
 
 // Componente de carga
@@ -23,35 +24,56 @@ const LoadingScreen = () => (
 
 const RoleProtectedRoute: React.FC<RoleProtectedRouteProps> = ({
   children,
-  allowedRoles,
-  redirectTo = '/dashboard'
+  allowedPermissions,
+  redirectTo = '/dashboard',
+  requireAll = false // Por defecto solo requiere uno
 }) => {
-  const { user } = useUser();
+  const { user, loading } = useUser(); // Asume que useUser tiene loading state
   const [isInitialized, setIsInitialized] = useState(false);
-  
+
   useEffect(() => {
-    // Dar tiempo para que useUser se inicialice
+    // Aumentar el tiempo de espera para la inicialización
     const timer = setTimeout(() => {
       setIsInitialized(true);
-    }, 100);
-    
+    }, 500);
+
     return () => clearTimeout(timer);
   }, []);
-  
-  if (!isInitialized) {
+
+  // Mostrar loading mientras se inicializa o mientras useUser está cargando
+  if (!isInitialized || loading) {
     return <LoadingScreen />;
   }
-  
+
+  // Si después de inicializar no hay usuario, redirigir al login
   if (!user) {
     return <Navigate to="/" replace />;
   }
 
-  const userRole = user.role as UserRole;
-  const hasAccess = allowedRoles.includes(userRole);
+  // Verificar permisos
+  const userPermissions = user.roles?.flatMap(role => role.permissions) || [];
+
+
+  let hasAccess = allowedPermissions.length === 0 || (requireAll
+    ? allowedPermissions.every(allowed =>
+      userPermissions.some(permission =>
+        permission.action === allowed.action && permission.resource === allowed.resource
+      )
+    )
+    : allowedPermissions.some(allowed =>
+      userPermissions.some(permission =>
+        permission.action === allowed.action && permission.resource === allowed.resource
+      )
+    ));
+
+  if (user?.isSuperAdmin) {
+    hasAccess = true;
+  }
 
   if (!hasAccess) {
     return <Navigate to={redirectTo} replace />;
   }
+
 
   return <>{children}</>;
 };

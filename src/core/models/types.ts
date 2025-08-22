@@ -2,7 +2,12 @@ export interface UserInfo {
   sub: number;
   email: string;
   name: string;
-  role: string;
+  roles: {
+    id: number;
+    name: string;
+    permissions: { action: string; resource: string }[];
+  }[];
+  isSuperAdmin: boolean;
   byometric_key?: string | null; // Puede ser null si no hay clave biométrica
   clientId: number;
   iat: number;

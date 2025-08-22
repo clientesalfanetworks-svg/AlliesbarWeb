@@ -2,6 +2,7 @@ import { bottleTypes, type Bottle } from "@/core/models/bottle";
 import { useState } from "react";
 import { FaWineBottle, FaTag, FaBarcode } from "react-icons/fa";
 import { MdLiquor } from "react-icons/md";
+import ImageView from "./ImageView";
 
 interface BottleCardProps {
   bottle: Bottle;
@@ -38,22 +39,8 @@ export default function BottleCard({ bottle, onClick }: BottleCardProps) {
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
       >
-        {photo && !imageError ? (
-          <img
-            src={photo}
-            alt={name}
-            className={`h-24 sm:h-32 md:h-40 w-auto object-contain transition-transform duration-500 ${
-              isHovered ? "scale-125" : "scale-100"
-            }`}
-            onError={() => setImageError(true)}
-          />
-        ) : (
-          <div className="flex flex-col items-center text-gray-400">
-            <FaWineBottle className="text-3xl sm:text-4xl md:text-6xl mb-1 sm:mb-2" />
-            <span className="text-xs sm:text-sm font-medium">
-              Without image
-            </span>
-          </div>
+        {photo && (
+          <ImageView src={photo} alt={name} className={`h-24 sm:h-32 md:h-40 w-auto object-contain transition-transform duration-500 ${isHovered ? "scale-125" : "scale-100"}`} />
         )}
       </div>
 
