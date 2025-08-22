@@ -1,16 +1,15 @@
-import React, { useState } from 'react';
-import {  FaFilter, FaSortAmountDown, FaSortAmountUpAlt } from 'react-icons/fa';
-import type { SortOption, SortField } from '@/hooks/useBottleLabelManager';
-import Search from '../ui/Search';
+import React, { useState } from "react";
+import { FaFilter, FaSortAmountUpAlt } from "react-icons/fa";
+import Search from "../ui/Search";
 
 interface BottleLabelSearchProps {
   searchTerm: string;
   setSearchTerm: (term: string) => void;
-  categoryFilter: string;
-  setCategoryFilter: (category: string) => void;
+  categoryFilter?: string | undefined;
+  setCategoryFilter: (category?: string) => void;
   categories: string[];
-  sortOption: SortOption;
-  setSortOption: (option: SortOption) => void;
+  sortOption?: string | undefined;
+  setSortOption: (option?: string) => void;
 }
 
 const BottleLabelSearch: React.FC<BottleLabelSearchProps> = ({
@@ -23,33 +22,25 @@ const BottleLabelSearch: React.FC<BottleLabelSearchProps> = ({
   setSortOption,
 }) => {
   const [showFilters, setShowFilters] = useState(false);
-  
-  // Handle sort change
-  const handleSortChange = (field: SortField) => {
-    if (sortOption.field === field) {
-      // If we're already sorting by this field, change the direction
-      setSortOption({
-        field,
-        direction: sortOption.direction === 'asc' ? 'desc' : 'asc'
-      });
+
+  const handleSortChange = (field: string) => {
+    // toggle: si ya está seleccionado lo quita, si no lo selecciona
+    if (sortOption === field) {
+      setSortOption(undefined);
     } else {
-      // If it's a new field, sort ascending by default
-      setSortOption({
-        field,
-        direction: 'asc'
-      });
+      setSortOption(field);
     }
   };
-  
+
   return (
     <div className="space-y-4">
       {/* Main search bar */}
-      <Search 
+      <Search
         value={searchTerm}
         onChange={setSearchTerm}
         placeholder="Search by name, brand, barcode..."
       />
-      
+
       {/* Filter and sort buttons */}
       <div className="flex flex-wrap gap-2 justify-between">
         <button
@@ -57,37 +48,33 @@ const BottleLabelSearch: React.FC<BottleLabelSearchProps> = ({
           className="flex items-center gap-2 px-3 py-2 text-sm font-medium bg-gray-100 hover:bg-gray-200 rounded-lg"
         >
           <FaFilter className="text-gray-600" />
-          <span>{showFilters ? 'Hide filters' : 'Show filters'}</span>
+          <span>{showFilters ? "Hide filters" : "Show filters"}</span>
         </button>
-        
+
         <div className="flex flex-wrap gap-2">
           <div className="text-sm text-gray-500 self-center mr-1">Sort by:</div>
           {[
-            { field: 'name' as SortField, label: 'Name' },
-            { field: 'brand' as SortField, label: 'Brand' },
-            { field: 'price' as SortField, label: 'Price' },
-            { field: 'category' as SortField, label: 'Category' },
+            { field: "name", label: "Name" },
+            { field: "brand", label: "Brand" },
+            { field: "price", label: "Price" },
+            { field: "category", label: "Category" },
           ].map((option) => (
             <button
               key={option.field}
               onClick={() => handleSortChange(option.field)}
               className={`flex items-center gap-1 px-3 py-2 text-sm font-medium rounded-lg ${
-                sortOption.field === option.field 
-                  ? 'bg-accent text-white' 
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                sortOption === option.field
+                  ? "bg-accent text-white"
+                  : "bg-gray-100 text-gray-600 hover:bg-gray-200"
               }`}
             >
               <span>{option.label}</span>
-              {sortOption.field === option.field && (
-                sortOption.direction === 'asc' 
-                  ? <FaSortAmountUpAlt /> 
-                  : <FaSortAmountDown />
-              )}
+              {sortOption === option.field && <FaSortAmountUpAlt />}
             </button>
           ))}
         </div>
       </div>
-      
+
       {/* Additional filters (expandable) */}
       {showFilters && (
         <div className="p-4 bg-gray-50 rounded-lg border border-gray-200 mt-2">
@@ -99,8 +86,10 @@ const BottleLabelSearch: React.FC<BottleLabelSearchProps> = ({
               </label>
               <select
                 className="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-accent focus:border-accent block w-full p-2.5"
-                value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value)}
+                value={categoryFilter || ""}
+                onChange={(e) =>
+                  setCategoryFilter(e.target.value ? e.target.value : undefined)
+                }
               >
                 <option value="">All categories</option>
                 {categories.map((category) => (
