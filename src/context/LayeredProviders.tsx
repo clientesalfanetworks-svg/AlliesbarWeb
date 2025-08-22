@@ -1,10 +1,8 @@
 import type { ReactNode } from "react";
-import { BottlesProvider } from "./BottlesContext";
 import { UserProvider } from "./UserContext";
 import { SensorProvider } from "./SensorContext";
 import { NotificationProvider } from "./NotificationContext";
 import { AuthProvider } from "./AuthContext";
-import { BottleLabelProvider } from "./BottleLabelContext";
 import { BottlesCatalogProvider } from "./BottlesCatalogProvider";
 import { InventoriesProvider } from "./InventoryContext";
 import { StationProvider } from "./StationContext";
@@ -14,12 +12,10 @@ import { PqrProvider } from "./PqrContext";
 import { RolesProvider } from "./RoleContext";
 
 export enum Feature {
-  BOTTLES = "bottles",
   SENSOR = "sensor",
   USER = "user",
   NOTIFICATION = "notification",
   AUTH = "auth",
-  BOTTLES_LABEL = "bottles_label",
   INVENTORY_LABEL = "inventory_label",
   CATALOG = "catalog",
   INVENTORY = "inventories",
@@ -55,9 +51,6 @@ export function LayeredProviders({
     const feature = filteredFeatures[i];
 
     switch (feature) {
-      case Feature.BOTTLES:
-        content = <BottlesProvider>{content}</BottlesProvider>;
-        break;
       case Feature.SENSOR:
         content = <SensorProvider>{content}</SensorProvider>;
         break;
@@ -72,9 +65,6 @@ export function LayeredProviders({
         break;
       case Feature.NOTIFICATION:
         content = <NotificationProvider>{content}</NotificationProvider>;
-        break;
-      case Feature.BOTTLES_LABEL:
-        content = <BottleLabelProvider>{content}</BottleLabelProvider>;
         break;
       case Feature.BOTTLES_CLIENT:
         content = <BottleClientProvider>{content}</BottleClientProvider>;

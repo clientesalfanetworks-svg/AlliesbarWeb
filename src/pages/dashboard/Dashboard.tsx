@@ -179,14 +179,18 @@ export default function Dashboard() {
         formattedDate = `Today, ${date
           .getHours()
           .toString()
-          .padStart(2, "0")}:${date.getMinutes().toString().padStart(2, "0")} ${date.getHours() >= 12 ? "PM" : "AM"
-          }`;
+
+          .padStart(2, "0")}:${date.getMinutes().toString().padStart(2, "0")} ${
+          date.getHours() >= 12 ? "PM" : "AM"
+        }`;
       } else {
         formattedDate = `${date.toLocaleDateString()}, ${date
           .getHours()
           .toString()
-          .padStart(2, "0")}:${date.getMinutes().toString().padStart(2, "0")} ${date.getHours() >= 12 ? "PM" : "AM"
-          }`;
+
+          .padStart(2, "0")}:${date.getMinutes().toString().padStart(2, "0")} ${
+          date.getHours() >= 12 ? "PM" : "AM"
+        }`;
       }
 
       return {

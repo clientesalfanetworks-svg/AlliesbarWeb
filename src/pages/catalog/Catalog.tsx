@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useBottlesCatalog } from "@/context/BottlesCatalogProvider";
-import { FaPlus, FaWineBottle, FaSearch, FaSync } from "react-icons/fa";
+import { FaPlus, FaWineBottle, FaSearch, FaSync, FaFileImport } from "react-icons/fa";
 import CreateBottleForm from "@/components/bottles/CreateBottleForm";
+import ImportCsvModal from "@/components/bottles/ImportCsvModal";
 import BottleCard from "@/components/ui/BottleCard";
 import Loader from "@/components/ui/Loader";
 
@@ -16,14 +17,15 @@ const Catalog = () => {
   } = useBottlesCatalog();
   
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Filtrar botellas por búsqueda
   const filteredBottles = bottles.filter(bottle =>
     bottle.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    bottle.brand.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    bottle.category.toLowerCase().includes(searchTerm.toLowerCase())
+    bottle.brand?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    bottle.category?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   // Manejar refresh
@@ -75,6 +77,14 @@ const Catalog = () => {
                   <span>Refresh</span>
                 </button>
               
+                <button
+                  onClick={() => setIsImportModalOpen(true)}
+                  className="flex items-center justify-center space-x-2 drop-shadow-lg px-3 py-2 sm:px-4 sm:py-2 rounded-md transition-colors text-sm bg-white border border-gray-200 hover:bg-gray-50"
+                >
+                  <FaFileImport className="text-sm" />
+                  <span>Import CSV</span>
+                </button>
+               
                 <button
                   onClick={() => setIsCreateModalOpen(true)}
                   className="flex items-center justify-center space-x-2 drop-shadow-lg bg-accent text-white px-3 py-2 sm:px-4 sm:py-2 rounded-md hover:bg-accent-dark transition-colors text-sm hover:cursor-pointer"
@@ -157,10 +167,12 @@ const Catalog = () => {
         onClose={() => setIsCreateModalOpen(false)} 
         isOpen={isCreateModalOpen} 
       />
+      <ImportCsvModal
+        isOpen={isImportModalOpen}
+        onClose={() => setIsImportModalOpen(false)}
+      />
     </div>
   );
 };
-
-
 
 export default Catalog;

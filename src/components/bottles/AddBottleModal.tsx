@@ -61,7 +61,7 @@ export function AddBottleModal({
     photoScannerOpen,
     handlePhotoScanResult,
     handlePhotoScannerClose,
-  } = useAddBottleModal(onClose);
+  } = useAddBottleModal(open, onClose);
   // NUEVO: Estado para controlar el modal de impresión y los IDs de inventario recién creados
   const [printModalOpen, setPrintModalOpen] = React.useState(false);
   const [createdInventoryIds, setCreatedInventoryIds] = React.useState<
@@ -70,6 +70,24 @@ export function AddBottleModal({
   const [labelsToPrint, setLabelsToPrint] = React.useState<any[]>([]);
   const [labelsLoading, setLabelsLoading] = React.useState(false);
   const [showToast, setShowToast] = React.useState(false);
+
+  // --- NUEVO: buscar estación "Main Store" (case-insensitive)
+  const mainStoreStation = React.useMemo(() => {
+    if (!stations || stations.length === 0) return undefined;
+    const target = stations.find((s) => {
+      return (
+        typeof s.name === "string" &&
+        s.name.trim().toLowerCase() === "main store"
+      );
+    });
+    if (target) return target;
+    // fallback: contains "main store"
+    return stations.find(
+      (s) =>
+        typeof s.name === "string" &&
+        s.name.trim().toLowerCase().includes("main store"),
+    );
+  }, [stations]);
 
   React.useEffect(() => {
     if (mode === "manual" && manualSectionRef.current) {
@@ -272,9 +290,9 @@ export function AddBottleModal({
                           filteredBottles.map((bottle) => (
                             <button
                               key={bottle.id}
-                              className={`w-full text-left px-3 py-2 hover:bg-navy-50 ${selectedBottleId === bottle.id ? "bg-amber-100 font-bold" : ""}`}
+                              className={`w-full text-left px-3 py-2 hover:bg-navy-50 ${selectedBottleId === String(bottle.id) ? "bg-amber-100 font-bold" : ""}`}
                               onClick={() =>
-                                handleBottleSelect(bottle.id || "")
+                                handleBottleSelect(String(bottle.id) || "")
                               }
                             >
                               <div className="flex flex-col">
@@ -306,9 +324,18 @@ export function AddBottleModal({
                   open={detailsOpen}
                   onClose={handlePreviousStep}
                   idBottle={selectedBottleId}
-                  stations={stations}
+                  // si existe Main Store, pasar solo esa estación para forzar selección
+                  stations={mainStoreStation ? [mainStoreStation] : stations}
                   onNext={handleDetailsNext}
-                  initialData={confirmationData}
+                  // asegurar que initialData tenga id_station por defecto al id de Main Store
+                  initialData={{
+                    ...(confirmationData || {}),
+                    id_station:
+                      confirmationData?.id_station ?? mainStoreStation?.id,
+                  }}
+                  // indicamos que la estación está bloqueada (gris y no selectable)
+                  lockedStation={!!mainStoreStation}
+                  lockedStationId={mainStoreStation?.id}
                 />
               )}
               {/* Step 3: Confirmación/resumen */}

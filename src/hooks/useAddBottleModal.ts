@@ -1,11 +1,13 @@
 import { useState, useRef, useEffect } from 'react';
 import { ReadingType } from '@/core/models/inventory';
-import { useBottles } from '@/context/BottlesContext';
+import { useBottleClient } from '@/context/BottleClientContext';
 import { useInventories } from '@/context/InventoryContext';
 
-export function useAddBottleModal(onClose: () => void) {
-  const { bottles } = useBottles();
-  const { createInventory, loading } = useInventories();
+export function useAddBottleModal(open: boolean, onClose: () => void) {
+  const { getPaginatedBottles, loading: clientLoading } = useBottleClient();
+  const { createInventory, loading: invLoading } = useInventories();
+  const [bottles, setBottles] = useState<any[]>([]);
+
   const [mode, setMode] = useState<'qr' | 'photo' | 'manual' | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedBottleId, setSelectedBottleId] = useState<string>("");
@@ -19,14 +21,30 @@ export function useAddBottleModal(onClose: () => void) {
   const modalContentRef = useRef<HTMLDivElement>(null);
   const manualSectionRef = useRef<HTMLDivElement>(null);
 
+  // fetch bottles from BottleClient when modal opens (or on mount)
+  useEffect(() => {
+    let mounted = true;
+    async function load() {
+      try {
+        const resp = await getPaginatedBottles({ page: 1, limit: 1000 });
+        if (!mounted) return;
+        setBottles(Array.isArray(resp.items) ? resp.items : []);
+      } catch (err) {
+        // client context handles errors; ignore here
+      }
+    }
+    if (open) load();
+    return () => { mounted = false; };
+  }, [getPaginatedBottles, open]);
+
   // Filter bottles by id, name, or brand
   const filteredBottles = searchTerm
     ? bottles.filter(bottle => {
         const idStr = bottle.id ? String(bottle.id).toLowerCase() : "";
         return (
           idStr.includes(searchTerm.toLowerCase()) ||
-          bottle.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          bottle.brand.toLowerCase().includes(searchTerm.toLowerCase())
+          (bottle.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+          (bottle.brand || '').toLowerCase().includes(searchTerm.toLowerCase())
         );
       })
     : bottles;
@@ -198,7 +216,7 @@ export function useAddBottleModal(onClose: () => void) {
     handleDetailsNext,
     handleConfirmAndSave,
     resetAndClose,
-    loading,
+    loading: invLoading || clientLoading,
     qrScannerOpen,
     handleQrScanResult,
     handleQrScannerClose,

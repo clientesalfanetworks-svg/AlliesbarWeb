@@ -25,5 +25,8 @@ export interface BottleLabel {
   id: number;
   QR: string;
   id_bottle: number;
+  category?: string;
+  name?: string;
+  brand?: string;
   bottle: Bottle;
 }

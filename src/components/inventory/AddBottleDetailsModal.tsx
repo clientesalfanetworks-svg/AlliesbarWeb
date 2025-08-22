@@ -21,9 +21,12 @@ interface AddBottleDetailsModalProps {
   }) => void;
   isLoading?: boolean;
   initialData?: any; // Nuevo: datos iniciales para rellenar el formulario
+  // nueva prop para bloquear selección de estación
+  lockedStation?: boolean;
+  lockedStationId?: number | string | undefined;
 }
 
-const AddBottleDetailsModal: React.FC<AddBottleDetailsModalProps> = ({ open, onClose, idBottle, stations, onNext, isLoading = false, initialData }) => {
+const AddBottleDetailsModal: React.FC<AddBottleDetailsModalProps> = ({ open, onClose, idBottle, stations, onNext, isLoading = false, initialData, lockedStation = false, lockedStationId }) => {
   const [idStation, setIdStation] = useState<number | "">(initialData?.id_station ?? "");
   const [quantity, setQuantity] = useState(initialData?.quantity?.toString() ?? "");
   const [salePrice, setSalePrice] = useState(initialData?.sale_price?.toString() ?? "");
@@ -129,14 +132,18 @@ const AddBottleDetailsModal: React.FC<AddBottleDetailsModalProps> = ({ open, onC
               <select
                 value={idStation}
                 onChange={handleChange(setIdStation, 'idStation')}
-                className={`w-full border rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-navy-700 ${errors.idStation ? 'border-red-500 bg-red-50' : 'border-gray-300'}`}
+                disabled={lockedStation}
+                className={`w-full border rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-navy-700 ${errors.idStation ? 'border-red-500 bg-red-50' : 'border-gray-300'} ${lockedStation ? 'bg-gray-100 text-gray-600 cursor-not-allowed' : 'focus:outline-none focus:ring-indigo-500 focus:border-indigo-500'}`}
                 required
               >
-                <option value="">Select a station...</option>
+                {!lockedStation && <option value="">Select a station...</option>}
                 {stations.map(station => (
                   <option key={station.id} value={station.id}>{station.name}</option>
                 ))}
               </select>
+              {lockedStation && (
+                <input type="hidden" name="id_station" value={idStation} />
+              )}
               {errors.idStation && <p className="text-red-500 text-xs mt-1">{errors.idStation === 'Selecciona una estación' ? 'Please select a station' : errors.idStation}</p>}
             </div>
             <div>

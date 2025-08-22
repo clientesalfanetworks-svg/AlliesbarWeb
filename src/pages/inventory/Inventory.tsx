@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { FaCalendarAlt, FaPlus, FaSearch } from "react-icons/fa";
 import InventoryFilters from "@/components/ui/filters/InventoryFilters";
+import { FaPlus, FaSyncAlt } from "react-icons/fa";
+import DataTable from "@/components/ui/tables/DataTable";
+import InventoryFilters from "@/components/ui/fliters/InventoryFilters";
 import { useStations } from "@/context/StationContext";
 import { useInventories } from "@/context/InventoryContext";
 import type { Inventory } from "@/core/models/inventory";
@@ -409,6 +412,7 @@ export default function Inventory() {
           initialViewMode="list"
           summaryData={summaryData}
         />
+
 
         {/* --- MODALS PARA AGREGAR INVENTARIO --- */}
         {isAddModalOpen && modalStep === "select" && (

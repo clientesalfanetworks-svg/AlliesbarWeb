@@ -1,8 +1,6 @@
-import { useState, useEffect, useMemo } from 'react';
-import { useBottleLabelContext } from '@/context/BottleLabelContext';
-import { useBottles } from '@/context/BottlesContext';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useBottleClient } from '@/context/BottleClientContext';
 import type { ViewType } from '@/lib/constants/ui';
-
 
 // Opciones de ordenamiento
 export type SortField = 'name' | 'brand' | 'category' | 'price' | 'date';
@@ -14,115 +12,125 @@ export interface SortOption {
 }
 
 export function useBottleLabelManager() {
-  const { bottleLabels, fetchBottleLabels, isLoading, error } = useBottleLabelContext();
-  const { synchronizeBottles } = useBottles();
-  const [viewType, setViewType] = useState<ViewType>('grid');
-  const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(12);
-  const [sortOption, setSortOption] = useState<SortOption>({ field: 'name', direction: 'asc' });
+  const {
+    getPaginatedBottles,
+    synchronizeBottles: clientSynchronize,
+    updateBottle: clientUpdateBottle,
+    loading: clientLoading,
+    error: clientError,
+  } = useBottleClient();
 
-  // Búsqueda y filtros
+  const [viewType, setViewType] = useState<ViewType>('grid');
+
+  // filtros / orden / paginado (server-driven)
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('');
+  const [sortOption, setSortOption] = useState<SortOption>({ field: 'name', direction: 'asc' });
 
-  // Recargar datos
-  const refreshData = () => {
-    fetchBottleLabels();
-  };
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [itemsPerPage, setItemsPerPage] = useState<number>(12);
 
-  // Obtener categorías únicas para filtros
-  const categories = useMemo(() => {
-    if (!bottleLabels?.length) return [];
+  const [labels, setLabels] = useState<any[]>([]);
+  const [totalCount, setTotalCount] = useState<number>(0);
+  const [totalPages, setTotalPages] = useState<number>(1);
 
-    const uniqueCategories = new Set(
-      bottleLabels.map(label => label.bottle.category)
-    );
-    return Array.from(uniqueCategories).sort();
-  }, [bottleLabels]);
+  const isLoading = clientLoading;
+  const error = clientError as string | null;
 
-  // Filtrar etiquetas según búsqueda y filtros
-  const filteredLabels = useMemo(() => {
-    if (!bottleLabels?.length) return [];
+  const fetchPage = useCallback(
+    async (page = 1, limit = itemsPerPage) => {
+      try {
+        const filters: any = {
+          page,
+          limit,
+        };
+        if (searchTerm && searchTerm.trim() !== '') filters.search = searchTerm.trim();
+        if (categoryFilter) filters.category = categoryFilter;
+        // Backend may accept sort params; if so, adapt names as needed:
+        if (sortOption?.field) {
+          filters.sortField = sortOption.field;
+          filters.sortDirection = sortOption.direction;
+        }
 
-    return bottleLabels.filter(label => {
-      // Filtro por término de búsqueda
-      const searchMatch = searchTerm === '' ||
-        label.bottle.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        label.bottle.brand.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        label.bottle.barcode.toLowerCase().includes(searchTerm.toLowerCase());
-
-      // Filtro por categoría
-      const categoryMatch = categoryFilter === '' ||
-        label.bottle.category === categoryFilter;
-
-      return searchMatch && categoryMatch;
-    });
-  }, [bottleLabels, searchTerm, categoryFilter]);
-
-  // Ordenar etiquetas
-  const sortedLabels = useMemo(() => {
-    if (!filteredLabels?.length) return [];
-
-    return [...filteredLabels].sort((a, b) => {
-      let compareA, compareB;
-
-      // Determinar los valores a comparar según el campo
-      switch (sortOption.field) {
-        case 'name':
-          compareA = a.bottle.name;
-          compareB = b.bottle.name;
-          break;
-        case 'brand':
-          compareA = a.bottle.brand;
-          compareB = b.bottle.brand;
-          break;
-        case 'category':
-          compareA = a.bottle.category;
-          compareB = b.bottle.category;
-          break;
-        case 'price':
-          compareA = a.bottle.retailPrice;
-          compareB = b.bottle.retailPrice;
-          break;
-        case 'date':
-          compareA = new Date(a.bottle.productionDate).getTime();
-          compareB = new Date(b.bottle.productionDate).getTime();
-          break;
-        default:
-          compareA = a.bottle.name;
-          compareB = b.bottle.name;
+        const resp = await getPaginatedBottles(filters);
+        setLabels(Array.isArray(resp.items) ? resp.items : []);
+        const pag = resp.pagination ?? {};
+        setTotalCount(pag.totalItems ?? (resp.items?.length ?? 0));
+        setTotalPages(pag.totalPages ?? Math.max(1, Math.ceil((resp.items?.length ?? 0) / limit)));
+        setCurrentPage(pag.currentPage ?? page);
+      } catch (e) {
+        // error handled by client context; keep local state unchanged
+        throw e;
       }
+    },
+    [getPaginatedBottles, searchTerm, categoryFilter, sortOption, itemsPerPage]
+  );
 
-      // Ordenar según dirección
-      if (sortOption.direction === 'asc') {
-        return compareA > compareB ? 1 : -1;
-      } else {
-        return compareA < compareB ? 1 : -1;
-      }
-    });
-  }, [filteredLabels, sortOption]);
-
-  // Paginación
-  const totalPages = Math.ceil(sortedLabels.length / itemsPerPage);
-
-  const paginatedLabels = useMemo(() => {
-    const start = (currentPage - 1) * itemsPerPage;
-    const end = start + itemsPerPage;
-    return sortedLabels.slice(start, end);
-  }, [sortedLabels, currentPage, itemsPerPage]);
-
-  // Asegurar que la página actual sea válida cuando cambian los datos
+  // initial + reactive fetch when filters / pagination / sort change
   useEffect(() => {
-    if (currentPage > totalPages && totalPages > 0) {
-      setCurrentPage(totalPages);
+    // reset to first page when filters change (search/category/sort)
+    setCurrentPage(1);
+  }, [searchTerm, categoryFilter, sortOption, itemsPerPage]);
+
+  useEffect(() => {
+    // fetch whenever currentPage, itemsPerPage, searchTerm, categoryFilter, sortOption change
+    fetchPage(currentPage, itemsPerPage).catch(() => {
+      /* handled by client context */
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPage, itemsPerPage, searchTerm, categoryFilter, sortOption, fetchPage]);
+
+  const refreshData = useCallback(() => fetchPage(currentPage, itemsPerPage), [fetchPage, currentPage, itemsPerPage]);
+
+  const synchronizeBottles = useCallback(async () => {
+    if (typeof clientSynchronize === 'function') {
+      await clientSynchronize();
+      // after client sync, refresh current page from server
+      await fetchPage(currentPage, itemsPerPage);
     }
-  }, [totalPages, currentPage]);
+  }, [clientSynchronize, fetchPage, currentPage, itemsPerPage]);
+
+  // updateBottle: delega al cliente; permite optimista y refresco
+  const updateBottle = useCallback(
+    async (id: number, payload: Record<string, any>, optimistic = true) => {
+      // optimistic local update
+      if (optimistic) {
+        setLabels(prev => prev.map(l => (l?.id === id ? { ...l, ...payload } : l)));
+      }
+
+      if (typeof clientUpdateBottle !== 'function') {
+        throw new Error('updateBottle client not available');
+      }
+
+      try {
+        const resp = await clientUpdateBottle(id, payload);
+        // refresh current page to ensure server state parity
+        await fetchPage(currentPage, itemsPerPage);
+        return resp;
+      } catch (err) {
+        // On error, refetch to rollback optimistic change
+        await fetchPage(currentPage, itemsPerPage);
+        throw err;
+      }
+    },
+    [clientUpdateBottle, fetchPage, currentPage, itemsPerPage]
+  );
+
+  const filteredCount = labels.length;
+  const categories = useMemo(() => {
+    const setCat = new Set<string>();
+    labels.forEach((l: any) => {
+      const c = l.category ?? l.bottle?.category;
+      if (c) setCat.add(c);
+    });
+    return Array.from(setCat).sort();
+  }, [labels]);
 
   return {
-    labels: paginatedLabels,
-    allLabels: bottleLabels,
-    filteredCount: filteredLabels.length,
-    totalCount: bottleLabels?.length || 0,
+    labels,
+    allLabels: labels,
+    filteredCount,
+    totalCount,
     isLoading,
     error,
     refreshData,
@@ -149,7 +157,9 @@ export function useBottleLabelManager() {
     itemsPerPage,
     setItemsPerPage,
 
-    // Funciones de sincronización
+    // Sincronización (delegada al cliente)
     synchronizeBottles,
+    // Actualizar botella (delegado al cliente)
+    updateBottle,
   };
 }

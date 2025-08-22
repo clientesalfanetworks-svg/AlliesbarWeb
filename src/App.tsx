@@ -68,7 +68,6 @@ function App() {
             <Route
               path="/profile"
               element={
-
                 <LayeredProviders features={[Feature.USER]}>
                   <Profile />
                 </LayeredProviders>
@@ -149,6 +148,7 @@ function App() {
                 </RoleProtectedRoute>
               }
             />
+
 
             <Route
               path="/pqr"

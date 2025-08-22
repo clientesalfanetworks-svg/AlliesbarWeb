@@ -211,13 +211,14 @@ export const DataTable: React.FC<DataTableProps> = ({
               <div className="mt-4 flex justify-end">
                 <button
                   className="flex items-center space-x-1 bg-accent hover:bg-accent-dark text-white rounded-lg px-3 py-2 text-sm transition-colors"
+
                   onClick={(e) => {
                     e.stopPropagation();
                     onRowClick && onRowClick(item);
                   }}
+                  aria-label="View details"
                 >
                   <FaEye />
-                  <span>Details</span>
                 </button>
               </div>
             </div>
@@ -280,7 +281,6 @@ export const DataTable: React.FC<DataTableProps> = ({
                       {[{  // IMPORTANT!! SI ALGUNA VEZ SE NECESITA QUITAR EL VIEW POR DEFECTO, HACERLO AQUÍ
                         label: "View Details",
                         onClick: (e: any) => {
-                          console.log("Entra aqui+++")
                           // e.stopPropagation();
                           onRowClick && onRowClick(item);
                         },
@@ -298,6 +298,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                           </button>
                         </Tooltip>
                       ))}
+
                     </td>
                   )}
                 </tr>
@@ -467,18 +468,46 @@ export const DataTable: React.FC<DataTableProps> = ({
     }
   };
 
+  // Helper function to determine grid columns based on item count
+  const getGridColumns = (count: number) => {
+    switch (count) {
+      case 1: return 'grid-cols-1';
+      case 2: return 'grid-cols-2';
+      case 3: return 'grid-cols-1 md:grid-cols-3';
+      case 4: return 'grid-cols-2 md:grid-cols-4';
+      case 5: return 'grid-cols-2 md:grid-cols-5';
+      case 6: return 'grid-cols-2 md:grid-cols-3 lg:grid-cols-6';
+      default: return 'grid-cols-2 md:grid-cols-4';
+    }
+  };
+
+  // Helper function to get default colors for metrics
+  const getDefaultColor = (index: number) => {
+    const colors = [
+      'text-blue-600',
+      'text-green-600',
+      'text-yellow-600',
+      'text-purple-600',
+      'text-pink-600',
+      'text-red-600'
+    ];
+    return colors[index % colors.length];
+  };
+
   return (
     <div className="w-full">
       {/* Summary cards */}
       {summaryData && summaryData.length > 0 && (
-        <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200 mb-6">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 mb-6 overflow-hidden">
+          <div className={`grid ${getGridColumns(summaryData.length)} divide-x divide-gray-100`}>
             {summaryData.map((item, index) => (
-              <div key={index} className="text-center">
-                <p className="text-sm text-gray-500">{item.title}</p>
-                <p
-                  className={`text-2xl font-bold ${item.color || "text-gray-800"}`}
-                >
+
+              <div 
+                key={index} 
+                className={`py-6 px-4 flex flex-col items-center justify-center transition-all duration-200 hover:bg-gray-50`}
+              >
+                <p className="text-sm text-gray-500 uppercase font-medium tracking-wide mb-1">{item.title}</p>
+                <p className={`text-3xl font-bold ${item.color || getDefaultColor(index)}`}>
                   {item.value}
                 </p>
               </div>
