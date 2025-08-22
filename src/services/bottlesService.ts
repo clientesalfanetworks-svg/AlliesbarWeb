@@ -15,19 +15,6 @@ class BottlesService {
     }
   }
 
-  async getOneBottleClient(id: number): Promise<any> {
-    try {
-      const response = await api.get(`/client-bottle/${id}`);
-      if (!response.status || response.status !== 200) {
-        throw new Error("Error fetching bottle");
-      }
-      return await response.data;
-    } catch (error) {
-      console.error("Error fetching bottle:", error);
-      throw error;
-    }
-  }
-
   async getCatalogBottles(): Promise<any> {
     try {
       const response = await api.get("/bottle");
@@ -47,17 +34,17 @@ class BottlesService {
       const formData = new FormData();
 
       // Añadir todos los campos al FormData
-      formData.append("name", bottleData.name);
-      formData.append("brand", bottleData.brand);
-      formData.append("type", bottleData.type);
-      formData.append("category", bottleData.category);
-      formData.append("color", bottleData.color);
-      formData.append("milliliters", bottleData.milliliters.toString());
-      formData.append("height", bottleData.height.toString());
-      formData.append("countryOfOrigin", bottleData.countryOfOrigin);
-      formData.append("manufacture", bottleData.manufacture);
-      formData.append("cost", bottleData.cost.toString());
-      formData.append("retailPrice", bottleData.retailPrice.toString());
+      formData.append("name", bottleData.name || "");
+      formData.append("brand", bottleData.brand || "");
+      formData.append("type", bottleData.type || "");
+      formData.append("category", bottleData.category || "");
+      formData.append("color", bottleData.color || "");
+      formData.append("milliliters", bottleData.milliliters?.toString() || "0");
+      formData.append("height", bottleData.height?.toString() || "0");
+      formData.append("countryOfOrigin", bottleData.countryOfOrigin || "");
+      formData.append("manufacture", bottleData.manufacture || "");
+      formData.append("cost", bottleData.cost?.toString() || "0");
+      formData.append("retailPrice", bottleData.retailPrice?.toString() || "0");
       formData.append("container", bottleData.container || "");
 
       // Campos opcionales
@@ -83,22 +70,6 @@ class BottlesService {
       return await response.data;
     } catch (error) {
       console.error("Error creating bottle:", error);
-      throw error;
-    }
-  }
-
-  async synchronizeBottles(): Promise<any> {
-    try {
-      const response = await api.post("/client-bottle/sync");
-      if (
-        !response.status ||
-        !(response.status >= 200 && response.status < 300)
-      ) {
-        throw new Error("Error synchronizing bottles");
-      }
-      return await response.data;
-    } catch (error) {
-      console.error("Error synchronizing bottles+++:", error);
       throw error;
     }
   }

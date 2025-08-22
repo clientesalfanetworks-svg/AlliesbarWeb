@@ -96,7 +96,7 @@ function App() {
                   >
                     <LayeredProviders
                       features={[
-                        Feature.BOTTLES,
+                        Feature.BOTTLES_CLIENT,
                         Feature.INVENTORY,
                         Feature.STATION,
                         Feature.INVENTORY_LABEL,
@@ -178,8 +178,6 @@ function App() {
                   >
                     <LayeredProviders
                       features={[
-                        Feature.BOTTLES_LABEL,
-                        Feature.BOTTLES,
                         Feature.BOTTLES_CLIENT,
                         Feature.PQR,
                       ]}

@@ -33,8 +33,27 @@ const BottleLabelDetailModal: React.FC<BottleLabelDetailModalProps> = ({
   // Don't render if not open or no label
   if (!isOpen || !label) return null;
 
-  const { bottle, QR } = label;
-  const productionDate = bottle.productionDate ? new Date(bottle.productionDate).toLocaleDateString() : 'N/A';
+  // support two shapes:
+  //  - label = { bottle: { ... }, QR: 'data:...' }  (old label wrapper)
+  //  - label = { id, name, photo, productionDate, QR, ... } (direct bottle object)
+  const bottle = (label as any)?.bottle ?? (label as any);
+  const QR =
+    (label as any)?.QR ??
+    (label as any)?.QRCode ??
+    (bottle as any)?.QR ??
+    (bottle as any)?.QRCode ??
+    (bottle as any)?.qr ??
+    null;
+
+  const productionDate = bottle?.productionDate
+    ? (() => {
+        try {
+          return new Date(bottle.productionDate).toLocaleDateString();
+        } catch {
+          return String(bottle.productionDate);
+        }
+      })()
+    : 'N/A';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
@@ -276,12 +295,12 @@ const BottleLabelDetailModal: React.FC<BottleLabelDetailModalProps> = ({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="bg-gray-50 rounded-lg p-4 text-center">
                   <p className="text-sm font-medium text-gray-500 uppercase mb-1">Cost Price</p>
-                  <p className="text-2xl font-bold text-gray-700">${bottle.cost.toFixed(2)}</p>
+                  <p className="text-2xl font-bold text-gray-700">${Number(bottle?.cost ?? 0).toFixed(2)}</p>
                 </div>
                 
                 <div className="bg-accent/10 rounded-lg p-4 text-center">
                   <p className="text-sm font-medium text-accent uppercase mb-1">Retail Price</p>
-                  <p className="text-2xl font-bold text-accent">${bottle.retailPrice.toFixed(2)}</p>
+                  <p className="text-2xl font-bold text-accent">${Number(bottle?.retailPrice ?? 0).toFixed(2)}</p>
                 </div>
               </div>
               
@@ -302,7 +321,7 @@ const BottleLabelDetailModal: React.FC<BottleLabelDetailModalProps> = ({
         {/* Footer with actions - always visible */}
         <div className="bg-gray-50 p-3 border-t flex justify-between items-center flex-shrink-0 rounded-b-2xl">
           <p className="text-xs text-gray-500">
-            ID: <span className="font-mono">{bottle.id || 'Not available'}</span>
+            ID: <span className="font-mono">{bottle?.id ?? 'Not available'}</span>
           </p>
           <button
             onClick={onClose}

@@ -61,7 +61,7 @@ export function AddBottleModal({
     photoScannerOpen,
     handlePhotoScanResult,
     handlePhotoScannerClose,
-  } = useAddBottleModal(onClose);
+  } = useAddBottleModal(open, onClose);
   // NUEVO: Estado para controlar el modal de impresión y los IDs de inventario recién creados
   const [printModalOpen, setPrintModalOpen] = React.useState(false);
   const [createdInventoryIds, setCreatedInventoryIds] = React.useState<
@@ -290,9 +290,9 @@ export function AddBottleModal({
                           filteredBottles.map((bottle) => (
                             <button
                               key={bottle.id}
-                              className={`w-full text-left px-3 py-2 hover:bg-navy-50 ${selectedBottleId === bottle.id ? "bg-amber-100 font-bold" : ""}`}
+                              className={`w-full text-left px-3 py-2 hover:bg-navy-50 ${selectedBottleId === String(bottle.id) ? "bg-amber-100 font-bold" : ""}`}
                               onClick={() =>
-                                handleBottleSelect(bottle.id || "")
+                                handleBottleSelect(String(bottle.id) || "")
                               }
                             >
                               <div className="flex flex-col">

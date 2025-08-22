@@ -22,8 +22,8 @@ const Catalog = () => {
   // Filtrar botellas por búsqueda
   const filteredBottles = bottles.filter(bottle =>
     bottle.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    bottle.brand.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    bottle.category.toLowerCase().includes(searchTerm.toLowerCase())
+    bottle.brand?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    bottle.category?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   // Manejar refresh

@@ -60,6 +60,7 @@ const bottleSchema = z.object({
   container: z.string().optional(),
   QRCode: z.string().optional(),
   productionDate: z.string().optional(),
+  id: z.number().or(z.string()).optional(),
 });
 
 type BottleFormData = z.infer<typeof bottleSchema>;
