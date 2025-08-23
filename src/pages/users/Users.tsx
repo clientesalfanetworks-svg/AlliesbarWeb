@@ -5,7 +5,10 @@ import { AddUserModal } from "@/components/users/AddUserModal";
 import { useUserContext } from "../../context/UserContext";
 import { Toast } from "@/components/ui/Toast";
 import type { Status } from "@/core/models/user";
-import { FaUserPlus, FaUsers } from "react-icons/fa";
+import { FaSearch, FaUserPlus, FaUsers } from "react-icons/fa";
+import { useUser } from "@/hooks/useUser";
+import Header from "@/components/ui/Header";
+import HeaderFilters from "@/components/ui/HeaderFilter";
 
 export default function Users() {
   const [isAddUserModalOpen, setIsAddUserModalOpen] = useState(false);
@@ -16,6 +19,11 @@ export default function Users() {
     type: "success" | "error";
     message: string;
   } | null>(null);
+  const [currentFilters, setCurrentFilters] = useState<{ search: string }>({
+    search: ""
+  })
+
+  const { hasPermision } = useUser();
 
   // Usar el contexto para acceder a los datos y funciones
   const {
@@ -29,13 +37,15 @@ export default function Users() {
     clearError,
   } = useUserContext();
 
+
+
   // Filtrar usuarios según el término de búsqueda
   const filteredUsers = searchTerm
     ? users.filter(
-        (user) =>
-          user.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          user.email?.toLowerCase().includes(searchTerm.toLowerCase()),
-      )
+      (user) =>
+        user.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        user.email?.toLowerCase().includes(searchTerm.toLowerCase()),
+    )
     : users;
 
   // Calcular paginación
@@ -142,15 +152,29 @@ export default function Users() {
   return (
     <div className="p-4 bg-gray-50 min-h-screen">
       <div className="container mx-auto max-w-7xl">
-        <UsersHeader
-          onAddBtn={handleOpenAddUserModal}
-          onSearch={handleSearch}
-          totalItems={totalItems}
+        <Header
+          handleOnAdd={hasPermision({
+            action: "create",
+            resource: "user"
+          }) ? handleOpenAddUserModal : undefined}
           title="User Management"
-          icon={FaUsers}
-          itemsName="users"
-          labelAddBtn="Add User"
-          btnAddIcon={FaUserPlus}
+          iconAdd={FaUsers}
+          labelAdd="Add User"
+          filters={
+            <HeaderFilters
+              filters={{
+                search: searchTerm
+              }}
+              onFiltersChange={(e) => {
+                handleSearch(e.search!)
+              }}
+              filterConfigs={[]}
+              searchConfig={{
+                key: "search",
+                placeholder: "Search users...",
+                icon: <FaSearch />,
+              }}
+            />}
         />
 
         <UsersTable

@@ -1,9 +1,6 @@
 import { useEffect, useState } from "react";
-import { FaCalendarAlt, FaPlus, FaSearch } from "react-icons/fa";
-import InventoryFilters from "@/components/ui/filters/InventoryFilters";
-import { FaPlus, FaSyncAlt } from "react-icons/fa";
+import { FaCalendarAlt, FaPlus, FaSearch, } from "react-icons/fa";
 import DataTable from "@/components/ui/tables/DataTable";
-import InventoryFilters from "@/components/ui/fliters/InventoryFilters";
 import { useStations } from "@/context/StationContext";
 import { useInventories } from "@/context/InventoryContext";
 import type { Inventory } from "@/core/models/inventory";
@@ -13,10 +10,10 @@ import AddBottleModal from "@/components/bottles/AddBottleModal";
 import AddBottleDetailsModal from "@/components/inventory/AddBottleDetailsModal";
 import { MdLocalBar } from "react-icons/md";
 import InventoryDetailsModal from "@/components/inventory/InventoryDetailsModal";
-import { DataTable } from "@/components/ui/tables/DataTable";
 import Header from "@/components/ui/Header";
 import type { FilterConfig } from "@/components/ui/HeaderFilter";
 import HeaderFilters from "@/components/ui/HeaderFilter";
+import { useUser } from "@/hooks/useUser";
 
 export default function Inventory() {
   const { stations, fetchStations } = useStations();
@@ -32,6 +29,8 @@ export default function Inventory() {
     fetchPaginatedInventories,
     clearMessages,
   } = useInventories();
+
+  const { hasPermision } = useUser();
 
   // --- MODAL STATE PARA AGREGAR INVENTARIO ---
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -96,7 +95,7 @@ export default function Inventory() {
       </div>
     ) : null;
 
- 
+
   useEffect(() => {
     fetchStations();
     fetchPaginatedInventories();
@@ -111,7 +110,7 @@ export default function Inventory() {
     currentFilters.search,
   ]);
 
- 
+
 
   const applyFilters = () => {
     fetchPaginatedInventories();
@@ -300,7 +299,7 @@ export default function Inventory() {
     }, [])
     .sort((a, b) => a.name.localeCompare(b.name));
 
-    const inventoryFilterConfigs: FilterConfig[] = [
+  const inventoryFilterConfigs: FilterConfig[] = [
     {
       key: "status",
       type: "select",
@@ -321,9 +320,9 @@ export default function Inventory() {
       type: "select",
       label: "Bottle",
       placeholder: "All bottles",
-      options: uniqueBottles.map(bottle => ({ 
-        value: bottle.id, 
-        label: bottle.name 
+      options: uniqueBottles.map(bottle => ({
+        value: bottle.id,
+        label: bottle.name
       })),
       width: "w-full",
       transform: (value: string) => value ? parseInt(value) : undefined,
@@ -333,9 +332,9 @@ export default function Inventory() {
       type: "select",
       label: "Station",
       placeholder: "All stations",
-      options: stations.map(station => ({ 
-        value: station.id!, 
-        label: station.type 
+      options: stations.map(station => ({
+        value: station.id!,
+        label: station.type
       })),
       width: "w-full",
       transform: (value: string) => value ? parseInt(value) : undefined,
@@ -359,7 +358,10 @@ export default function Inventory() {
       <div className="max-w-7xl mx-auto">
         <Header
           title="Inventory"
-          handleOnAdd={handleOpenAddModal}
+          handleOnAdd={hasPermision({
+            action: "create",
+            resource: "inventory"
+          }) ? handleOpenAddModal : undefined}
           iconAdd={FaPlus}
           labelAdd="Add Bottle"
           filters={

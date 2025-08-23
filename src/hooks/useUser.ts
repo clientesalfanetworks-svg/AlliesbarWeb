@@ -1,14 +1,16 @@
 import { useState, useEffect } from "react";
 import { jwtDecode } from "jwt-decode";
 import type { UserInfo } from "../core/models/types";
+import type { Permission } from "@/core/models/permission";
 
 export const useUser = () => {
   const [user, setUser] = useState<UserInfo | null>(null);
+  const [permissions, setPermissions] = useState<Omit<Permission, "id" | "description">[]>([]);
   const [loading, setLoading] = useState(false);
 
   const initializeUser = () => {
     setLoading(true);
-    
+
     try {
       const token = localStorage.getItem("token");
 
@@ -16,6 +18,8 @@ export const useUser = () => {
         try {
           const decoded = jwtDecode<UserInfo>(token);
           setUser(decoded);
+          const permissions = decoded?.roles?.map(role => role.permissions).flat() as Permission[] || [];
+          setPermissions(permissions);
         } catch (error) {
           localStorage.removeItem("token");
           setUser(null);
@@ -31,7 +35,7 @@ export const useUser = () => {
   };
 
   useEffect(() => {
-    
+
     // Inicializar al montar
     initializeUser();
 
@@ -56,6 +60,10 @@ export const useUser = () => {
     };
   }, []);
 
+  const hasPermision = (requiredPermission: Omit<Permission, "id" | "description">) => {
+    return permissions.some(p => p.action === requiredPermission.action && p.resource === requiredPermission.resource);
+  }
+
 
 
   // Extraer nombre y apellido del campo name del JWT
@@ -77,6 +85,7 @@ export const useUser = () => {
   return {
     user,
     ...getUserNames(),
-    loading
+    loading,
+    hasPermision
   };
 };

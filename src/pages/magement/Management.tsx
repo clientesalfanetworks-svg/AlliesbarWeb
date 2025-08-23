@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { FaExclamationTriangle, FaSpinner } from "react-icons/fa";
 import QRScanner from "@/components/ui/QrScanner";
 import { useInventories } from "@/context/InventoryContext";
@@ -7,18 +7,17 @@ import CheckoutFlow from "@/components/management/Checkout";
 import CheckinFlow from "@/components/management/Checkin";
 import StartScreen from "@/components/sensor/Start";
 
-type FlowType = "checkout" | "checkin" | "broken" | "courtesy" | null;
 type ActionType = "checkout" | "checkin" | "broken" | "courtesy" | null;
 
 export default function InventoryManagement({
 }) {
   const { fecthInventory, loading } = useInventories();
   const [showScanner, setShowScanner] = useState(false);
-  const [currentFlow, setCurrentFlow] = useState<FlowType>(null);
+  const [currentFlow, setCurrentFlow] = useState<ActionType>("checkout");
   const [actionType, setActionType] = useState<ActionType>(null);
   const [scannedInventory, setScannedInventory] = useState<any>(undefined);
   const [error, setError] = useState<string | null>(null);
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(2);
 
   const handleQRScan = async (inventoryId: string) => {
     setShowScanner(false);
@@ -53,6 +52,10 @@ export default function InventoryManagement({
       console.error(err);
     }
   };
+
+  useEffect(() => {
+    handleQRScan("81")
+  }, [])
 
   const resetFlow = () => {
     setCurrentFlow(null);

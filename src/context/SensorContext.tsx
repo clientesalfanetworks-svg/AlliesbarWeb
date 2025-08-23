@@ -105,7 +105,6 @@ export function SensorProvider({ children }: { children: React.ReactNode }) {
         audio: false,
       });
 
-      console.log("Stream obtained successfully.", stream);
 
       setCameraStream(stream);
     } catch (error) {

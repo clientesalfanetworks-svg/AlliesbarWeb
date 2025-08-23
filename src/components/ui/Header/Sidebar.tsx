@@ -325,7 +325,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
   const userPermissions = useMemo(() => {
     const permissions = user?.roles?.map(role => role.permissions).flat() as Permission[] || [];
     return permissions;
-  }, [loading]);
+  }, [loading, user]);
 
   const isSuperAdmin = user?.isSuperAdmin;
 
@@ -364,7 +364,9 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
           name: "Bottle scanner",
           path: "/checkout",
           icon: FaQrcode,
-          permissions: [{ action: "checkout", resource: "inventory" }, { action: "checkin", resource: "inventory" }],
+          permissions: [{ action: "checkout", resource: "inventory" }, { action: "checkin", resource: "inventory" }, {
+            action: "broken", resource: "inventory"
+          }, { action: "courtesy", resource: "inventory" }],
         },
         {
           name: "Labels",

@@ -84,10 +84,10 @@ function App() {
                 >
                   <LayeredProviders
                     features={[
-                      Feature.BOTTLES,
                       Feature.INVENTORY,
                       Feature.STATION,
                       Feature.INVENTORY_LABEL,
+                      Feature.BOTTLES_CLIENT
                     ]}
                   >
                     <Inventory />
@@ -184,8 +184,6 @@ function App() {
                 >
                   <LayeredProviders
                     features={[
-                      Feature.BOTTLES_LABEL,
-                      Feature.BOTTLES,
                       Feature.BOTTLES_CLIENT,
                       Feature.PQR,
                     ]}
@@ -238,7 +236,7 @@ function App() {
                     { action: 'delete', resource: 'user' },
                   ]}
                 >
-                  <LayeredProviders features={[Feature.USER]}>
+                  <LayeredProviders features={[Feature.USER, Feature.ROLE]}>
                     <Users />
                   </LayeredProviders>
                 </RoleProtectedRoute>

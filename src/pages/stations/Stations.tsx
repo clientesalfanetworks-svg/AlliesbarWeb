@@ -1,13 +1,17 @@
 import { useState, useEffect } from "react";
 import { useStations } from "@/context/StationContext";
 import { Toast } from "@/components/ui/Toast";
-import { StationsHeader } from "@/components/stations/StationsHeader";
 import { StationsTable } from "@/components/stations/StationsTable";
 import { StationModal } from "@/components/stations/StationModal";
 import { StationSettingsModal } from "@/components/stations/StationSettingsModal";
 import type { Station } from "@/core/models/station";
+import Header from "@/components/ui/Header";
+import { FaPlus } from "react-icons/fa";
+import HeaderFilters from "@/components/ui/HeaderFilter";
+import { useUser } from "@/hooks/useUser";
 
 export default function Stations() {
+  const { hasPermision } = useUser();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [editStation, setEditStation] = useState<any | null>(null);
@@ -33,13 +37,13 @@ export default function Stations() {
   // Filter stations by search term
   const filteredStations = searchTerm
     ? stations.filter(
-        (station) =>
-          station.type?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          station.shedule?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          station.days_attention
-            ?.toLowerCase()
-            .includes(searchTerm.toLowerCase()),
-      )
+      (station) =>
+        station.type?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        station.shedule?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        station.days_attention
+          ?.toLowerCase()
+          .includes(searchTerm.toLowerCase()),
+    )
     : stations;
 
   // Pagination logic
@@ -179,10 +183,29 @@ export default function Stations() {
   return (
     <div className="p-4 bg-gray-50 min-h-screen">
       <div className="container mx-auto max-w-7xl">
-        <StationsHeader
-          onAdd={handleOpenAddModal}
-          onSearch={handleSearch}
-          totalStations={totalItems}
+
+        <Header
+          handleOnAdd={hasPermision({
+            action: "create",
+            resource: "station"
+          }) ? handleOpenAddModal : undefined}
+          labelAdd="Add Station"
+          iconAdd={FaPlus}
+          title="Station Management"
+          filters={
+            <HeaderFilters
+              filters={{
+                search: searchTerm
+              }}
+              onFiltersChange={(e) => {
+                handleSearch(e.search!);
+              }}
+              searchConfig={{
+                placeholder: "Search stations...",
+                key: "search",
+              }}
+              filterConfigs={[]}
+            />}
         />
         <StationsTable
           stations={currentStations}
@@ -205,7 +228,7 @@ export default function Stations() {
         )}
         {isSettingsModalOpen && (
           <StationSettingsModal
-            onSave={() => {}}
+            onSave={() => { }}
             onClose={() => {
               setIsSettingsModalOpen(false);
             }}

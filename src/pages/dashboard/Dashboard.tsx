@@ -60,7 +60,7 @@ export default function Dashboard() {
     if (userLoading) {
       return;
     }
-  
+
     if (user !== null && !user.isSuperAdmin) {
       updateFilters({
         sortBy: "updatedAt-desc",
@@ -78,7 +78,7 @@ export default function Dashboard() {
       setBottleLevelsData([]);
     }
   }, [user, userLoading]);
-  
+
   useEffect(() => {
     // Solo calcular si hay inventarios Y el usuario NO es super admin
     if (inventories?.length > 0 && user && !user.isSuperAdmin) {
@@ -96,6 +96,12 @@ export default function Dashboard() {
       setBottleLevelsData([]);
     }
   }, [inventories, user, userLoading]);
+
+  useEffect(() => {
+  if (Object.keys(bottleLevels).length > 0 && user && !user.isSuperAdmin) {
+    prepareChartData();
+  }
+}, [bottleLevels, user]);
 
   // Preparar datos para gráficas
   const prepareChartData = () => {
@@ -180,17 +186,15 @@ export default function Dashboard() {
           .getHours()
           .toString()
 
-          .padStart(2, "0")}:${date.getMinutes().toString().padStart(2, "0")} ${
-          date.getHours() >= 12 ? "PM" : "AM"
-        }`;
+          .padStart(2, "0")}:${date.getMinutes().toString().padStart(2, "0")} ${date.getHours() >= 12 ? "PM" : "AM"
+          }`;
       } else {
         formattedDate = `${date.toLocaleDateString()}, ${date
           .getHours()
           .toString()
 
-          .padStart(2, "0")}:${date.getMinutes().toString().padStart(2, "0")} ${
-          date.getHours() >= 12 ? "PM" : "AM"
-        }`;
+          .padStart(2, "0")}:${date.getMinutes().toString().padStart(2, "0")} ${date.getHours() >= 12 ? "PM" : "AM"
+          }`;
       }
 
       return {
