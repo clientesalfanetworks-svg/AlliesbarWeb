@@ -1,91 +1,79 @@
-import { useState } from 'react';
-import { FaSearch, FaFilter, FaSortAmountDown, FaTimes } from 'react-icons/fa';
-
-interface FilterOptions {
-  search: string;
-  type: string;
-  status: string;
-  priceRange: [number, number];
-  sortBy: string;
-}
+import { useEffect, useState } from "react";
+import { FaFilter, FaTimes } from "react-icons/fa";
+import Search from "../ui/Search";
+import type { FilterClientBottle, TypeBottleClient, CategoryBottleClient, ColorClient } from "@/core/models/bottle";
+import { bottleTypes, bottleCategories, bottleColors } from "@/core/models/bottle";
 
 interface BottleFiltersProps {
-  filters: FilterOptions;
-  onFiltersChange: (filters: FilterOptions) => void;
-  onReset: () => void;
+  initialFilters?: Partial<FilterClientBottle>;
+  onApply: (filters: Partial<FilterClientBottle>) => void;
+  onReset?: () => void;
 }
 
-export default function BottleFilters({ filters, onFiltersChange, onReset }: BottleFiltersProps) {
+export default function BottleFilters({ initialFilters, onApply, onReset }: BottleFiltersProps) {
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [search, setSearch] = useState<string>(initialFilters?.search ?? "");
+  const [brand, setBrand] = useState<string>(initialFilters?.brand ?? "");
+  const [type, setType] = useState<string | undefined>(initialFilters?.type ?? "");
+  const [category, setCategory] = useState<string | undefined>(initialFilters?.category ?? "");
+  const [color, setColor] = useState<string | undefined>(initialFilters?.color ?? "");
 
-  const handleFilterChange = (key: keyof FilterOptions, value: any) => {
-    onFiltersChange({
-      ...filters,
-      [key]: value
-    });
+  useEffect(() => {
+    setSearch(initialFilters?.search ?? "");
+    setBrand(initialFilters?.brand ?? "");
+    setType(initialFilters?.type ?? "");
+    setCategory(initialFilters?.category ?? "");
+    setColor(initialFilters?.color ?? "");
+  }, [initialFilters]);
+
+  const apply = () => {
+    const payload: Partial<FilterClientBottle> = {};
+    if (search.trim()) payload.search = search.trim();
+    if (brand.trim()) payload.brand = brand.trim();
+    if (type) payload.type = (type as TypeBottleClient) || undefined;
+    if (category) payload.category = (category as CategoryBottleClient) || undefined;
+    if (color) payload.color = (color as ColorClient) || undefined;
+    onApply(payload);
   };
 
-  const bottleTypes = [
-    'All Types',
-    'Whiskey',
-    'Vodka',
-    'Rum',
-    'Gin',
-    'Tequila',
-    'Wine',
-    'Beer',
-    'Liqueur'
-  ];
-
-  const statusOptions = [
-    { value: '', label: 'All Status' },
-    { value: 'full', label: 'Full' },
-    { value: 'partial', label: 'Partial' },
-    { value: 'empty', label: 'Empty' }
-  ];
-
-  const sortOptions = [
-    { value: 'name', label: 'Name A-Z' },
-    { value: 'name-desc', label: 'Name Z-A' },
-    { value: 'price', label: 'Price Low-High' },
-    { value: 'price-desc', label: 'Price High-Low' },
-    { value: 'level', label: 'Level Low-High' },
-    { value: 'level-desc', label: 'Level High-Low' },
-    { value: 'updated', label: 'Recently Updated' }
-  ];
+  const reset = () => {
+    setSearch("");
+    setBrand("");
+    setType("");
+    setCategory("");
+    setColor("");
+    onReset && onReset();
+  };
 
   return (
     <div className="bg-white rounded-xl shadow-lg p-6 mb-6 border border-gray-100">
-      {/* Basic Filters Row */}
       <div className="flex flex-col lg:flex-row gap-4 items-center">
-        {/* Search */}
-        <div className="relative flex-1 min-w-0">
-          <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-          <input
-            type="text"
-            placeholder="Search bottles..."
-            value={filters.search}
-            onChange={(e) => handleFilterChange('search', e.target.value)}
-            className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent/20 focus:border-accent transition-colors"
-          />
-        </div>
+        <Search
+          value={search}
+          onChange={(v) => setSearch(v)}
+          placeholder="Search by name, brand or barcode..."
+        />
 
-        {/* Quick Actions */}
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
           <button
-            onClick={() => setShowAdvanced(!showAdvanced)}
+            onClick={() => setShowAdvanced((s) => !s)}
             className={`flex items-center px-4 py-3 rounded-lg font-medium transition-all ${
-              showAdvanced 
-                ? 'bg-accent text-dark' 
-                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+              showAdvanced ? "bg-accent text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"
             }`}
           >
             <FaFilter className="mr-2" />
             Filters
           </button>
-          
+
           <button
-            onClick={onReset}
+            onClick={apply}
+            className="flex items-center px-4 py-3 bg-accent text-white rounded-lg hover:opacity-95 transition"
+          >
+            Apply
+          </button>
+
+          <button
+            onClick={reset}
             className="flex items-center px-4 py-3 bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-200 transition-colors"
             title="Reset Filters"
           >
@@ -95,86 +83,69 @@ export default function BottleFilters({ filters, onFiltersChange, onReset }: Bot
         </div>
       </div>
 
-      {/* Advanced Filters */}
       {showAdvanced && (
         <div className="mt-6 pt-6 border-t border-gray-200">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {/* Type Filter */}
+            {/* Brand */}
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">
-                Bottle Type
-              </label>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">Brand</label>
+              <input
+                value={brand}
+                onChange={(e) => setBrand(e.target.value)}
+                className="w-full p-3 border border-gray-300 rounded-lg"
+                placeholder="Brand"
+              />
+            </div>
+
+            {/* Type */}
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">Type</label>
               <select
-                value={filters.type}
-                onChange={(e) => handleFilterChange('type', e.target.value)}
-                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent/20 focus:border-accent transition-colors"
+                value={type}
+                onChange={(e) => setType(e.target.value)}
+                className="w-full p-3 border border-gray-300 rounded-lg"
               >
-                {bottleTypes.map(type => (
-                  <option key={type} value={type === 'All Types' ? '' : type}>
-                    {type}
+                <option value="">All Types</option>
+                {Object.entries(bottleTypes).map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label}
                   </option>
                 ))}
               </select>
             </div>
 
-            {/* Status Filter */}
+            {/* Category */}
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">
-                Status
-              </label>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">Category</label>
               <select
-                value={filters.status}
-                onChange={(e) => handleFilterChange('status', e.target.value)}
-                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent/20 focus:border-accent transition-colors"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="w-full p-3 border border-gray-300 rounded-lg"
               >
-                {statusOptions.map(option => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
+                <option value="">All Categories</option>
+                {Object.entries(bottleCategories).map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label}
                   </option>
                 ))}
               </select>
             </div>
 
-            {/* Sort By */}
+            {/* Color */}
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">
-                <FaSortAmountDown className="inline mr-1" />
-                Sort By
-              </label>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">Color</label>
               <select
-                value={filters.sortBy}
-                onChange={(e) => handleFilterChange('sortBy', e.target.value)}
-                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent/20 focus:border-accent transition-colors"
+                value={color}
+                onChange={(e) => setColor(e.target.value)}
+                className="w-full p-3 border border-gray-300 rounded-lg"
               >
-                {sortOptions.map(option => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
+                <option value="">Any Color</option>
+                {Object.entries(bottleColors).map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label}
                   </option>
                 ))}
               </select>
-            </div>
-
-            {/* Price Range */}
-            <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">
-                Price Range
-              </label>
-              <div className="flex gap-2">
-                <input
-                  type="number"
-                  placeholder="Min"
-                  value={filters.priceRange[0] || ''}
-                  onChange={(e) => handleFilterChange('priceRange', [Number(e.target.value) || 0, filters.priceRange[1]])}
-                  className="w-1/2 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent/20 focus:border-accent transition-colors"
-                />
-                <input
-                  type="number"
-                  placeholder="Max"
-                  value={filters.priceRange[1] || ''}
-                  onChange={(e) => handleFilterChange('priceRange', [filters.priceRange[0], Number(e.target.value) || 1000])}
-                  className="w-1/2 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent/20 focus:border-accent transition-colors"
-                />
-              </div>
             </div>
           </div>
         </div>

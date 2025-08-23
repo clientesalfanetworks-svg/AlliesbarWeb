@@ -1,13 +1,19 @@
 import { useState, useEffect } from "react";
-import { UsersHeader } from "@/components/users/UsersHeader";
 import { UsersTable } from "@/components/users/UsersTable";
 import { AddUserModal } from "@/components/users/AddUserModal";
 import { useUserContext } from "../../context/UserContext";
 import { Toast } from "@/components/ui/Toast";
-import type { Status } from "@/core/models/user";
+import type { User, Status } from "@/core/models/user";
+import { FaSearch, FaUsers } from "react-icons/fa";
+import { useUser } from "@/hooks/useUser";
+import Header from "@/components/ui/Header";
+import HeaderFilters from "@/components/ui/HeaderFilter";
+import EditUserModal from "@/components/users/EditUserModel";
 
 export default function Users() {
   const [isAddUserModalOpen, setIsAddUserModalOpen] = useState(false);
+  const [isEditUserModalOpen, setIsEditUserModalOpen] = useState(false);
+  const [currentUser, setCurrentUser] = useState<User>();
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [searchTerm, setSearchTerm] = useState("");
@@ -15,6 +21,11 @@ export default function Users() {
     type: "success" | "error";
     message: string;
   } | null>(null);
+  const [currentFilters, setCurrentFilters] = useState<{ search: string }>({
+    search: ""
+  })
+
+  const { hasPermision } = useUser();
 
   // Usar el contexto para acceder a los datos y funciones
   const {
@@ -26,15 +37,20 @@ export default function Users() {
     deleteUser,
     changeUserStatus,
     clearError,
+    clearMessages,
+    successMessage,
+    updateUser
   } = useUserContext();
+
+
 
   // Filtrar usuarios según el término de búsqueda
   const filteredUsers = searchTerm
     ? users.filter(
-        (user) =>
-          user.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          user.email?.toLowerCase().includes(searchTerm.toLowerCase())
-      )
+      (user) =>
+        user.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        user.email?.toLowerCase().includes(searchTerm.toLowerCase()),
+    )
     : users;
 
   // Calcular paginación
@@ -42,7 +58,7 @@ export default function Users() {
   const totalPages = Math.ceil(totalItems / itemsPerPage);
   const currentUsers = filteredUsers.slice(
     (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
+    currentPage * itemsPerPage,
   );
 
   // Cargar usuarios al montar el componente
@@ -74,6 +90,9 @@ export default function Users() {
 
   const handleCloseAddUserModal = () => {
     setIsAddUserModalOpen(false);
+  };
+  const handleCloseEditUserModal = () => {
+    setIsEditUserModalOpen(false);
   };
 
   const handleAddUser = async (userData: any) => {
@@ -138,13 +157,37 @@ export default function Users() {
     setCurrentPage(page);
   };
 
+  const handleEditUser = (user: User) => {
+    setIsEditUserModalOpen(true);
+    setCurrentUser(user);
+  }
+
   return (
     <div className="p-4 bg-gray-50 min-h-screen">
       <div className="container mx-auto max-w-7xl">
-        <UsersHeader
-          onAddUser={handleOpenAddUserModal}
-          onSearch={handleSearch}
-          totalUsers={totalItems}
+        <Header
+          handleOnAdd={hasPermision({
+            action: "create",
+            resource: "user"
+          }) ? handleOpenAddUserModal : undefined}
+          title="User Management"
+          iconAdd={FaUsers}
+          labelAdd="Add User"
+          filters={
+            <HeaderFilters
+              filters={{
+                search: searchTerm
+              }}
+              onFiltersChange={(e) => {
+                handleSearch(e.search!)
+              }}
+              filterConfigs={[]}
+              searchConfig={{
+                key: "search",
+                placeholder: "Search users...",
+                icon: <FaSearch />,
+              }}
+            />}
         />
 
         <UsersTable
@@ -157,6 +200,7 @@ export default function Users() {
           onPageChange={handlePageChange}
           onDeleteUser={handleDeleteUser}
           onChangeStatus={handleChangeStatus}
+          onEditUser={handleEditUser}
         />
 
         <AddUserModal
@@ -166,11 +210,24 @@ export default function Users() {
           isLoading={isLoading}
         />
 
-        {toastMessage && (
+        <EditUserModal
+          isOpen={isEditUserModalOpen}
+          onClose={handleCloseEditUserModal}
+          user={currentUser!}
+          isLoading={isLoading}
+          onUpdateUser={updateUser}
+        />
+
+        {/* Toasts */}
+        {error && (
+          <Toast type="error" message={error} onClose={clearMessages} />
+        )}
+
+        {successMessage && (
           <Toast
-            type={toastMessage.type}
-            message={toastMessage.message}
-            onClose={() => setToastMessage(null)}
+            type="success"
+            message={successMessage}
+            onClose={clearMessages}
           />
         )}
       </div>

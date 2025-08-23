@@ -1,21 +1,31 @@
 import { FaBars } from "react-icons/fa";
 import { Link } from "react-router-dom";
 import Sidebar from "./Sidebar";
-import SearchBar from "./SearchBar";
 import NotificationMenu from "./NotificationMenu";
 import UserMenu from "./UserMenu";
 import { useSidebar } from "@/hooks/useSidebar";
+import { useUser } from "@/hooks/useUser";
 
 export default function Header() {
-  const { isSidebarOpen, sidebarPinned, toggleSidebar, closeSidebar, isLargeScreen } = useSidebar();
+  const {
+    isSidebarOpen,
+    sidebarPinned,
+    toggleSidebar,
+    closeSidebar,
+    isLargeScreen,
+  } = useSidebar();
+  const { user } = useUser();
+  // Show notifications for all except super admins
+  const shouldShowNotifications =
+    user && !user.isSuperAdmin;
+
 
   return (
     <div
-      className={`${
-        sidebarPinned && isLargeScreen ? "md:pl-64" : ""
-      } transition-all duration-300`}
+      className={`${sidebarPinned && isLargeScreen ? "md:pl-64" : ""
+        } transition-all duration-300 `}
     >
-      <header className="bg-primary-gradient text-white shadow-lg fixed top-0 left-0 right-0 z-50">
+      <header className="bg-navy-700 text-white shadow-lg fixed top-0 left-0 right-0 z-50">
         <div className="container mx-auto px-4 py-3 flex items-center justify-between">
           {/* Hamburger menu */}
           <div className="flex items-center space-x-6">
@@ -36,22 +46,16 @@ export default function Header() {
             </div>
           </div>
 
-          {/* Search bar */}
-          <SearchBar />
-
           {/* Right section - notifications & user */}
           <div className="flex items-center space-x-4">
-            <NotificationMenu />
+            {shouldShowNotifications && user && <NotificationMenu />}
             <UserMenu />
           </div>
         </div>
       </header>
 
       {/* Sidebar Component */}
-      <Sidebar
-        isOpen={isSidebarOpen}
-        onClose={closeSidebar}
-      />
+      <Sidebar isOpen={isSidebarOpen} onClose={closeSidebar} />
 
       {/* Spacer for fixed header */}
       <div className="h-16"></div>

@@ -19,6 +19,7 @@ interface UsersTableProps {
   isLoading: boolean;
   onPageChange: (page: number) => void;
   onDeleteUser: (userId: number) => void;
+  onEditUser: (user: User) => void;
   onChangeStatus: (userId: number, status: Status) => void;
 }
 
@@ -31,6 +32,7 @@ export function UsersTable({
   isLoading,
   onPageChange,
   onDeleteUser,
+  onEditUser,
   onChangeStatus,
 }: UsersTableProps) {
   // Calcular el rango de elementos mostrados
@@ -126,11 +128,10 @@ export function UsersTable({
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span
-                      className={`px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                        user.role === "admin"
+                      className={`px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${user.role === "admin"
                           ? "bg-[#092360] bg-opacity-10 text-[#092360]"
                           : "bg-amber-100 text-amber-800"
-                      }`}
+                        }`}
                     >
                       {user.role === "admin" ? "Administrador" : "Usuario"}
                     </span>
@@ -156,7 +157,7 @@ export function UsersTable({
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                     <div className="flex justify-end space-x-2">
-                      <button className="text-[#092360] hover:text-[#092360]/80 bg-[#092360]/10 hover:bg-[#092360]/20 p-2 rounded-full transition-colors">
+                      <button className="text-[#092360] hover:text-[#092360]/80 bg-[#092360]/10 hover:bg-[#092360]/20 p-2 rounded-full transition-colors" onClick={() => onEditUser(user)}>
                         <FaEdit className="text-sm" />
                       </button>
                       <button
@@ -184,22 +185,20 @@ export function UsersTable({
             <button
               onClick={() => onPageChange(currentPage - 1)}
               disabled={currentPage === 1}
-              className={`relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md ${
-                currentPage === 1
+              className={`relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md ${currentPage === 1
                   ? "bg-gray-100 text-gray-400 cursor-not-allowed"
                   : "bg-white text-gray-700 hover:bg-gray-50"
-              }`}
+                }`}
             >
               Anterior
             </button>
             <button
               onClick={() => onPageChange(currentPage + 1)}
               disabled={currentPage === totalPages}
-              className={`ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md ${
-                currentPage === totalPages
+              className={`ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md ${currentPage === totalPages
                   ? "bg-gray-100 text-gray-400 cursor-not-allowed"
                   : "bg-white text-gray-700 hover:bg-gray-50"
-              }`}
+                }`}
             >
               Siguiente
             </button>
@@ -220,11 +219,10 @@ export function UsersTable({
                 <button
                   onClick={() => onPageChange(currentPage - 1)}
                   disabled={currentPage === 1}
-                  className={`relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium ${
-                    currentPage === 1
+                  className={`relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium ${currentPage === 1
                       ? "text-gray-300 cursor-not-allowed"
                       : "text-gray-500 hover:bg-gray-50"
-                  }`}
+                    }`}
                 >
                   <span className="sr-only">Anterior</span>
                   <FaChevronLeft className="h-5 w-5" aria-hidden="true" />
@@ -236,11 +234,10 @@ export function UsersTable({
                     <button
                       key={page}
                       onClick={() => onPageChange(page)}
-                      className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium ${
-                        currentPage === page
+                      className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium ${currentPage === page
                           ? "bg-[#092360] border-[#092360] text-white z-10"
                           : "bg-white border-gray-300 text-gray-500 hover:bg-gray-50"
-                      }`}
+                        }`}
                     >
                       {page}
                     </button>
@@ -250,11 +247,10 @@ export function UsersTable({
                 <button
                   onClick={() => onPageChange(currentPage + 1)}
                   disabled={currentPage === totalPages}
-                  className={`relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium ${
-                    currentPage === totalPages
+                  className={`relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium ${currentPage === totalPages
                       ? "text-gray-300 cursor-not-allowed"
                       : "text-gray-500 hover:bg-gray-50"
-                  }`}
+                    }`}
                 >
                   <span className="sr-only">Siguiente</span>
                   <FaChevronRight className="h-5 w-5" aria-hidden="true" />

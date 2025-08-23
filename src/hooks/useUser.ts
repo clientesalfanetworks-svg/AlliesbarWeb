@@ -1,22 +1,70 @@
 import { useState, useEffect } from "react";
 import { jwtDecode } from "jwt-decode";
 import type { UserInfo } from "../core/models/types";
+import type { Permission } from "@/core/models/permission";
 
 export const useUser = () => {
   const [user, setUser] = useState<UserInfo | null>(null);
+  const [permissions, setPermissions] = useState<Omit<Permission, "id" | "description">[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  const initializeUser = () => {
+    setLoading(true);
+
+    try {
+      const token = localStorage.getItem("token");
+
+      if (token) {
+        try {
+          const decoded = jwtDecode<UserInfo>(token);
+          setUser(decoded);
+          const permissions = decoded?.roles?.map(role => role.permissions).flat() as Permission[] || [];
+          setPermissions(permissions);
+        } catch (error) {
+          localStorage.removeItem("token");
+          setUser(null);
+        }
+      } else {
+        setUser(null);
+      }
+    } catch (error) {
+      setUser(null);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    // Recuperar y decodificar el token JWT
-    const token = localStorage.getItem("token");
-    if (token) {
-      try {
-        const decoded = jwtDecode<UserInfo>(token);
-        setUser(decoded);
-      } catch (error) {
-        console.error("Error al decodificar el token:", error);
+
+    // Inicializar al montar
+    initializeUser();
+
+    // Escuchar cambios en localStorage
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === "token") {
+        initializeUser();
       }
-    }
+    };
+
+    // Escuchar eventos personalizados para cambios en el mismo tab
+    const handleTokenChange = () => {
+      initializeUser();
+    };
+
+    window.addEventListener("storage", handleStorageChange);
+    window.addEventListener("tokenChanged", handleTokenChange);
+
+    return () => {
+      window.removeEventListener("storage", handleStorageChange);
+      window.removeEventListener("tokenChanged", handleTokenChange);
+    };
   }, []);
+
+  const hasPermision = (requiredPermission: Omit<Permission, "id" | "description">) => {
+    return permissions.some(p => p.action === requiredPermission.action && p.resource === requiredPermission.resource);
+  }
+
+
 
   // Extraer nombre y apellido del campo name del JWT
   const getUserNames = () => {
@@ -36,6 +84,8 @@ export const useUser = () => {
 
   return {
     user,
-    ...getUserNames()
+    ...getUserNames(),
+    loading,
+    hasPermision
   };
 };

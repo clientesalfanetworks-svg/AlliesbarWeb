@@ -1,0 +1,122 @@
+export interface Inventory {
+  id: number;
+  id_bottle?: number;
+  lastUseML: number;
+  remainingML: number;
+  status: InventoryStatus;
+  userId: number;
+  sale_price: number;
+  discharge_date: string;
+  discharge_time: string;
+  QRCode: string;
+  reading_type: ReadingType;
+  barcode: string;
+  photo: string;
+  cost: number;
+  current_cost: number;
+  id_station: number;
+  createdAt?: string;
+  updatedAt?: string;
+  bottle?: {
+    id: number;
+    name: string;
+    type: string;
+    category: string;
+    brand: string;
+    color: string;
+    milliliters: number;
+    height: number;
+    countryOfOrigin: string;
+    manufacture: string;
+    barcode: string;
+    QRCode: string;
+    productionDate: string;
+    photo: string;
+    cost: number;
+    container: string;
+    retailPrice: number;
+    id_user: number;
+    global_id: number;
+  };
+  station?: {
+    id: number;
+    type: string;
+    id_user: number;
+    shedule: string;
+    days_attention: string;
+  };
+  user?: {
+    id: number;
+    name: string;
+    email: string;
+  };
+}
+
+export interface FilterInventoryDto {
+  id_bottle?: number;
+  id_station?: number;
+  status?: string;
+  discharge_date?: string;
+  search?: string;
+  activatePaginated?: boolean;
+}
+
+export interface createInventory {
+  id_bottle: number;
+  reading_type: ReadingType;
+  id_station: number;
+  quantity: number;
+  sale_price: number;
+  cost: number;
+}
+
+export enum InventoryStatus {
+  NEW = "NEW", // Nuevo inventario
+  CHECK_OUT = "CHECK_OUT", // Sacado del inventario
+  CHECK_IN = "CHECK_IN", // Devuelto al inventario
+  BROKEN = "BROKEN", // Botella rota
+  COURTESY = "COURTESY", // Botella de cortesía
+  FINISHED = "FINISHED", // Botella terminada
+}
+
+export enum ReadingType {
+  AUTOMATIC = "AUTOMATIC", // Lectura automática
+  MANUAL = "MANUAL", // Lectura manual
+}
+
+export const statusColors = {
+  [InventoryStatus.NEW]: "bg-green-100 text-green-800",
+  [InventoryStatus.CHECK_OUT]: "bg-yellow-100 text-yellow-800",
+  [InventoryStatus.CHECK_IN]: "bg-blue-100 text-blue-800",
+  [InventoryStatus.BROKEN]: "bg-red-100 text-red-800",
+  [InventoryStatus.COURTESY]: "bg-purple-100 text-purple-800",
+  [InventoryStatus.FINISHED]: "bg-gray-100 text-gray-800",
+};
+
+export const statusLabels = {
+  [InventoryStatus.NEW]: "New",
+  [InventoryStatus.CHECK_OUT]: "Checked Out",
+  [InventoryStatus.CHECK_IN]: "Checked In",
+  [InventoryStatus.BROKEN]: "Broken",
+  [InventoryStatus.COURTESY]: "Courtesy",
+  [InventoryStatus.FINISHED]: "Finished",
+};
+
+export const readingLabels = {
+  [ReadingType.AUTOMATIC]: "Automatic",
+  [ReadingType.MANUAL]: "Manual",
+};
+
+export interface InventoryAction {
+  id: number;
+  action_type: Omit<InventoryStatus, "FINISHED">;
+  new_ml: number;
+  reading_type: ReadingType;
+  movement_date: string;
+  movement_time: string;
+  user?: {
+    name: string;
+    lastName: string;
+    email: string;
+  };
+}

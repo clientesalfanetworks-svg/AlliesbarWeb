@@ -1,12 +1,12 @@
 import { Route, Routes } from "react-router-dom";
 import "./styles/App.css";
-import Sensor from "./pages/sensor/Sensor";
 import Signin from "./pages/auth/Signin";
 import Home from "./pages/home/Home";
 import Profile from "./pages/profile/Profile";
 import ProtectedRoute from "./middleware/src/middleware/ProtectedRoute";
+import RoleProtectedRoute from "./middleware/src/middleware/RoleProtectedRoute";
 import Dashboard from "./pages/dashboard/Dashboard";
-import Labels from "./pages/labels/Labels";
+import Labels from "./pages/labels/BottleLabels";
 import RedirectIfAuthenticated from "./middleware/src/middleware/RedirectIfAuthenticated";
 import Events from "./pages/events/Events";
 import Users from "./pages/users/Users";
@@ -16,32 +16,55 @@ import Settings from "./pages/settings/Settings";
 import Stations from "./pages/stations/Stations";
 import Inventory from "./pages/inventory/Inventory";
 import { Feature, LayeredProviders } from "./context/LayeredProviders";
+import Catalog from "./pages/catalog/Catalog";
+import QuickCheckout from "./pages/magement/Management";
+import LabelsInventory from "./pages/labels/InventoryLabels";
+import { useUser } from "@/hooks/useUser";
+import Pqr from "./pages/pqrs/Pqr";
+import Roles from "./pages/roles/Roles";
 
 function App() {
+  const { user } = useUser();
   return (
     <>
       <Routes>
         <Route element={<RedirectIfAuthenticated />}>
-          <Route path="" element={<LayeredProviders features={[Feature.AUTH]}>
-            <Signin />
-          </LayeredProviders>} />
+          <Route
+            path="/"
+            element={
+              <LayeredProviders features={[Feature.AUTH]} isSuperAdmin={user?.isSuperAdmin}>
+                <Signin />
+              </LayeredProviders>
+            }
+          />
         </Route>
         <Route element={<ProtectedRoute />}>
           <Route
             element={
-              <LayeredProviders features={[Feature.NOTIFICATION]}>
+              <LayeredProviders
+                features={[Feature.NOTIFICATION]}
+                isSuperAdmin={user?.isSuperAdmin}
+              >
                 <Home />
               </LayeredProviders>
             }
           >
-            <Route
-              path="/bottle-reading"
-              element={
-                <LayeredProviders features={[Feature.SENSOR]}>
-                  <Sensor />
-                </LayeredProviders>
-              }
-            />
+            {/* <Route
+                path="/bottle-reading"
+                element={
+                  <RoleProtectedRoute
+                    allowedRoles={[
+                      UserRole.USER,
+                      UserRole.SUPER_ADMIN,
+                      UserRole.UNIVERSAL_SUPER_ADMIN,
+                    ]}
+                  >
+                    <LayeredProviders features={[Feature.SENSOR]}>
+                      <Sensor />
+                    </LayeredProviders>
+                  </RoleProtectedRoute>
+                }
+              /> */}
             <Route
               path="/profile"
               element={
@@ -53,26 +76,249 @@ function App() {
             <Route
               path="/inventory"
               element={
-                <LayeredProviders features={[Feature.BOTTLES]}>
-                  <Inventory />
-                </LayeredProviders>
+                <RoleProtectedRoute
+                  allowedPermissions={[
+                    { action: 'read', resource: 'inventory' },
+                    { action: 'update', resource: 'inventory' },
+                  ]}
+                >
+                  <LayeredProviders
+                    features={[
+                      Feature.INVENTORY,
+                      Feature.STATION,
+                      Feature.INVENTORY_LABEL,
+                      Feature.BOTTLES_CLIENT
+                    ]}
+                  >
+                    <Inventory />
+                  </LayeredProviders>
+                </RoleProtectedRoute>
               }
             />
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/labels" element={<Labels />} />
-            <Route path="/events" element={<Events />} />
+            <Route
+              path="/dashboard"
+              element={
+                <RoleProtectedRoute
+                  allowedPermissions={[
+
+                  ]}
+                >
+                  <LayeredProviders
+                    features={[Feature.INVENTORY, Feature.NOTIFICATION]}
+                  >
+                    <Dashboard />
+                  </LayeredProviders>
+                </RoleProtectedRoute>
+              }
+            />
+            <Route
+              path="/catalog"
+              element={
+                <RoleProtectedRoute
+                  allowedPermissions={[
+                    { action: 'read', resource: 'bottle' },
+                    { action: 'create', resource: 'bottle' },
+                    { action: 'update', resource: 'bottle' },
+                    { action: 'delete', resource: 'bottle' },
+                  ]}
+                >
+                  <LayeredProviders features={[Feature.CATALOG]}>
+                    <Catalog />
+                  </LayeredProviders>
+                </RoleProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/checkout"
+              element={
+                <RoleProtectedRoute
+                  allowedPermissions={[
+                    { action: 'checkout', resource: 'inventory' },
+                    { action: 'checkin', resource: 'inventory' },
+                    { action: 'broken', resource: 'inventory' },
+                    { action: "courtesy", resource: "inventory" }
+                  ]}
+                >
+                  <LayeredProviders
+                    features={[Feature.INVENTORY, Feature.SENSOR]}
+                  >
+                    <QuickCheckout />
+                  </LayeredProviders>
+                </RoleProtectedRoute>
+              }
+            />
+
+
+            <Route
+              path="/pqr"
+              element={
+                <RoleProtectedRoute
+                  allowedPermissions={[
+                    { action: 'read', resource: 'pqr' },
+                    { action: 'create', resource: 'pqr' },
+                    { action: 'update', resource: 'pqr' },
+                    { action: 'delete', resource: 'pqr' },
+                  ]}
+                >
+                  <LayeredProviders
+                    features={[Feature.PQR, Feature.CATALOG]}
+                    isSuperAdmin={user?.isSuperAdmin}
+                  >
+                    <Pqr />
+                  </LayeredProviders>
+                </RoleProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/labels"
+              element={
+                <RoleProtectedRoute
+                  allowedPermissions={[
+                    { action: 'read', resource: 'bottle' },
+                    { action: 'create', resource: 'bottle' },
+                    { action: 'update', resource: 'bottle' },
+                    { action: 'delete', resource: 'bottle' },
+                  ]}
+                >
+                  <LayeredProviders
+                    features={[
+                      Feature.BOTTLES_CLIENT,
+                      Feature.PQR,
+                    ]}
+                  >
+                    <Labels />
+                  </LayeredProviders>
+                </RoleProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/labels/inventory"
+              element={
+                <RoleProtectedRoute
+                  allowedPermissions={[
+                    { action: 'read', resource: 'inventory' },
+                    { action: 'create', resource: 'inventory' },
+                    { action: 'update', resource: 'inventory' },
+                    { action: 'delete', resource: 'inventory' },
+                  ]}
+                >
+                  <LayeredProviders
+                    features={[Feature.INVENTORY_LABEL, Feature.INVENTORY]}
+                  >
+                    <LabelsInventory />
+                  </LayeredProviders>
+                </RoleProtectedRoute>
+              }
+            />
+            <Route
+              path="/events"
+              element={
+                <RoleProtectedRoute
+                  allowedPermissions={[
+
+                  ]}
+                >
+                  <Events />
+                </RoleProtectedRoute>
+              }
+            />
             <Route
               path="/users"
               element={
-                <LayeredProviders features={[Feature.USER]}>
-                  <Users />
-                </LayeredProviders>
+                <RoleProtectedRoute
+                  allowedPermissions={[
+                    { action: 'read', resource: 'user' },
+                    { action: 'create', resource: 'user' },
+                    { action: 'update', resource: 'user' },
+                    { action: 'delete', resource: 'user' },
+                  ]}
+                >
+                  <LayeredProviders features={[Feature.USER, Feature.ROLE]}>
+                    <Users />
+                  </LayeredProviders>
+                </RoleProtectedRoute>
               }
             />
-            <Route path="/analytics" element={<Analytics />} />
-            <Route path="/exports" element={<Exports />} />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="/stations" element={<Stations />} />
+            <Route
+              path="/roles"
+              element={
+                <RoleProtectedRoute
+                  allowedPermissions={[
+                    { action: 'read', resource: 'role' },
+                    { action: 'create', resource: 'role' },
+                    { action: 'update', resource: 'role' },
+                    { action: 'delete', resource: 'role' },
+                  ]}
+                >
+                  <LayeredProviders features={[Feature.ROLE]}>
+                    <Roles />
+                  </LayeredProviders>
+                </RoleProtectedRoute>
+
+              }
+            />
+            <Route
+              path="/analytics"
+              element={
+                <RoleProtectedRoute
+                  allowedPermissions={[
+                    { action: 'read', resource: 'analytics' },
+                    { action: 'create', resource: 'analytics' },
+                    { action: 'update', resource: 'analytics' },
+                    { action: 'delete', resource: 'analytics' },
+                  ]}
+                >
+                  <Analytics />
+                </RoleProtectedRoute>
+              }
+            />
+            <Route
+              path="/exports"
+              element={
+                <RoleProtectedRoute
+                  allowedPermissions={[
+                    // { action: 'read', resource: 'exports' },
+                    // { action: 'create', resource: 'exports' },
+                    // { action: 'update', resource: 'exports' },
+                    // { action: 'delete', resource: 'exports' },
+                  ]}
+                >
+                  <Exports />
+                </RoleProtectedRoute>
+              }
+            />
+            <Route
+              path="/stations"
+              element={
+                <RoleProtectedRoute
+                  allowedPermissions={[
+                    { action: 'read', resource: 'station' },
+                    { action: 'create', resource: 'station' },
+                    { action: 'update', resource: 'station' },
+                    { action: 'delete', resource: 'station' },
+                  ]}
+                >
+                  <LayeredProviders features={[Feature.STATION]}>
+                    <Stations />
+                  </LayeredProviders>
+                </RoleProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/settings"
+              element={
+                <RoleProtectedRoute
+                  allowedPermissions={[
+                  ]}
+                >
+                  <Settings />
+                </RoleProtectedRoute>
+              }
+            />
           </Route>
         </Route>
       </Routes>

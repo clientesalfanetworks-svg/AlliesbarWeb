@@ -1,7 +1,6 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
-  FaChevronDown,
   FaChevronRight,
   FaHome,
   FaBoxOpen,
@@ -17,20 +16,27 @@ import {
   FaThLarge,
   FaUsersCog,
   FaChartPie,
+  FaChevronDown,
+  FaQrcode,
 } from "react-icons/fa";
-import { TbRulerMeasure2 } from "react-icons/tb";
 import type { IconType } from "react-icons";
+import { useUser } from "@/hooks/useUser";
+import { GrShieldSecurity } from "react-icons/gr";
+import type { Permission } from "@/core/models/permission";
 
 // Definir interfaces para los tipos
 interface MenuItem {
   name: string;
   path: string;
-  icon?: IconType; // Tipo para permitir cualquier icono de react-icons
+  icon?: IconType;
+  permissions: { action: string; resource: string; isSuperAdmin?: boolean }[];
+  children?: MenuItem[];
 }
 
 interface MenuSection {
   title: string;
-  icon?: IconType; // Icono opcional para la sección
+  icon?: IconType;
+  permissions: { action: string; resource: string; isSuperAdmin?: boolean }[];
   items: MenuItem[];
 }
 
@@ -38,6 +44,62 @@ interface SidebarProps {
   isOpen: boolean;
   onClose: () => void;
 }
+
+// Función para verificar si el usuario tiene acceso
+const hasAccess = (
+  userPermissions: Permission[],
+  allowedPermissions: { action: string; resource: string; isSuperAdmin?: boolean }[],
+  isSuperAdmin?: boolean
+): boolean => {
+  // Si no hay permisos definidos (array vacío), solo permitir a usuarios NO super admin
+  if (allowedPermissions.length === 0) {
+    return !isSuperAdmin; // Solo usuarios regulares pueden acceder
+  }
+
+  return allowedPermissions.some(allowed => {
+    // PRIORIDAD 1: Si el permiso especifica isSuperAdmin
+    if (allowed.isSuperAdmin !== undefined) {
+      // Si requiere ser superAdmin (true) y el usuario ES superAdmin
+      if (allowed.isSuperAdmin === true && isSuperAdmin === true) {
+        return true;
+      }
+      // Si requiere NO ser superAdmin (false) y el usuario NO es superAdmin
+      if (allowed.isSuperAdmin === false && isSuperAdmin !== true) {
+        return true;
+      }
+      // Si no cumple la condición de superAdmin, denegar
+      return false;
+    }
+
+    // PRIORIDAD 2: Si no hay especificación de isSuperAdmin, verificar permisos normales
+    // Solo para usuarios NO superAdmin
+    if (!isSuperAdmin) {
+      return userPermissions.some(user =>
+        user.action === allowed.action && user.resource === allowed.resource
+      );
+    }
+
+    // Para superAdmin sin especificación isSuperAdmin, denegar por defecto
+    return false;
+  });
+};
+// Función para verificar si una sección tiene al menos un item accesible
+const sectionHasAccessibleItems = (
+  section: MenuSection,
+  userPermissions: Permission[],
+  isSuperAdmin?: boolean
+): boolean => {
+  const accessibleItems = section.items.filter(item => {
+    if (item.children) {
+      const hasChildAccess = item.children.some(child => hasAccess(userPermissions, child.permissions, isSuperAdmin));
+      return hasChildAccess;
+    }
+    const access = hasAccess(userPermissions, item.permissions, isSuperAdmin);
+    return access;
+  });
+
+  return accessibleItems.length > 0;
+};
 
 // Función para obtener el icono correspondiente a cada elemento del menú
 const getMenuItemIcon = (name: string): IconType => {
@@ -62,23 +124,75 @@ const getMenuItemIcon = (name: string): IconType => {
 const MenuSectionComponent = ({
   section,
   currentPath,
+  userPermissions,
+  isSuperAdmin,
+  onClose,
 }: {
   section: MenuSection;
   currentPath: string;
+  userPermissions: Permission[];
+  isSuperAdmin?: boolean;
+  onClose: () => void;
 }) => {
+  // Verificar si la sección tiene permisos explícitos y si el usuario los tiene
+  const sectionHasPermissions = section.permissions.length > 0;
+  const hasAccessToSection = sectionHasPermissions ? hasAccess(userPermissions, section.permissions, isSuperAdmin) : true;
+
+  // Verificar si la sección tiene items accesibles
+  const hasAccessibleItems = sectionHasAccessibleItems(section, userPermissions, isSuperAdmin);
+
+  // Si no tiene acceso a la sección O no tiene items accesibles, no mostrar
+  if (!hasAccessToSection || !hasAccessibleItems) {
+    return null;
+  }
+
+  // Filtrar items según los permisos del usuario
+  const filteredItems = section.items.filter((item) => {
+    if (item.children) {
+      return item.children.some(child => hasAccess(userPermissions, child.permissions, isSuperAdmin));
+    }
+    return hasAccess(userPermissions, item.permissions, isSuperAdmin);
+  });
+
+  // Si después del filtrado no hay items, no mostrar la sección
+  if (filteredItems.length === 0) {
+    return null;
+  }
+
   const [isExpanded, setIsExpanded] = useState(
     // Expandir automáticamente si algún elemento de la sección está activo
-    section.items.some((item) => item.path === currentPath)
+    filteredItems.some((item) => {
+      if (item.children) {
+        return item.children.some((child) => child.path === currentPath);
+      }
+      return item.path === currentPath;
+    }),
   );
+
+  // Manage dropdown state for all items with children
+  const initialDropdownState: Record<number, boolean> = {};
+  filteredItems.forEach((item, idx) => {
+    if (item.children) {
+      const isChildActive = item.children.some(
+        (child) => child.path === currentPath,
+      );
+      initialDropdownState[idx] = isChildActive;
+    }
+  });
+  const [dropdownOpen, setDropdownOpen] =
+    useState<Record<number, boolean>>(initialDropdownState);
+  const handleDropdownToggle = (idx: number) => {
+    setDropdownOpen((prev) => ({ ...prev, [idx]: !prev[idx] }));
+  };
+
   const SectionIcon = section.icon || FaChevronRight;
 
   return (
     <div className="mb-4">
       {/* Encabezado de la sección desplegable */}
       <button
-        className="flex items-center justify-between w-full px-4 py-3 text-left text-white 
-                 bg-primary-800/50 hover:bg-primary-600 transition-all rounded-lg mb-1
-                 border-l-4 border-amber-400"
+        className="flex items-center justify-between w-full px-4 py-3 text-left text-white \
+                 bg-primary-800/50 hover:bg-primary-600 transition-all rounded-lg mb-1 border-l-4 border-amber-400"
         onClick={() => setIsExpanded(!isExpanded)}
       >
         <div className="flex items-center space-x-2">
@@ -94,31 +208,102 @@ const MenuSectionComponent = ({
 
       {/* Lista de elementos que se muestra/oculta */}
       <div
-        className={`overflow-hidden transition-all duration-300 ${
-          isExpanded ? "max-h-[500px]" : "max-h-0"
-        }`}
+        className={`overflow-hidden transition-all duration-300 ${isExpanded ? "max-h-[500px]" : "max-h-0"
+          }`}
       >
         <div className="pl-4 ml-2 mt-2 space-y-1">
-          {section.items.map((item, index) => {
+          {filteredItems.map((item, index) => {
             // Obtener el icono para este elemento del menú
             const Icon = item.icon || getMenuItemIcon(item.name);
+
+            if (item.children) {
+              // Filtrar hijos accesibles
+              const accessibleChildren = item.children.filter(child =>
+                hasAccess(userPermissions, child.permissions, isSuperAdmin)
+              );
+
+              // Si no hay hijos accesibles, no mostrar el item
+              if (accessibleChildren.length === 0) {
+                return null;
+              }
+
+              // Renderizar dropdown para items con hijos
+              const isChildActive = accessibleChildren.some(
+                (child) => child.path === currentPath,
+              );
+              const isOpen = dropdownOpen[index] || false;
+              return (
+                <div key={index} className="mb-1">
+                  <button
+                    className={`flex items-center px-4 py-2.5 rounded-lg w-full transition-all ${isChildActive
+                      ? "bg-amber-500 text-white shadow-md"
+                      : "text-white/90 hover:bg-primary-600 hover:text-white hover:shadow"
+                      }`}
+                    onClick={() => handleDropdownToggle(index)}
+                  >
+                    <Icon
+                      className={`mr-3 ${isChildActive ? "text-white" : "text-amber-400"}`}
+                    />
+                    <span className="font-medium flex-1 text-left">
+                      {item.name}
+                    </span>
+                    {isOpen ? (
+                      <FaChevronDown className="ml-2 text-white" />
+                    ) : (
+                      <FaChevronRight className="ml-2 text-amber-400" />
+                    )}
+                  </button>
+                  {isOpen && (
+                    <div className="ml-6 mt-1 space-y-1">
+                      {accessibleChildren.map((child, cidx) => {
+                        const ChildIcon =
+                          child.icon || getMenuItemIcon(child.name);
+                        return (
+                          <Link
+                            key={cidx}
+                            to={child.path}
+                            onClick={onClose}
+                            className={`flex items-center px-4 py-2 rounded-lg transition-all ${currentPath === child.path
+                              ? "bg-amber-500 text-white font-semibold"
+                              : "text-white/90 hover:bg-primary-600 hover:text-white"
+                              }`}
+                          >
+                            <ChildIcon
+                              className={`mr-3 ${currentPath === child.path ? "text-white" : "text-amber-500"
+                                }`}
+                            />
+                            <span className="font-medium">{child.name}</span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            }
+
+            // Verificar permisos para items simples
+            if (!hasAccess(userPermissions, item.permissions, isSuperAdmin)) {
+              return null;
+            }
 
             return (
               <Link
                 key={index}
                 to={item.path}
-                className={`flex items-center px-4 py-2.5 rounded-lg transition-all
-                ${
-                  currentPath === item.path
-                    ? "bg-amber-500 text-white shadow-md transform scale-[1.02]"
-                    : "text-white/90 hover:bg-primary-600 hover:text-white hover:shadow"
-                }`}
+                onClick={() => {
+                  if (isExpanded) setIsExpanded(false);
+                  onClose();
+                }}
+                className={`flex items-center px-4 py-2.5 rounded-lg transition-all ${currentPath === item.path
+                  ? "bg-amber-500 text-white shadow-md transform scale-[1.02]"
+                  : "text-white/90 hover:bg-primary-600 hover:text-white hover:shadow"
+                  }`}
               >
                 {/* Icono a la izquierda */}
                 <Icon
-                  className={`mr-3 ${
-                    currentPath === item.path ? "text-white" : "text-amber-400"
-                  }`}
+                  className={`mr-3 ${currentPath === item.path ? "text-white" : "text-amber-400"
+                    }`}
                 />
 
                 {/* Nombre del elemento */}
@@ -135,39 +320,149 @@ const MenuSectionComponent = ({
 const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
   const location = useLocation();
   const currentPath = location.pathname;
+  const { user, loading } = useUser();
 
-  // Opciones del menú lateral con iconos
+  const userPermissions = useMemo(() => {
+    const permissions = user?.roles?.map(role => role.permissions).flat() as Permission[] || [];
+    return permissions;
+  }, [loading, user]);
+
+  const isSuperAdmin = user?.isSuperAdmin;
+
+  // Opciones del menú lateral con permisos definidos
   const menuSections: MenuSection[] = [
     {
       title: "Main",
-      icon: FaThLarge, // Icono de cuadrícula para la sección principal
+      icon: FaThLarge,
+      permissions: [],
       items: [
-        { name: "Dashboard", path: "/dashboard", icon: FaHome },
-        { name: "Inventory", path: "/inventory", icon: FaBoxOpen },
-        { name: "Bottle reading", path: "/bottle-reading", icon: TbRulerMeasure2},
-        { name: "Labels", path: "/labels", icon: FaTag },
+        {
+          name: "Dashboard",
+          path: "/dashboard",
+          icon: FaHome,
+          permissions: []
+        },
+        {
+          name: "Inventory",
+          path: "/inventory",
+          icon: FaBoxOpen,
+          permissions: [{ action: "read", resource: "inventory" }],
+        },
+        {
+          name: "Catalog",
+          path: "/catalog",
+          icon: FaWineBottle,
+          permissions: [{ action: "read", resource: "bottle", isSuperAdmin: true }],
+        },
+        {
+          name: "Registration Request",
+          path: "/pqr",
+          icon: FaUsers,
+          permissions: [{ action: "read", resource: "pqr", isSuperAdmin: true }],
+        },
+        {
+          name: "Bottle scanner",
+          path: "/checkout",
+          icon: FaQrcode,
+          permissions: [{ action: "checkout", resource: "inventory" }, { action: "checkin", resource: "inventory" }, {
+            action: "broken", resource: "inventory"
+          }, { action: "courtesy", resource: "inventory" }],
+        },
+        {
+          name: "Labels",
+          path: "#",
+          icon: FaTag,
+          permissions: [],
+          children: [
+            {
+              name: "Bottle Labels",
+              path: "/labels",
+              icon: FaTag,
+              permissions: [{ action: "read", resource: "bottle" }],
+            },
+            {
+              name: "Inventory Labels",
+              path: "/labels/inventory",
+              icon: FaTag,
+              permissions: [{ action: "read", resource: "inventory" }],
+            },
+          ],
+        },
       ],
     },
     {
       title: "Administration",
-      icon: FaUsersCog, // Icono de administración de usuarios
+      icon: FaUsersCog,
+      permissions: [],
       items: [
-        { name: "Users", path: "/users", icon: FaUsers },
-        { name: "Stations", path: "/stations", icon: FaServer },
-        { name: "Events", path: "/events", icon: FaCalendarAlt },
-        { name: "Alerts", path: "/alerts", icon: FaBell },
-        { name: "Settings", path: "/settings", icon: FaCog },
+        {
+          name: "Users",
+          path: "/users",
+          icon: FaUsers,
+          permissions: [{ action: "read", resource: "user" }],
+        },
+        {
+          name: "Stations",
+          path: "/stations",
+          icon: FaServer,
+          permissions: [{ action: "read", resource: "station" }],
+        },
+        {
+          name: "Events",
+          path: "/events",
+          icon: FaCalendarAlt,
+          permissions: [],
+        },
+        {
+          name: "Alerts",
+          path: "/alerts",
+          icon: FaBell,
+          permissions: [],
+        },
+        {
+          name: "Settings",
+          path: "/settings",
+          icon: FaCog,
+          permissions: [],
+        },
+        {
+          name: "Roles",
+          path: "/roles",
+          icon: GrShieldSecurity,
+          permissions: [{
+            action: "read",
+            resource: "role"
+          }],
+        },
       ],
     },
     {
       title: "Reports",
-      icon: FaChartPie, // Icono de gráficas para reportes
+      icon: FaChartPie,
+      permissions: [],
       items: [
-        { name: "Exports", path: "/exports", icon: FaFileExport },
-        { name: "Analytics", path: "/analytics", icon: FaChartBar },
+        {
+          name: "Exports",
+          path: "/exports",
+          icon: FaFileExport,
+          permissions: [],
+        },
+        {
+          name: "Analytics",
+          path: "/analytics",
+          icon: FaChartBar,
+          permissions: [],
+        },
       ],
     },
   ];
+
+  // Filtrar secciones que tienen items accesibles
+  const filteredSections = menuSections.filter((section) => {
+    const hasItems = sectionHasAccessibleItems(section, userPermissions, isSuperAdmin);
+    return hasItems;
+  });
+
 
   return (
     <>
@@ -177,25 +472,28 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
       )}
       {/* Sidebar - Posicionado debajo del header, SIN BORDE LATERAL */}
       <aside
-        className={`fixed top-16 left-0 h-[calc(100%-4rem)] w-64 bg-primary-gradient text-white z-40 
+        className={`fixed top-16 left-0 h-[calc(100%-4rem)] w-64 bg-navy-700 text-white z-40
                transition-transform transform duration-300 ease-in-out
                ${isOpen ? "translate-x-0" : "-translate-x-full"}
                shadow-lg shadow-black/20`}
       >
         {/* Contenido del sidebar con secciones - SCROLL PERSONALIZADO */}
-        <div 
+        <div
           className="px-3 py-3 overflow-y-auto h-full"
           style={{
-            scrollbarWidth: 'thin',
-            scrollbarColor: '#fcd34d #092360', // Color de thumb y track (amber y azul)
-            msOverflowStyle: 'none' // Para Internet Explorer
+            scrollbarWidth: "thin",
+            scrollbarColor: "#fcd34d #092360",
+            msOverflowStyle: "none",
           }}
         >
-          {menuSections.map((section, index) => (
+          {filteredSections.map((section, index) => (
             <MenuSectionComponent
               key={index}
               section={section}
               currentPath={currentPath}
+              userPermissions={userPermissions}
+              isSuperAdmin={isSuperAdmin}
+              onClose={onClose}
             />
           ))}
         </div>
