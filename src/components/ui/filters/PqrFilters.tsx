@@ -1,8 +1,8 @@
 import React from "react";
 import type { PaginatedPqrQuery } from "@/core/models/pqr";
-import InputFilter from "./InputFilter";
 import SelectFilter from "./SelectFilter";
 import { FaSearch } from "react-icons/fa";
+import InputFilter from "./InputFilter";
 
 export interface PqrFiltersProps {
   filters: PaginatedPqrQuery;
@@ -17,7 +17,11 @@ const statusOptions = [
   { value: "REJECTED", label: "Rejected" },
 ];
 
-const PqrFilters: React.FC<PqrFiltersProps> = ({ filters, onFiltersChange, loading }) => {
+const PqrFilters: React.FC<PqrFiltersProps> = ({
+  filters,
+  onFiltersChange,
+  loading,
+}) => {
   return (
     <form className="flex flex-wrap gap-4 items-end bg-white p-4 rounded-lg shadow-sm">
       <InputFilter

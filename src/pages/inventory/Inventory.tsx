@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import { FaPlus, FaSyncAlt } from "react-icons/fa";
+import { FaCalendarAlt, FaPlus, FaSearch, } from "react-icons/fa";
 import DataTable from "@/components/ui/tables/DataTable";
-import InventoryFilters from "@/components/ui/fliters/InventoryFilters";
 import { useStations } from "@/context/StationContext";
 import { useInventories } from "@/context/InventoryContext";
 import type { Inventory } from "@/core/models/inventory";
@@ -11,6 +10,10 @@ import AddBottleModal from "@/components/bottles/AddBottleModal";
 import AddBottleDetailsModal from "@/components/inventory/AddBottleDetailsModal";
 import { MdLocalBar } from "react-icons/md";
 import InventoryDetailsModal from "@/components/inventory/InventoryDetailsModal";
+import Header from "@/components/ui/Header";
+import type { FilterConfig } from "@/components/ui/HeaderFilter";
+import HeaderFilters from "@/components/ui/HeaderFilter";
+import { useUser } from "@/hooks/useUser";
 
 export default function Inventory() {
   const { stations, fetchStations } = useStations();
@@ -26,6 +29,8 @@ export default function Inventory() {
     fetchPaginatedInventories,
     clearMessages,
   } = useInventories();
+
+  const { hasPermision } = useUser();
 
   // --- MODAL STATE PARA AGREGAR INVENTARIO ---
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -90,7 +95,7 @@ export default function Inventory() {
       </div>
     ) : null;
 
-  // --- INVENTARIO ---
+
   useEffect(() => {
     fetchStations();
     fetchPaginatedInventories();
@@ -98,11 +103,14 @@ export default function Inventory() {
 
   useEffect(() => {
     fetchPaginatedInventories();
-  }, [currentFilters.page, currentFilters.limit, currentFilters.sortBy]);
+  }, [
+    currentFilters.page,
+    currentFilters.limit,
+    currentFilters.sortBy,
+    currentFilters.search,
+  ]);
 
-  const handleFiltersChange = (newFilters: any) => {
-    updateFilters(newFilters);
-  };
+
 
   const applyFilters = () => {
     fetchPaginatedInventories();
@@ -291,30 +299,122 @@ export default function Inventory() {
     }, [])
     .sort((a, b) => a.name.localeCompare(b.name));
 
+  const inventoryFilterConfigs: FilterConfig[] = [
+    {
+      key: "status",
+      type: "select",
+      label: "Status",
+      placeholder: "All statuses",
+      options: [
+        { value: InventoryStatus.NEW, label: "New" },
+        { value: InventoryStatus.CHECK_IN, label: "Checked In" },
+        { value: InventoryStatus.CHECK_OUT, label: "Checked Out" },
+        { value: InventoryStatus.BROKEN, label: "Broken" },
+        { value: InventoryStatus.COURTESY, label: "Courtesy" },
+        { value: InventoryStatus.FINISHED, label: "Finished" },
+      ],
+      width: "w-full",
+    },
+    {
+      key: "id_bottle",
+      type: "select",
+      label: "Bottle",
+      placeholder: "All bottles",
+      options: uniqueBottles.map(bottle => ({
+        value: bottle.id,
+        label: bottle.name
+      })),
+      width: "w-full",
+      transform: (value: string) => value ? parseInt(value) : undefined,
+    },
+    {
+      key: "id_station",
+      type: "select",
+      label: "Station",
+      placeholder: "All stations",
+      options: stations.map(station => ({
+        value: station.id!,
+        label: station.type
+      })),
+      width: "w-full",
+      transform: (value: string) => value ? parseInt(value) : undefined,
+    },
+    {
+      key: "discharge_date",
+      type: "date",
+      label: "Discharge Date",
+      icon: <FaCalendarAlt />,
+      width: "w-full",
+    },
+  ];
+
+  const handleFiltersChange = (newFilters: any) => {
+    // Reset page to 1 when filters change
+    updateFilters({ ...newFilters, page: 1 });
+  };
+
   return (
     <div className="bg-gray-50 min-h-screen p-4 sm:p-6">
       <div className="max-w-7xl mx-auto">
-        <div className="flex flex-wrap justify-between items-center mb-6">
-          <h1 className="text-2xl font-bold text-gray-900">Inventory</h1>
-          <div className="flex items-center space-x-3">
-            <button
-              onClick={() => fetchPaginatedInventories()}
-              title="Refresh table"
-              className="inline-flex items-center px-3 py-2 border border-gray-200 rounded-md bg-white hover:bg-gray-50 text-sm text-gray-700 cursor-pointer"
-            >
-              <FaSyncAlt className="mr-2" />
-              Refresh
-            </button>
+        <Header
+          title="Inventory"
+          handleOnAdd={hasPermision({
+            action: "create",
+            resource: "inventory"
+          }) ? handleOpenAddModal : undefined}
+          iconAdd={FaPlus}
+          labelAdd="Add Bottle"
+          filters={
+            <HeaderFilters
+              filters={{
+                search: currentFilters.search,
+                status: currentFilters.status,
+                id_bottle: currentFilters.id_bottle,
+                id_station: currentFilters.id_station,
+                discharge_date: currentFilters.discharge_date,
+                sortBy: currentFilters.sortBy,
+              }}
+              onFiltersChange={handleFiltersChange}
+              onApplyFilters={applyFilters}
+              onReset={resetFilters}
+              filterConfigs={inventoryFilterConfigs}
+              searchConfig={{
+                key: "search",
+                placeholder: "Search inventory...",
+                icon: <FaSearch />,
+              }}
+              sortConfig={{
+                key: "sortBy",
+                options: [
+                  { value: "updatedAt-desc", label: "Newest first" },
+                  { value: "updatedAt-asc", label: "Oldest first" },
+                  { value: "remainingML-desc", label: "Most remaining" },
+                  { value: "remainingML-asc", label: "Least remaining" },
+                ],
+                defaultValue: "updatedAt-desc",
+              }}
+              loading={loading}
+              applyOnChange={false}
+            />
+          }
+        />
 
-            <button
-              onClick={handleOpenAddModal}
-              className="bg-accent hover:bg-accent-dark text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors"
-            >
-              <FaPlus />
-              <span>Add Bottle</span>
-            </button>
-          </div>
-        </div>
+        <DataTable
+          data={inventories}
+          columns={columns}
+          pagination={pagination}
+          loading={loading}
+          error={error || undefined}
+          onPageChange={handlePageChange}
+          onRowClick={(item) => {
+            setCurrentInventory(item);
+            setIsDetailsModalOpen(true);
+          }}
+          // searchPlaceholder="Quick search..."
+          initialViewMode="list"
+          summaryData={summaryData}
+        />
+
 
         {/* --- MODALS PARA AGREGAR INVENTARIO --- */}
         {isAddModalOpen && modalStep === "select" && (
@@ -352,41 +452,6 @@ export default function Inventory() {
             }}
           />
         )}
-
-        <div className="bg-white rounded-lg shadow mb-6 p-4">
-          <InventoryFilters
-            filters={{
-              search: currentFilters.search,
-              status: currentFilters.status,
-              id_bottle: currentFilters.id_bottle,
-              id_station: currentFilters.id_station,
-              discharge_date: currentFilters.discharge_date,
-              sortBy: currentFilters.sortBy,
-            }}
-            onFiltersChange={handleFiltersChange}
-            onApplyFilters={applyFilters}
-            onReset={resetFilters}
-            stations={stations.map((s) => ({ id: s.id!, name: s.type }))}
-            bottles={uniqueBottles}
-            loading={loading}
-          />
-        </div>
-
-        <DataTable
-          data={inventories}
-          columns={columns}
-          pagination={pagination}
-          loading={loading}
-          error={error || undefined}
-          onPageChange={handlePageChange}
-          onRowClick={(item) => {
-            setCurrentInventory(item);
-            setIsDetailsModalOpen(true);
-          }}
-          searchPlaceholder="Quick search..."
-          initialViewMode="list"
-          summaryData={summaryData}
-        />
 
         {/* Toasts */}
         {error && (

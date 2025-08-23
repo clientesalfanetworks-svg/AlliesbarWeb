@@ -64,7 +64,6 @@ class StationSrvice {
   async updateSettingsStation(id: number, data: any): Promise<any> {
     try {
       const response = await api.patch(`/station/settings/${id}`, data);
-      console.log("Respuesta-----", response);
       return response;
     } catch (error) {
       console.error(`Error to update settings of bottles in a station`);

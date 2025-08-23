@@ -81,7 +81,7 @@ export const StationProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   };
 
-  const updateStationStock = async (id: id, data: any) => {
+  const updateStationStock = async (id: number, data: any) => {
     setIsLoading(true);
     setError(null);
 

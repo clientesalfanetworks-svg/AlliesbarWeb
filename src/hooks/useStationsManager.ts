@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useStationContext } from "@/context/StationContext";
+import { useStations } from "@/context/StationContext";
 
 type ToastMessage = {
   type: "success" | "error";
@@ -26,7 +26,7 @@ export function useStationsManager() {
     updateStation,
     deleteStation,
     clearError,
-  } = useStationContext();
+  } = useStations();
 
   useEffect(() => {
     fetchStations();

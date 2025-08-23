@@ -54,8 +54,8 @@ export default function Profile() {
           (supportInfo.isMobile && supportInfo.hasPlatformAuthenticator
             ? "platform"
             : selectedBiometric === "fingerprint"
-            ? "platform"
-            : "cross-platform"),
+              ? "platform"
+              : "cross-platform"),
         deviceName,
         deviceInfo: {
           isMobile: supportInfo.isMobile,
@@ -93,7 +93,7 @@ export default function Profile() {
   let biometricKeyName = "";
   if (user?.byometric_key) {
     biometricKeyName =
-      user.role === "admin" ? "Administrator Key" : "User Key";
+      user.isSuperAdmin ? "Administrator Key" : "User Key";
   }
 
   return (

@@ -12,6 +12,7 @@ import {
 import type { Station } from "@/core/models/station";
 import { IoMdSettings } from "react-icons/io";
 import { useState } from "react";
+import { useUser } from "@/hooks/useUser";
 
 interface StationsTableProps {
   stations: Station[];
@@ -41,6 +42,7 @@ export function StationsTable({
   const [activeDropdown, setActiveDropdown] = useState<number | null>(null);
   const startItem = (currentPage - 1) * itemsPerPage + 1;
   const endItem = Math.min(startItem + itemsPerPage - 1, totalItems);
+  const { hasPermision } = useUser();
 
   if (isLoading) {
     return (
@@ -146,27 +148,50 @@ export function StationsTable({
       </td>
       <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
         <div className="flex justify-end space-x-2">
-          <button
-            className="text-[#092360] hover:text-[#092360]/80 bg-[#092360]/10 hover:bg-[#092360]/20 p-2 rounded-lg transition-colors"
-            onClick={() => onEdit(station)}
-            title="Edit"
-          >
-            <FaEdit className="text-sm" />
-          </button>
-          <button
-            className="text-orange-500 hover:text-orange-700/80 bg-orange-800/10 hover:bg-orange-800/20 p-2 rounded-lg transition-colors"
-            onClick={() => onSettings(station)}
-            title="Settings"
-          >
-            <IoMdSettings className="text-sm" />
-          </button>
-          <button
-            className="text-red-600 hover:text-red-900 bg-red-100 hover:bg-red-200 p-2 rounded-lg transition-colors"
-            onClick={() => station.id !== undefined && onDelete(station.id)}
-            title="Delete"
-          >
-            <FaTrash className="text-sm" />
-          </button>
+          {
+            hasPermision({
+              action: "update",
+              resource: "station"
+            }) && (
+              <button
+                className="text-[#092360] hover:text-[#092360]/80 bg-[#092360]/10 hover:bg-[#092360]/20 p-2 rounded-lg transition-colors"
+                onClick={() => onEdit(station)}
+                title="Edit"
+              >
+                <FaEdit className="text-sm" />
+              </button>
+            )
+          }
+          {
+            hasPermision({
+              action: "update",
+              resource: "station"
+            }) && (
+              <button
+                className="text-orange-500 hover:text-orange-700/80 bg-orange-800/10 hover:bg-orange-800/20 p-2 rounded-lg transition-colors"
+                onClick={() => onSettings(station)}
+                title="Settings"
+              >
+                <IoMdSettings className="text-sm" />
+              </button>
+            )
+          }
+
+          {
+            hasPermision({
+              action: "delete",
+              resource: "station"
+            }) && (
+              <button
+                className="text-red-600 hover:text-red-900 bg-red-100 hover:bg-red-200 p-2 rounded-lg transition-colors"
+                onClick={() => station.id !== undefined && onDelete(station.id)}
+                title="Delete"
+              >
+                <FaTrash className="text-sm" />
+              </button>
+            )
+          }
+
         </div>
       </td>
     </tr>
@@ -256,22 +281,20 @@ export function StationsTable({
               <button
                 onClick={() => onPageChange(currentPage - 1)}
                 disabled={currentPage === 1}
-                className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  currentPage === 1
-                    ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                    : "bg-white text-gray-700 hover:bg-gray-100 border border-gray-300"
-                }`}
+                className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${currentPage === 1
+                  ? "bg-gray-100 text-gray-400 cursor-not-allowed"
+                  : "bg-white text-gray-700 hover:bg-gray-100 border border-gray-300"
+                  }`}
               >
                 <FaChevronLeft className="text-xs" />
               </button>
               <button
                 onClick={() => onPageChange(currentPage + 1)}
                 disabled={currentPage === totalPages}
-                className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  currentPage === totalPages
-                    ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                    : "bg-white text-gray-700 hover:bg-gray-100 border border-gray-300"
-                }`}
+                className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${currentPage === totalPages
+                  ? "bg-gray-100 text-gray-400 cursor-not-allowed"
+                  : "bg-white text-gray-700 hover:bg-gray-100 border border-gray-300"
+                  }`}
               >
                 <FaChevronRight className="text-xs" />
               </button>
@@ -292,11 +315,10 @@ export function StationsTable({
                 <button
                   onClick={() => onPageChange(currentPage - 1)}
                   disabled={currentPage === 1}
-                  className={`relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium transition-colors ${
-                    currentPage === 1
-                      ? "text-gray-300 cursor-not-allowed"
-                      : "text-gray-500 hover:bg-gray-50"
-                  }`}
+                  className={`relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium transition-colors ${currentPage === 1
+                    ? "text-gray-300 cursor-not-allowed"
+                    : "text-gray-500 hover:bg-gray-50"
+                    }`}
                 >
                   <FaChevronLeft className="h-3 w-3" />
                 </button>
@@ -315,11 +337,10 @@ export function StationsTable({
                     <button
                       key={page}
                       onClick={() => onPageChange(page)}
-                      className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium transition-colors ${
-                        currentPage === page
-                          ? "bg-[#092360] border-[#092360] text-white z-10"
-                          : "bg-white border-gray-300 text-gray-500 hover:bg-gray-50"
-                      }`}
+                      className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium transition-colors ${currentPage === page
+                        ? "bg-[#092360] border-[#092360] text-white z-10"
+                        : "bg-white border-gray-300 text-gray-500 hover:bg-gray-50"
+                        }`}
                     >
                       {page}
                     </button>
@@ -328,11 +349,10 @@ export function StationsTable({
                 <button
                   onClick={() => onPageChange(currentPage + 1)}
                   disabled={currentPage === totalPages}
-                  className={`relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium transition-colors ${
-                    currentPage === totalPages
-                      ? "text-gray-300 cursor-not-allowed"
-                      : "text-gray-500 hover:bg-gray-50"
-                  }`}
+                  className={`relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium transition-colors ${currentPage === totalPages
+                    ? "text-gray-300 cursor-not-allowed"
+                    : "text-gray-500 hover:bg-gray-50"
+                    }`}
                 >
                   <FaChevronRight className="h-3 w-3" />
                 </button>

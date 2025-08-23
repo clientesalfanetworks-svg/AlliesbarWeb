@@ -32,19 +32,20 @@ const ProtectedRoute = ({ allowedRoles }: ProtectedRouteProps) => {
   useEffect(() => {
     const checkAuth = async () => {
       try {
-        console.log("Verificando autenticación...");
         // Validar el token contra el servidor
         const validationResult = await authService.validateToken();
-        console.log("Resultado de validación+++:", validationResult);
 
         if (validationResult.isValid && validationResult.user) {
+
           setIsAuthenticated(true);
           setUserRole(validationResult.user.role);
         } else {
+
           setIsAuthenticated(false);
           setUserRole(null);
         }
       } catch (error) {
+
         console.error("Error al verificar autenticación:", error);
         setIsAuthenticated(false);
         setUserRole(null);
@@ -61,6 +62,8 @@ const ProtectedRoute = ({ allowedRoles }: ProtectedRouteProps) => {
 
   // Si no está autenticado, redirigir al login
   if (!isAuthenticated) {
+  
+
     return <Navigate to="/" state={{ from: location }} replace />;
   }
 
@@ -71,6 +74,7 @@ const ProtectedRoute = ({ allowedRoles }: ProtectedRouteProps) => {
     userRole &&
     !allowedRoles.includes(userRole)
   ) {
+
     // Redirigir a una página de acceso denegado o al dashboard
     return <Navigate to="/access-denied" replace />;
   }

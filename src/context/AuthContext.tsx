@@ -61,7 +61,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             if (!response.access_token) {
                 throw new Error("Admin login failed: No access token received.");
             }
-            setIsLoading(false);
             navigate("/dashboard");
         } catch (error: any) {
             console.log("Error al iniciar sesión como admin:++++", error);

@@ -53,6 +53,7 @@ export function BottlesCatalogProvider({ children }: { children: React.ReactNode
       const activatePaginated = options?.activatePaginated ?? true;
       const filters = options?.filters ?? {};
 
+
       // Construir payload para el servicio paginado
       const payload = {
         ...filters,

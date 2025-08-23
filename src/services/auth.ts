@@ -19,7 +19,7 @@ export interface BiometricVerifyRequest {
     clientDataJSON?: ArrayBuffer | string;
     authenticatorData?: ArrayBuffer | string;
     signature?: ArrayBuffer | string;
-    keyId?: string; 
+    keyId?: string;
 }
 
 class AuthService {
@@ -56,6 +56,7 @@ class AuthService {
             );
 
             if (response.data.access_token) {
+
                 localStorage.setItem("token", response.data.access_token);
             }
             return response.data;
@@ -114,6 +115,7 @@ class AuthService {
         try {
             const token = localStorage.getItem("token");
 
+
             if (!token) {
                 return { isValid: false };
             }
@@ -126,6 +128,7 @@ class AuthService {
                     }
                 }
             );
+
 
             return response.data;
         } catch (error) {
@@ -151,7 +154,7 @@ class AuthService {
         }
     }
 
-       // Nuevo método para iniciar login biométrico
+    // Nuevo método para iniciar login biométrico
     async startBiometricLogin(): Promise<BiometricChallengeResponse> {
         try {
             const response = await axios.post<BiometricChallengeResponse>(
@@ -169,7 +172,7 @@ class AuthService {
             throw new Error('Error desconocido en la autenticación biométrica');
         }
     }
-    
+
     // Nuevo método para verificar login biométrico (CORREGIR LA URL)
     async verifyBiometricLogin(verifyData: BiometricVerifyRequest): Promise<AuthResponse> {
         try {
@@ -178,11 +181,11 @@ class AuthService {
                 `${this.baseUrl}/auth/login-key/verify`,
                 verifyData
             );
-    
+
             if (response.data.access_token) {
                 localStorage.setItem("token", response.data.access_token);
             }
-    
+
             return response.data;
         } catch (error) {
             console.error("Error en verificación biométrica:", error);

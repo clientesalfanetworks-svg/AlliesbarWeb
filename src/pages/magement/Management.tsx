@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { FaExclamationTriangle, FaSpinner } from "react-icons/fa";
 import QRScanner from "@/components/ui/QrScanner";
 import { useInventories } from "@/context/InventoryContext";
@@ -7,22 +7,14 @@ import CheckoutFlow from "@/components/management/Checkout";
 import CheckinFlow from "@/components/management/Checkin";
 import StartScreen from "@/components/sensor/Start";
 
-type FlowType = "checkout" | "checkin" | "broken" | "courtesy" | null;
 type ActionType = "checkout" | "checkin" | "broken" | "courtesy" | null;
 
-interface InventoryManagementProps {
-  onClose: () => void;
-  onSuccess: () => void;
-}
-
 export default function InventoryManagement({
-  onClose,
-  onSuccess,
-}: InventoryManagementProps) {
+}) {
   const { fecthInventory, loading } = useInventories();
   const [showScanner, setShowScanner] = useState(false);
-  const [currentFlow, setCurrentFlow] = useState<FlowType>(null);
-  const [actionType, setActionType] = useState<ActionType>(null); // Nuevo estado
+  const [currentFlow, setCurrentFlow] = useState<ActionType>(null);
+  const [actionType, setActionType] = useState<ActionType>(null);
   const [scannedInventory, setScannedInventory] = useState<any>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [step, setStep] = useState(1);
@@ -61,6 +53,8 @@ export default function InventoryManagement({
     }
   };
 
+
+
   const resetFlow = () => {
     setCurrentFlow(null);
     setScannedInventory(null);
@@ -73,8 +67,6 @@ export default function InventoryManagement({
     if (action) {
       setActionType(action); // Guardar el actionType
     }
-    onSuccess();
-    onClose();
     setStep(1);
     setScannedInventory(null);
     setCurrentFlow(null);
@@ -97,7 +89,7 @@ export default function InventoryManagement({
               onStartCamera={() => {
                 setShowScanner(true);
               }}
-              onFileSelect={() => {}}
+              onFileSelect={() => { }}
               cameraError={null}
             />
           )}
@@ -128,7 +120,7 @@ export default function InventoryManagement({
                 }
               }}
               onSetActionType={setActionType}
-              actionType={actionType}
+              actionType={actionType as "checkout" | "courtesy"}
             />
           )}
 
@@ -140,7 +132,7 @@ export default function InventoryManagement({
               step={step}
               setStep={setStep}
               onSetActionType={setActionType}
-              actionType={actionType}
+              actionType={actionType as "checkin" | "broken"}
             />
           )}
         </div>

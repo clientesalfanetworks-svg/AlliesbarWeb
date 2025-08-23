@@ -21,21 +21,22 @@ import {
 } from "react-icons/fa";
 import type { IconType } from "react-icons";
 import { useUser } from "@/hooks/useUser";
-import { UserRole } from "@/core/models/user";
+import { GrShieldSecurity } from "react-icons/gr";
+import type { Permission } from "@/core/models/permission";
 
 // Definir interfaces para los tipos
 interface MenuItem {
   name: string;
   path: string;
   icon?: IconType;
-  roles: UserRole[];
+  permissions: { action: string; resource: string; isSuperAdmin?: boolean }[];
   children?: MenuItem[];
 }
 
 interface MenuSection {
   title: string;
   icon?: IconType;
-  roles: UserRole[];
+  permissions: { action: string; resource: string; isSuperAdmin?: boolean }[];
   items: MenuItem[];
 }
 
@@ -45,8 +46,59 @@ interface SidebarProps {
 }
 
 // Función para verificar si el usuario tiene acceso
-const hasAccess = (userRole: UserRole, allowedRoles: UserRole[]): boolean => {
-  return allowedRoles.includes(userRole);
+const hasAccess = (
+  userPermissions: Permission[],
+  allowedPermissions: { action: string; resource: string; isSuperAdmin?: boolean }[],
+  isSuperAdmin?: boolean
+): boolean => {
+  // Si no hay permisos definidos (array vacío), solo permitir a usuarios NO super admin
+  if (allowedPermissions.length === 0) {
+    return !isSuperAdmin; // Solo usuarios regulares pueden acceder
+  }
+
+  return allowedPermissions.some(allowed => {
+    // PRIORIDAD 1: Si el permiso especifica isSuperAdmin
+    if (allowed.isSuperAdmin !== undefined) {
+      // Si requiere ser superAdmin (true) y el usuario ES superAdmin
+      if (allowed.isSuperAdmin === true && isSuperAdmin === true) {
+        return true;
+      }
+      // Si requiere NO ser superAdmin (false) y el usuario NO es superAdmin
+      if (allowed.isSuperAdmin === false && isSuperAdmin !== true) {
+        return true;
+      }
+      // Si no cumple la condición de superAdmin, denegar
+      return false;
+    }
+
+    // PRIORIDAD 2: Si no hay especificación de isSuperAdmin, verificar permisos normales
+    // Solo para usuarios NO superAdmin
+    if (!isSuperAdmin) {
+      return userPermissions.some(user =>
+        user.action === allowed.action && user.resource === allowed.resource
+      );
+    }
+
+    // Para superAdmin sin especificación isSuperAdmin, denegar por defecto
+    return false;
+  });
+};
+// Función para verificar si una sección tiene al menos un item accesible
+const sectionHasAccessibleItems = (
+  section: MenuSection,
+  userPermissions: Permission[],
+  isSuperAdmin?: boolean
+): boolean => {
+  const accessibleItems = section.items.filter(item => {
+    if (item.children) {
+      const hasChildAccess = item.children.some(child => hasAccess(userPermissions, child.permissions, isSuperAdmin));
+      return hasChildAccess;
+    }
+    const access = hasAccess(userPermissions, item.permissions, isSuperAdmin);
+    return access;
+  });
+
+  return accessibleItems.length > 0;
 };
 
 // Función para obtener el icono correspondiente a cada elemento del menú
@@ -72,26 +124,37 @@ const getMenuItemIcon = (name: string): IconType => {
 const MenuSectionComponent = ({
   section,
   currentPath,
-  userRole,
+  userPermissions,
+  isSuperAdmin,
   onClose,
 }: {
   section: MenuSection;
   currentPath: string;
-  userRole: UserRole | undefined;
+  userPermissions: Permission[];
+  isSuperAdmin?: boolean;
   onClose: () => void;
 }) => {
-  const role = userRole || UserRole.SUPER_ADMIN; // Asegurarse de que siempre haya un rol definido
-  // Verificar si el usuario tiene acceso a esta sección
-  if (!hasAccess(role, section.roles)) {
+  // Verificar si la sección tiene permisos explícitos y si el usuario los tiene
+  const sectionHasPermissions = section.permissions.length > 0;
+  const hasAccessToSection = sectionHasPermissions ? hasAccess(userPermissions, section.permissions, isSuperAdmin) : true;
+
+  // Verificar si la sección tiene items accesibles
+  const hasAccessibleItems = sectionHasAccessibleItems(section, userPermissions, isSuperAdmin);
+
+  // Si no tiene acceso a la sección O no tiene items accesibles, no mostrar
+  if (!hasAccessToSection || !hasAccessibleItems) {
     return null;
   }
 
-  // Filtrar items según el rol del usuario
-  const filteredItems = section.items.filter((item) =>
-    hasAccess(role, item.roles),
-  );
+  // Filtrar items según los permisos del usuario
+  const filteredItems = section.items.filter((item) => {
+    if (item.children) {
+      return item.children.some(child => hasAccess(userPermissions, child.permissions, isSuperAdmin));
+    }
+    return hasAccess(userPermissions, item.permissions, isSuperAdmin);
+  });
 
-  // Si no hay items visibles, no mostrar la sección
+  // Si después del filtrado no hay items, no mostrar la sección
   if (filteredItems.length === 0) {
     return null;
   }
@@ -106,7 +169,7 @@ const MenuSectionComponent = ({
     }),
   );
 
-  // --- FIX: Manage dropdown state for all items with children ---
+  // Manage dropdown state for all items with children
   const initialDropdownState: Record<number, boolean> = {};
   filteredItems.forEach((item, idx) => {
     if (item.children) {
@@ -129,7 +192,7 @@ const MenuSectionComponent = ({
       {/* Encabezado de la sección desplegable */}
       <button
         className="flex items-center justify-between w-full px-4 py-3 text-left text-white \
-                 bg-primary-800/50 hover:bg-primary-600 transition-all rounded-lg mb-1\n                 border-l-4 border-amber-400"
+                 bg-primary-800/50 hover:bg-primary-600 transition-all rounded-lg mb-1 border-l-4 border-amber-400"
         onClick={() => setIsExpanded(!isExpanded)}
       >
         <div className="flex items-center space-x-2">
@@ -145,9 +208,8 @@ const MenuSectionComponent = ({
 
       {/* Lista de elementos que se muestra/oculta */}
       <div
-        className={`overflow-hidden transition-all duration-300 ${
-          isExpanded ? "max-h-[500px]" : "max-h-0"
-        }`}
+        className={`overflow-hidden transition-all duration-300 ${isExpanded ? "max-h-[500px]" : "max-h-0"
+          }`}
       >
         <div className="pl-4 ml-2 mt-2 space-y-1">
           {filteredItems.map((item, index) => {
@@ -155,19 +217,28 @@ const MenuSectionComponent = ({
             const Icon = item.icon || getMenuItemIcon(item.name);
 
             if (item.children) {
-              // Renderizar dropdown para Labels
-              const isChildActive = item.children.some(
+              // Filtrar hijos accesibles
+              const accessibleChildren = item.children.filter(child =>
+                hasAccess(userPermissions, child.permissions, isSuperAdmin)
+              );
+
+              // Si no hay hijos accesibles, no mostrar el item
+              if (accessibleChildren.length === 0) {
+                return null;
+              }
+
+              // Renderizar dropdown para items con hijos
+              const isChildActive = accessibleChildren.some(
                 (child) => child.path === currentPath,
               );
               const isOpen = dropdownOpen[index] || false;
               return (
                 <div key={index} className="mb-1">
                   <button
-                    className={`flex items-center px-4 py-2.5 rounded-lg w-full transition-all ${
-                      isChildActive
-                        ? "bg-amber-500 text-white shadow-md"
-                        : "text-white/90 hover:bg-primary-600 hover:text-white hover:shadow"
-                    }`}
+                    className={`flex items-center px-4 py-2.5 rounded-lg w-full transition-all ${isChildActive
+                      ? "bg-amber-500 text-white shadow-md"
+                      : "text-white/90 hover:bg-primary-600 hover:text-white hover:shadow"
+                      }`}
                     onClick={() => handleDropdownToggle(index)}
                   >
                     <Icon
@@ -184,21 +255,22 @@ const MenuSectionComponent = ({
                   </button>
                   {isOpen && (
                     <div className="ml-6 mt-1 space-y-1">
-                      {item.children.map((child, cidx) => {
+                      {accessibleChildren.map((child, cidx) => {
                         const ChildIcon =
                           child.icon || getMenuItemIcon(child.name);
                         return (
                           <Link
                             key={cidx}
                             to={child.path}
-                            className={`flex items-center px-4 py-2 rounded-lg transition-all ${
-                              currentPath === child.path
-                                ? "bg-amber-500 text-white font-semibold"
-                                : "text-white/90 hover:bg-primary-600 hover:text-white"
-                            }`}
+                            onClick={onClose}
+                            className={`flex items-center px-4 py-2 rounded-lg transition-all ${currentPath === child.path
+                              ? "bg-amber-500 text-white font-semibold"
+                              : "text-white/90 hover:bg-primary-600 hover:text-white"
+                              }`}
                           >
                             <ChildIcon
-                              className={`mr-3 ${currentPath === child.path ? "text-white" : "text-amber-500"}`}
+                              className={`mr-3 ${currentPath === child.path ? "text-white" : "text-amber-500"
+                                }`}
                             />
                             <span className="font-medium">{child.name}</span>
                           </Link>
@@ -210,6 +282,11 @@ const MenuSectionComponent = ({
               );
             }
 
+            // Verificar permisos para items simples
+            if (!hasAccess(userPermissions, item.permissions, isSuperAdmin)) {
+              return null;
+            }
+
             return (
               <Link
                 key={index}
@@ -218,18 +295,15 @@ const MenuSectionComponent = ({
                   if (isExpanded) setIsExpanded(false);
                   onClose();
                 }}
-                className={`flex items-center px-4 py-2.5 rounded-lg transition-all
-                ${
-                  currentPath === item.path
-                    ? "bg-amber-500 text-white shadow-md transform scale-[1.02]"
-                    : "text-white/90 hover:bg-primary-600 hover:text-white hover:shadow"
-                }`}
+                className={`flex items-center px-4 py-2.5 rounded-lg transition-all ${currentPath === item.path
+                  ? "bg-amber-500 text-white shadow-md transform scale-[1.02]"
+                  : "text-white/90 hover:bg-primary-600 hover:text-white hover:shadow"
+                  }`}
               >
                 {/* Icono a la izquierda */}
                 <Icon
-                  className={`mr-3 ${
-                    currentPath === item.path ? "text-white" : "text-amber-400"
-                  }`}
+                  className={`mr-3 ${currentPath === item.path ? "text-white" : "text-amber-400"
+                    }`}
                 />
 
                 {/* Nombre del elemento */}
@@ -246,76 +320,71 @@ const MenuSectionComponent = ({
 const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
   const location = useLocation();
   const currentPath = location.pathname;
-  const { user } = useUser();
+  const { user, loading } = useUser();
 
-  const userRole = useMemo(() => {
-    return user?.role as UserRole | undefined;
-  }, [user]);
+  const userPermissions = useMemo(() => {
+    const permissions = user?.roles?.map(role => role.permissions).flat() as Permission[] || [];
+    return permissions;
+  }, [loading, user]);
 
-  // Opciones del menú lateral con roles definidos
+  const isSuperAdmin = user?.isSuperAdmin;
+
+  // Opciones del menú lateral con permisos definidos
   const menuSections: MenuSection[] = [
     {
       title: "Main",
       icon: FaThLarge,
-      roles: [
-        UserRole.USER,
-        UserRole.SUPER_ADMIN,
-        UserRole.UNIVERSAL_SUPER_ADMIN,
-      ],
+      permissions: [],
       items: [
         {
           name: "Dashboard",
           path: "/dashboard",
           icon: FaHome,
-          roles: [UserRole.USER, UserRole.SUPER_ADMIN],
+          permissions: []
         },
         {
           name: "Inventory",
           path: "/inventory",
           icon: FaBoxOpen,
-          roles: [UserRole.USER, UserRole.SUPER_ADMIN],
+          permissions: [{ action: "read", resource: "inventory" }],
         },
-        // {
-        //   name: "Bottle reading",
-        //   path: "/bottle-reading",
-        //   icon: TbRulerMeasure2,
-        //   roles: [UserRole.USER, UserRole.SUPER_ADMIN],
-        // },
         {
           name: "Catalog",
           path: "/catalog",
           icon: FaWineBottle,
-          roles: [UserRole.UNIVERSAL_SUPER_ADMIN],
+          permissions: [{ action: "read", resource: "bottle", isSuperAdmin: true }],
         },
         {
-          name:"Registration Request",
+          name: "Registration Request",
           path: "/pqr",
           icon: FaUsers,
-          roles: [UserRole.UNIVERSAL_SUPER_ADMIN],
+          permissions: [{ action: "read", resource: "pqr", isSuperAdmin: true }],
         },
         {
           name: "Bottle scanner",
           path: "/checkout",
           icon: FaQrcode,
-          roles: [UserRole.USER, UserRole.SUPER_ADMIN],
+          permissions: [{ action: "checkout", resource: "inventory" }, { action: "checkin", resource: "inventory" }, {
+            action: "broken", resource: "inventory"
+          }, { action: "courtesy", resource: "inventory" }],
         },
         {
           name: "Labels",
-          path: "#", // No path, acts as a parent for dropdown
+          path: "#",
           icon: FaTag,
-          roles: [UserRole.SUPER_ADMIN],
+          permissions: [],
           children: [
             {
               name: "Bottle Labels",
-              path: "/labels", // Actual path for bottle labels
+              path: "/labels",
               icon: FaTag,
-              roles: [UserRole.SUPER_ADMIN],
+              permissions: [{ action: "read", resource: "bottle" }],
             },
             {
               name: "Inventory Labels",
-              path: "/labels/inventory", // New path for inventory labels
+              path: "/labels/inventory",
               icon: FaTag,
-              roles: [UserRole.SUPER_ADMIN],
+              permissions: [{ action: "read", resource: "inventory" }],
             },
           ],
         },
@@ -324,64 +393,76 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
     {
       title: "Administration",
       icon: FaUsersCog,
-      roles: [UserRole.SUPER_ADMIN],
+      permissions: [],
       items: [
         {
           name: "Users",
           path: "/users",
           icon: FaUsers,
-          roles: [UserRole.SUPER_ADMIN],
+          permissions: [{ action: "read", resource: "user" }],
         },
         {
           name: "Stations",
           path: "/stations",
           icon: FaServer,
-          roles: [UserRole.SUPER_ADMIN],
+          permissions: [{ action: "read", resource: "station" }],
         },
         {
           name: "Events",
           path: "/events",
           icon: FaCalendarAlt,
-          roles: [UserRole.SUPER_ADMIN],
+          permissions: [],
         },
         {
           name: "Alerts",
           path: "/alerts",
           icon: FaBell,
-          roles: [UserRole.SUPER_ADMIN],
+          permissions: [],
         },
         {
           name: "Settings",
           path: "/settings",
           icon: FaCog,
-          roles: [UserRole.UNIVERSAL_SUPER_ADMIN],
+          permissions: [],
+        },
+        {
+          name: "Roles",
+          path: "/roles",
+          icon: GrShieldSecurity,
+          permissions: [{
+            action: "read",
+            resource: "role"
+          }],
         },
       ],
     },
     {
       title: "Reports",
       icon: FaChartPie,
-      roles: [UserRole.SUPER_ADMIN],
+      permissions: [],
       items: [
         {
           name: "Exports",
           path: "/exports",
           icon: FaFileExport,
-          roles: [UserRole.SUPER_ADMIN, UserRole.UNIVERSAL_SUPER_ADMIN],
+          permissions: [],
         },
         {
           name: "Analytics",
           path: "/analytics",
           icon: FaChartBar,
-          roles: [UserRole.SUPER_ADMIN, UserRole.UNIVERSAL_SUPER_ADMIN],
+          permissions: [],
         },
       ],
     },
   ];
-  // Filtrar secciones según el rol del usuario
-  const filteredSections = menuSections.filter((section) =>
-    hasAccess(userRole || UserRole.USER, section.roles),
-  );
+
+  // Filtrar secciones que tienen items accesibles
+  const filteredSections = menuSections.filter((section) => {
+    const hasItems = sectionHasAccessibleItems(section, userPermissions, isSuperAdmin);
+    return hasItems;
+  });
+
 
   return (
     <>
@@ -401,8 +482,8 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
           className="px-3 py-3 overflow-y-auto h-full"
           style={{
             scrollbarWidth: "thin",
-            scrollbarColor: "#fcd34d #092360", // Color de thumb y track (amber y azul)
-            msOverflowStyle: "none", // Para Internet Explorer
+            scrollbarColor: "#fcd34d #092360",
+            msOverflowStyle: "none",
           }}
         >
           {filteredSections.map((section, index) => (
@@ -410,8 +491,9 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
               key={index}
               section={section}
               currentPath={currentPath}
-              userRole={userRole}
-              onClose={onClose} // Pasar la función onClose
+              userPermissions={userPermissions}
+              isSuperAdmin={isSuperAdmin}
+              onClose={onClose}
             />
           ))}
         </div>

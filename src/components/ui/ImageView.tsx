@@ -25,6 +25,7 @@ const ImageView = ({
     return url.startsWith("http://") || url.startsWith("https://");
   };
 
+
   // Function to convert blob to data URL
   const blobToDataURL = (blob: Blob): Promise<string> => {
     return new Promise((resolve, reject) => {

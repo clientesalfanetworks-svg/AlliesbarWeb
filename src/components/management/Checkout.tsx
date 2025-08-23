@@ -8,6 +8,8 @@ import { useInventories } from "@/context/InventoryContext";
 import { Button } from "@/components/ui/Button";
 import { InventoryStatus, type Inventory } from "@/core/models/inventory";
 import { useState } from "react";
+import ImageView from "../ui/ImageView";
+import { useUser } from "@/hooks/useUser";
 
 interface CheckoutFlowProps {
   inventory: Inventory;
@@ -29,9 +31,9 @@ export default function CheckoutFlow({
   onSetActionType,
 }: CheckoutFlowProps) {
   const { checkoutInventory, courtesyInventory } = useInventories();
+  const { hasPermision } = useUser();
   const [loadingCheckout, setLoadingCheckout] = useState(false);
   const [loadingCourtesy, setLoadingCourtesy] = useState(false);
-  const [imageError, setImageError] = useState(false);
 
   const handleCheckout = async () => {
     onSetActionType("checkout");
@@ -117,17 +119,11 @@ export default function CheckoutFlow({
         </h3>
         <div className="space-y-2">
           <div className="">
-            {inventory.bottle.photo && !imageError ? (
-              <img
-                src={inventory.bottle.photo}
+            {inventory.bottle?.photo && (
+              <ImageView src={inventory.bottle.photo}
                 alt={inventory.bottle?.name || "Bottle"}
                 className="mx-auto max-h-40 object-contain"
-                onError={() => setImageError(true)}
               />
-            ) : (
-              <div className="flex justify-center items-center h-40">
-                <FaWineBottle className="text-6xl text-blue-200" />
-              </div>
             )}
           </div>
           <div className="flex justify-between">
@@ -151,52 +147,64 @@ export default function CheckoutFlow({
           <div className="flex justify-between">
             <span className="text-blue-700">Station:</span>
             <span className="font-medium text-blue-900">
-              {inventory.station.type || "N/A"}
+              {inventory.station?.type || "N/A"}
             </span>
           </div>
         </div>
       </div>
 
       {/* Confirm Buttons */}
-      <Button
-        type="button"
-        variant="primary"
-        size="lg"
-        loading={loadingCheckout}
-        onClick={handleCheckout}
-        className="w-full"
-        disabled={loadingCheckout || loadingCourtesy}
-      >
-        {loadingCheckout ? (
-          <>
-            <FaSpinner className="animate-spin mr-2" />
-            Processing Checkout...
-          </>
-        ) : (
-          "Confirm Checkout"
-        )}
-      </Button>
+      {
+        hasPermision({
+          action: "checkout",
+          resource: "inventory"
+        }) && (
+          <Button
+            type="button"
+            variant="primary"
+            size="lg"
+            loading={loadingCheckout}
+            onClick={handleCheckout}
+            className="w-full"
+            disabled={loadingCheckout || loadingCourtesy}
+          >
+            {loadingCheckout ? (
+              <>
+                <FaSpinner className="animate-spin mr-2" />
+                Processing Checkout...
+              </>
+            ) : (
+              "Confirm Checkout"
+            )}
+          </Button>
 
-      {inventory.status === "NEW" && (
-        <Button
-          type="button"
-          variant="secondary"
-          size="lg"
-          loading={loadingCourtesy}
-          onClick={handleCourtesy}
-          className="w-full"
-          disabled={loadingCheckout || loadingCourtesy}
-        >
-          {loadingCourtesy ? (
-            <>
-              <FaSpinner className="animate-spin mr-2" />
-              Processing Courtesy...
-            </>
-          ) : (
-            "Mark as Courtesy"
-          )}
-        </Button>
-      )}
+        )
+      }
+
+
+      {inventory.status === "NEW" && hasPermision({
+        action: "courtesy",
+        resource: "inventory"
+      }) && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="lg"
+            loading={loadingCourtesy}
+            onClick={handleCourtesy}
+            className="w-full"
+            disabled={loadingCheckout || loadingCourtesy}
+          >
+            {loadingCourtesy ? (
+              <>
+                <FaSpinner className="animate-spin mr-2" />
+                Processing Courtesy...
+              </>
+            ) : (
+              "Mark as Courtesy"
+            )}
+          </Button>
+        )}
     </div>
   );
 }

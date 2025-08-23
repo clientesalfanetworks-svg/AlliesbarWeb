@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useBottleClient } from '@/context/BottleClientContext';
 import type { ViewType } from '@/lib/constants/ui';
+import { useDebounce } from './useDebounce';
 
 // Opciones de ordenamiento
 export type SortField = 'name' | 'brand' | 'category' | 'price' | 'date';
@@ -10,6 +11,7 @@ export interface SortOption {
   field: SortField;
   direction: SortDirection;
 }
+
 
 export function useBottleLabelManager() {
   const {
@@ -26,6 +28,9 @@ export function useBottleLabelManager() {
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('');
   const [sortOption, setSortOption] = useState<SortOption>({ field: 'name', direction: 'asc' });
+
+  const debouncedSearchTerm = useDebounce(searchTerm, 500); // 500ms de delay
+
 
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [itemsPerPage, setItemsPerPage] = useState<number>(12);
@@ -44,9 +49,11 @@ export function useBottleLabelManager() {
           page,
           limit,
         };
-        if (searchTerm && searchTerm.trim() !== '') filters.search = searchTerm.trim();
+        // USAR EL DEBOUNCED SEARCH TERM
+        if (debouncedSearchTerm && debouncedSearchTerm.trim() !== '') {
+          filters.search = debouncedSearchTerm.trim();
+        }
         if (categoryFilter) filters.category = categoryFilter;
-        // Backend may accept sort params; if so, adapt names as needed:
         if (sortOption?.field) {
           filters.sortField = sortOption.field;
           filters.sortDirection = sortOption.direction;
@@ -59,18 +66,18 @@ export function useBottleLabelManager() {
         setTotalPages(pag.totalPages ?? Math.max(1, Math.ceil((resp.items?.length ?? 0) / limit)));
         setCurrentPage(pag.currentPage ?? page);
       } catch (e) {
-        // error handled by client context; keep local state unchanged
         throw e;
       }
     },
-    [getPaginatedBottles, searchTerm, categoryFilter, sortOption, itemsPerPage]
+    [getPaginatedBottles, debouncedSearchTerm, categoryFilter, sortOption, itemsPerPage]
   );
+
 
   // initial + reactive fetch when filters / pagination / sort change
   useEffect(() => {
     // reset to first page when filters change (search/category/sort)
     setCurrentPage(1);
-  }, [searchTerm, categoryFilter, sortOption, itemsPerPage]);
+  }, [categoryFilter, sortOption, itemsPerPage, debouncedSearchTerm]);
 
   useEffect(() => {
     // fetch whenever currentPage, itemsPerPage, searchTerm, categoryFilter, sortOption change
@@ -78,7 +85,7 @@ export function useBottleLabelManager() {
       /* handled by client context */
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentPage, itemsPerPage, searchTerm, categoryFilter, sortOption, fetchPage]);
+  }, [currentPage, itemsPerPage, categoryFilter, sortOption, fetchPage, debouncedSearchTerm]);
 
   const refreshData = useCallback(() => fetchPage(currentPage, itemsPerPage), [fetchPage, currentPage, itemsPerPage]);
 

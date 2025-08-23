@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { FaTimes, FaWineBottle, FaGlobe, FaCalendarAlt, FaBarcode, FaQrcode, FaTags, FaWarehouse } from 'react-icons/fa';
 import type { LabelInventory } from '@/core/models/labelInventory';
+import ImageView from '../ui/ImageView';
 
 interface InventoryLabelDetailModalProps {
   isOpen: boolean;
@@ -28,7 +29,7 @@ const InventoryLabelDetailModal: React.FC<InventoryLabelDetailModalProps> = ({ i
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
-      <div 
+      <div
         className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-modalFadeIn"
         onClick={e => e.stopPropagation()}
       >
@@ -36,11 +37,10 @@ const InventoryLabelDetailModal: React.FC<InventoryLabelDetailModalProps> = ({ i
         <div className="relative h-32 bg-gradient-to-r from-accent to-accent-dark overflow-hidden flex-shrink-0 rounded-t-2xl">
           {inventory.photo && (
             <div className="absolute inset-0">
-              <img 
-                src={inventory.photo} 
-                alt="" 
-                className="w-full h-full object-cover opacity-20"
-              />
+
+              <ImageView src={inventory.photo}
+                alt=""
+                className="w-full h-full object-cover opacity-20" />
             </div>
           )}
           <div className="absolute inset-0 backdrop-blur-sm bg-black/10 flex flex-col justify-end p-4">
@@ -53,7 +53,7 @@ const InventoryLabelDetailModal: React.FC<InventoryLabelDetailModalProps> = ({ i
                 <p className="text-navy-700 text-sm">{bottle ? bottle.brand : ''}</p>
               </div>
               <div className="bg-white/10 backdrop-blur-md rounded-full">
-                <button 
+                <button
                   onClick={onClose}
                   className="p-2 text-white hover:text-gray-200 transition-colors"
                   aria-label="Close"
@@ -66,25 +66,25 @@ const InventoryLabelDetailModal: React.FC<InventoryLabelDetailModalProps> = ({ i
         </div>
         {/* Navigation tabs */}
         <div className="flex border-b flex-shrink-0">
-          <button 
+          <button
             className={`flex-1 py-2 px-4 font-medium text-sm transition-colors ${activeTab === 'inventory' ? 'text-accent border-b-2 border-accent' : 'text-gray-500 hover:text-accent'}`}
             onClick={() => setActiveTab('inventory')}
           >
             Inventory
           </button>
-          <button 
+          <button
             className={`flex-1 py-2 px-4 font-medium text-sm transition-colors ${activeTab === 'details' ? 'text-accent border-b-2 border-accent' : 'text-gray-500 hover:text-accent'}`}
             onClick={() => setActiveTab('details')}
           >
             Details
           </button>
-          <button 
+          <button
             className={`flex-1 py-2 px-4 font-medium text-sm transition-colors ${activeTab === 'qr' ? 'text-accent border-b-2 border-accent' : 'text-gray-500 hover:text-accent'}`}
             onClick={() => setActiveTab('qr')}
           >
             QR
           </button>
-          <button 
+          <button
             className={`flex-1 py-2 px-4 font-medium text-sm transition-colors ${activeTab === 'pricing' ? 'text-accent border-b-2 border-accent' : 'text-gray-500 hover:text-accent'}`}
             onClick={() => setActiveTab('pricing')}
           >
@@ -99,16 +99,10 @@ const InventoryLabelDetailModal: React.FC<InventoryLabelDetailModalProps> = ({ i
               <div className="bg-white border border-gray-100 rounded-xl p-4 shadow-sm">
                 <div className="flex flex-col md:flex-row md:items-center">
                   <div className="flex justify-center md:w-1/3 mb-4 md:mb-0 md:mr-4">
-                    {inventory.photo ? (
-                      <img 
-                        src={inventory.photo} 
-                        alt={bottle ? bottle.name : 'Inventory'} 
-                        className="h-32 w-auto object-contain rounded-lg shadow" 
-                      />
-                    ) : (
-                      <div className="h-32 w-32 flex items-center justify-center bg-gray-100 rounded-lg">
-                        <FaWarehouse className="text-gray-300 h-10 w-10" />
-                      </div>
+                    {inventory.photo && (
+                      <ImageView src={inventory.photo ?? inventory.bottle?.photo ?? null}
+                        alt=""
+                        className="w-full h-full object-cover opacity-20" />
                     )}
                   </div>
                   <div className="md:w-2/3 grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -212,10 +206,10 @@ const InventoryLabelDetailModal: React.FC<InventoryLabelDetailModalProps> = ({ i
                 </h3>
                 <div className="flex justify-center">
                   {QR ? (
-                    <img 
-                      src={QR} 
-                      alt="QR Code" 
-                      className="h-64 w-64 object-contain rounded-lg" 
+                    <img
+                      src={QR}
+                      alt="QR Code"
+                      className="h-64 w-64 object-contain rounded-lg"
                     />
                   ) : (
                     <div className="h-64 w-64 flex items-center justify-center bg-gray-100 rounded-lg">
@@ -267,7 +261,7 @@ const InventoryLabelDetailModal: React.FC<InventoryLabelDetailModalProps> = ({ i
           </button>
         </div>
       </div>
-    </div>
+    </div >
   );
 };
 

@@ -26,6 +26,7 @@ import {
   AreaChart,
   Area,
 } from "recharts";
+import { useUser } from "@/hooks/useUser";
 
 // Constantes para colores
 const COLORS = {
@@ -38,6 +39,8 @@ const COLORS = {
 };
 
 export default function Dashboard() {
+  const { user, loading: userLoading } = useUser();
+
   const {
     inventories,
     fetchPaginatedInventories,
@@ -53,28 +56,52 @@ export default function Dashboard() {
   const [statusDistribution, setStatusDistribution] = useState<any[]>([]);
   const [bottleLevelsData, setBottleLevelsData] = useState<any[]>([]);
 
-  // Load data on init - only the most recent
   useEffect(() => {
-    // Set filters to get data ordered by recent date
-    updateFilters({
-      sortBy: "updatedAt-desc", // Order by most recent first
-      limit: 10, // Limit to only 10 items per page
-      page: 1,
-    });
+    if (userLoading) {
+      return;
+    }
 
-    // Get filtered data
-    fetchPaginatedInventories();
-  }, []);
+    if (user !== null && !user.isSuperAdmin) {
+      updateFilters({
+        sortBy: "updatedAt-desc",
+        limit: 10,
+        page: 1,
+      });
+      fetchPaginatedInventories();
+    } else if (user !== null && user.isSuperAdmin) {
+      // Para super admin, limpiar los datos del dashboard
+      setTotalValue(0);
+      setCurrentCost(0);
+      setRecentActivity([]);
+      setBottleLevels({});
+      setStatusDistribution([]);
+      setBottleLevelsData([]);
+    }
+  }, [user, userLoading]);
 
-  // Update calculations when inventory data changes
   useEffect(() => {
-    if (inventories?.length > 0) {
+    // Solo calcular si hay inventarios Y el usuario NO es super admin
+    if (inventories?.length > 0 && user && !user.isSuperAdmin) {
       calculateInventoryValues();
       generateRecentActivity();
       calculateBottleLevels();
       prepareChartData();
+    } else if (user?.isSuperAdmin) {
+      // Si es super admin, asegurar que no hay datos mostrados
+      setTotalValue(0);
+      setCurrentCost(0);
+      setRecentActivity([]);
+      setBottleLevels({});
+      setStatusDistribution([]);
+      setBottleLevelsData([]);
     }
-  }, [inventories]);
+  }, [inventories, user, userLoading]);
+
+  useEffect(() => {
+  if (Object.keys(bottleLevels).length > 0 && user && !user.isSuperAdmin) {
+    prepareChartData();
+  }
+}, [bottleLevels, user]);
 
   // Preparar datos para gráficas
   const prepareChartData = () => {
@@ -158,16 +185,16 @@ export default function Dashboard() {
         formattedDate = `Today, ${date
           .getHours()
           .toString()
-          .padStart(2, "0")}:${date.getMinutes().toString().padStart(2, "0")} ${
-          date.getHours() >= 12 ? "PM" : "AM"
-        }`;
+
+          .padStart(2, "0")}:${date.getMinutes().toString().padStart(2, "0")} ${date.getHours() >= 12 ? "PM" : "AM"
+          }`;
       } else {
         formattedDate = `${date.toLocaleDateString()}, ${date
           .getHours()
           .toString()
-          .padStart(2, "0")}:${date.getMinutes().toString().padStart(2, "0")} ${
-          date.getHours() >= 12 ? "PM" : "AM"
-        }`;
+
+          .padStart(2, "0")}:${date.getMinutes().toString().padStart(2, "0")} ${date.getHours() >= 12 ? "PM" : "AM"
+          }`;
       }
 
       return {
