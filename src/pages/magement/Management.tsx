@@ -13,11 +13,11 @@ export default function InventoryManagement({
 }) {
   const { fecthInventory, loading } = useInventories();
   const [showScanner, setShowScanner] = useState(false);
-  const [currentFlow, setCurrentFlow] = useState<ActionType>("checkout");
+  const [currentFlow, setCurrentFlow] = useState<ActionType>(null);
   const [actionType, setActionType] = useState<ActionType>(null);
   const [scannedInventory, setScannedInventory] = useState<any>(undefined);
   const [error, setError] = useState<string | null>(null);
-  const [step, setStep] = useState(2);
+  const [step, setStep] = useState(1);
 
   const handleQRScan = async (inventoryId: string) => {
     setShowScanner(false);
@@ -53,9 +53,7 @@ export default function InventoryManagement({
     }
   };
 
-  useEffect(() => {
-    handleQRScan("81")
-  }, [])
+
 
   const resetFlow = () => {
     setCurrentFlow(null);
