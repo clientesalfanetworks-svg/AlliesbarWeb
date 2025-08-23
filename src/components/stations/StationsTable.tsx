@@ -143,7 +143,7 @@ export function StationsTable({
       </td>
       <td className="px-6 py-4 whitespace-nowrap text-gray-700 text-center">
         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-          {station._count?.inventories ?? 0} items
+          {station._count?.inventories ?? 0} bottles
         </span>
       </td>
       <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
