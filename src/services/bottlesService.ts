@@ -1,5 +1,8 @@
 import type { Bottle } from "@/core/models/bottle";
+import type { FilterClientBottle } from "@/core/models/bottle";
+import type { PaginatedResponse, PaginationParams } from "./paginationService";
 import api from "./config/apiConfig";
+import { paginationService } from "./paginationService";
 
 class BottlesService {
   async getCatalogBottles(): Promise<any> {
@@ -104,6 +107,17 @@ class BottlesService {
         errorCount: error.response?.data?.errorCount || 0,
         errors: error.response?.data?.errors || []
       };
+    }
+  }
+
+  async getPaginatedBottles(
+    filters?: FilterClientBottle & PaginationParams
+  ): Promise<PaginatedResponse<any>> {
+    try {
+      return await paginationService.fetchPaginatedData("/bottle/paginated", filters || {});
+    } catch (error) {
+      console.error("Error fetching paginated bottles:", error);
+      throw error;
     }
   }
 }
