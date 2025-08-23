@@ -9,10 +9,13 @@ import type { FilterConfig } from "@/components/ui/HeaderFilter";
 import HeaderFilters from "@/components/ui/HeaderFilter";
 import RoleDetailsModal from "@/components/roles/RolesModal";
 import { getScopeIcon } from "@/lib/utils/role";
+import { useUser } from "@/hooks/useUser";
 
 export default function Roles() {
   const { roles, fetchRoles, loading, error, clearMessages, successMessage, createRole, updateRole, currentFilters,
     updateFilters, fetchPaginatedRoles } = useRoles();
+
+  const { hasPermision } = useUser();
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -355,9 +358,19 @@ export default function Roles() {
       <div className="max-w-7xl mx-auto">
         <Header
           title="Roles & Permissions"
-          handleOnAdd={() => setIsAddModalOpen(true)}
-          iconAdd={FaPlus}
-          labelAdd="Add Role"
+
+          buttons={[
+            hasPermision({ action: "create", resource: "role" }) && (
+              <button
+                key="Roles"
+                onClick={() => setIsAddModalOpen(true)}
+                className="bg-accent hover:bg-accent-dark text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors"
+              >
+                <FaPlus />
+                <span>Add Rol</span>
+              </button>
+            )
+          ].filter(Boolean) as React.ReactElement[]}
           filters={
             <HeaderFilters
               filters={currentFilters}

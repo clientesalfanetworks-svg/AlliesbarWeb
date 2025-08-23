@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { FaCalendarAlt, FaPlus, FaSearch, } from "react-icons/fa";
+import { FaCalendarAlt, FaPlus, FaSearch, FaSyncAlt, } from "react-icons/fa";
 import DataTable from "@/components/ui/tables/DataTable";
 import { useStations } from "@/context/StationContext";
 import { useInventories } from "@/context/InventoryContext";
@@ -358,12 +358,27 @@ export default function Inventory() {
       <div className="max-w-7xl mx-auto">
         <Header
           title="Inventory"
-          handleOnAdd={hasPermision({
-            action: "create",
-            resource: "inventory"
-          }) ? handleOpenAddModal : undefined}
-          iconAdd={FaPlus}
-          labelAdd="Add Bottle"
+          buttons={[
+            <button
+              onClick={() => fetchPaginatedInventories()}
+              title="Refresh table"
+              className="inline-flex items-center px-3 py-2 border border-gray-200 rounded-md bg-white hover:bg-gray-50 text-sm text-gray-700 cursor-pointer"
+            >
+              <FaSyncAlt className="mr-2" />
+              Refresh
+            </button>,
+            hasPermision({ action: "create", resource: "inventory" }) && (
+              <button
+                key="add-bottle"
+                onClick={handleOpenAddModal}
+                className="bg-accent hover:bg-accent-dark text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors"
+              >
+                <FaPlus />
+                <span>Add Bottle</span>
+              </button>
+            )
+          ].filter(Boolean) as React.ReactElement[]}
+
           filters={
             <HeaderFilters
               filters={{

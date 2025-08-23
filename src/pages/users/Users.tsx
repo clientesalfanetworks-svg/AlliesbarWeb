@@ -166,13 +166,19 @@ export default function Users() {
     <div className="p-4 bg-gray-50 min-h-screen">
       <div className="container mx-auto max-w-7xl">
         <Header
-          handleOnAdd={hasPermision({
-            action: "create",
-            resource: "user"
-          }) ? handleOpenAddUserModal : undefined}
           title="User Management"
-          iconAdd={FaUsers}
-          labelAdd="Add User"
+          buttons={[
+            hasPermision({ action: "create", resource: "station" }) && (
+              <button
+                key="Add User"
+                onClick={handleOpenAddUserModal}
+                className="bg-accent hover:bg-accent-dark text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors"
+              >
+                <FaUsers />
+                <span>Add User</span>
+              </button>
+            )
+          ].filter(Boolean) as React.ReactElement[]}
           filters={
             <HeaderFilters
               filters={{
