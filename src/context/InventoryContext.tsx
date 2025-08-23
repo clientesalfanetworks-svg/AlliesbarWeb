@@ -91,11 +91,11 @@ export function InventoriesProvider({
       // Si cambian los filtros que no son de paginación, resetear a la página 1
       page:
         newFilters.search !== undefined ||
-        newFilters.status !== undefined ||
-        newFilters.id_bottle !== undefined ||
-        newFilters.id_station !== undefined ||
-        newFilters.discharge_date !== undefined ||
-        newFilters.sortBy !== undefined
+          newFilters.status !== undefined ||
+          newFilters.id_bottle !== undefined ||
+          newFilters.id_station !== undefined ||
+          newFilters.discharge_date !== undefined ||
+          newFilters.sortBy !== undefined
           ? 1
           : newFilters.page || prev.page,
     }));
@@ -130,6 +130,7 @@ export function InventoriesProvider({
     clearMessages();
     try {
       await inventoryService.courtesyInventory(inventoryId);
+      fetchPaginatedInventories(currentFilters);
       setSuccessMessage("Bottle marked as courtesy successfully");
       return;
     } catch (err) {
@@ -151,6 +152,7 @@ export function InventoriesProvider({
       setInventories((prev) =>
         prev.map((inv) => (inv.id === inventoryId ? updatedInventory : inv)),
       );
+      fetchPaginatedInventories(currentFilters);
       setSuccessMessage("Inventory checked in successfully");
       return updatedInventory;
     } catch (err) {
@@ -169,6 +171,7 @@ export function InventoriesProvider({
     clearMessages();
     try {
       await inventoryService.brokenInventory(inventoryId, photoFile);
+      fetchPaginatedInventories(currentFilters);
       setSuccessMessage("Bottle marked as broken successfully");
       return;
     } catch (err) {
@@ -220,9 +223,7 @@ export function InventoriesProvider({
     try {
       const updatedInventory =
         await inventoryService.checkoutInventory(inventoryId);
-      setInventories((prev) =>
-        prev.map((inv) => (inv.id === inventoryId ? updatedInventory : inv)),
-      );
+      fetchPaginatedInventories(currentFilters);
       setSuccessMessage("Inventory checked out successfully");
       return updatedInventory;
     } catch (err) {
