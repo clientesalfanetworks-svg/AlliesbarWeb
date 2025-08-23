@@ -1,31 +1,38 @@
-import type { IconType } from "react-icons";
-import { MdOutlineDisabledByDefault } from "react-icons/md";
+import React from "react";
 
 interface Props {
-  handleOnAdd?: () => void;
-  iconAdd: IconType;
-  labelAdd: string;
+  // Nuevo: pasar uno o varios botones ya construidos (React elements)
+  buttons?: React.ReactElement | React.ReactElement[];
   title: string;
   filters: React.ReactElement;
 }
 
-const Header = ({ handleOnAdd, iconAdd, title, labelAdd, filters }: Props) => {
-  const Icon = iconAdd || MdOutlineDisabledByDefault;
+const Header = ({ buttons, title, filters }: Props) => {
+
+  const renderButtons = () => {
+    if (buttons) {
+      if (Array.isArray(buttons)) {
+        return (
+          <div className="flex items-center space-x-2">
+            {buttons.map((btn, i) => (
+              <span key={i} className="inline-flex">
+                {btn}
+              </span>
+            ))}
+          </div>
+        );
+      }
+      return <div className="flex items-center">{buttons}</div>;
+    }
+
+    return null;
+  };
+
   return (
     <div className="bg-white rounded-lg shadow mb-6 p-4">
       <div className="flex flex-wrap justify-between items-center mb-6">
         <h1 className="text-2xl font-bold text-gray-900">{title}</h1>
-        {
-          handleOnAdd && (
-            <button
-              onClick={handleOnAdd}
-              className="bg-accent hover:bg-accent-dark text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors"
-            >
-              <Icon />
-              <span>{labelAdd}</span>
-            </button>
-          )
-        }
+        {renderButtons()}
       </div>
       {filters}
     </div>

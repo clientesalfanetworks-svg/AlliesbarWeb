@@ -185,13 +185,19 @@ export default function Stations() {
       <div className="container mx-auto max-w-7xl">
 
         <Header
-          handleOnAdd={hasPermision({
-            action: "create",
-            resource: "station"
-          }) ? handleOpenAddModal : undefined}
-          labelAdd="Add Station"
-          iconAdd={FaPlus}
           title="Station Management"
+          buttons={[
+            hasPermision({ action: "create", resource: "station" }) && (
+              <button
+                key="Add Station"
+                onClick={handleOpenAddModal}
+                className="bg-accent hover:bg-accent-dark text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors"
+              >
+                <FaPlus />
+                <span>Add Station</span>
+              </button>
+            )
+          ].filter(Boolean) as React.ReactElement[]}
           filters={
             <HeaderFilters
               filters={{
