@@ -34,7 +34,7 @@ export interface UpdateUserDto {
   address?: string;
   blood_type?: string;
   emergency_number?: string;
-  id_type_user?: string;
+  id_role?: number;
   password?: string;
   webAuthnCredential?: {
     publicKey: string;

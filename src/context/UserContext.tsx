@@ -9,6 +9,8 @@ interface UserContextType {
     currentUser: User | null;
     isLoading: boolean;
     error: string | null;
+    clearMessages: () => void;
+    successMessage?: string | null;
     fetchUsers: () => Promise<void>;
     fetchUserById: (id: number) => Promise<void>;
     createUser: (userData: CreateUserDto) => Promise<User>;
@@ -28,6 +30,7 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const [currentUser, setCurrentUser] = useState<User | null>(null);
     const [isLoading, setIsLoading] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);
+    const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
     // Cargar usuarios al inicializar
     useEffect(() => {
@@ -55,6 +58,13 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         setError(null);
         try {
             const user = await userService.getUserById(id);
+            if (!user) {
+                setError(`Usuario con ID ${id} no encontrado`);
+                setCurrentUser(null);
+                return;
+            }
+
+            setSuccessMessage('User fetched successfully');
             setCurrentUser(user);
         } catch (err) {
             setError(`Error al obtener el usuario con ID ${id}`);
@@ -70,6 +80,7 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         setError(null);
         try {
             const newUser = await userService.createUser(userData);
+            setSuccessMessage('User created successfully');
             setUsers(prevUsers => [...prevUsers, newUser]);
             return newUser;
         } catch (err: any) {
@@ -87,7 +98,8 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         setError(null);
         try {
             const updatedUser = await userService.updateUser(id, userData);
-            setUsers(prevUsers => 
+            setSuccessMessage('User updated successfully');
+            setUsers(prevUsers =>
                 prevUsers.map(user => user.id === id ? updatedUser : user)
             );
             if (currentUser?.id === id) {
@@ -109,6 +121,7 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         setError(null);
         try {
             await userService.deleteUser(id);
+            setSuccessMessage('User deleted successfully');
             setUsers(prevUsers => prevUsers.filter(user => user.id !== id));
             if (currentUser?.id === id) {
                 setCurrentUser(null);
@@ -128,7 +141,7 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         setError(null);
         try {
             const updatedUser = await userService.registerWebAuthnCredential(userId, credentialData);
-            setUsers(prevUsers => 
+            setUsers(prevUsers =>
                 prevUsers.map(user => user.id === userId ? updatedUser : user)
             );
             if (currentUser?.id === userId) {
@@ -150,7 +163,7 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         setError(null);
         try {
             const updatedUser = await userService.changeStatus(userId, status);
-            setUsers(prevUsers => 
+            setUsers(prevUsers =>
                 prevUsers.map(user => user.id === userId ? updatedUser : user)
             );
             if (currentUser?.id === userId) {
@@ -169,6 +182,13 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     // Función para limpiar errores
     const clearError = () => setError(null);
 
+    // Función para limpiar mensajes
+    const clearMessages = () => {
+        setError(null);
+        setSuccessMessage(null);
+    };
+
+
     // Valor del contexto que se proporcionará
     const value = {
         users,
@@ -182,7 +202,9 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         deleteUser,
         registerWebAuthnCredential,
         changeUserStatus,
-        clearError
+        clearError,
+        successMessage,
+        clearMessages
     };
 
     return <UserContext.Provider value={value}>{children}</UserContext.Provider>;
