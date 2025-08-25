@@ -77,7 +77,7 @@ export function AddBottleModal({
     const target = stations.find((s) => {
       return (
         typeof s.name === "string" &&
-        s.name.trim().toLowerCase() === "main store"
+        s.name.trim().toLowerCase() === "main storage"
       );
     });
     if (target) return target;
@@ -85,7 +85,7 @@ export function AddBottleModal({
     return stations.find(
       (s) =>
         typeof s.name === "string" &&
-        s.name.trim().toLowerCase().includes("main store"),
+        s.name.trim().toLowerCase().includes("main storage"),
     );
   }, [stations]);
 
@@ -324,10 +324,10 @@ export function AddBottleModal({
                   open={detailsOpen}
                   onClose={handlePreviousStep}
                   idBottle={selectedBottleId}
-                  // si existe Main Store, pasar solo esa estación para forzar selección
+                  // si existe Main Storage, pasar solo esa estación para forzar selección
                   stations={mainStoreStation ? [mainStoreStation] : stations}
                   onNext={handleDetailsNext}
-                  // asegurar que initialData tenga id_station por defecto al id de Main Store
+                  // asegurar que initialData tenga id_station por defecto al id de Main Storage
                   initialData={{
                     ...(confirmationData || {}),
                     id_station:
