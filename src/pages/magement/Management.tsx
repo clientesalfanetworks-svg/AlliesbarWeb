@@ -19,8 +19,6 @@ export default function InventoryManagement({
   const [error, setError] = useState<string | null>(null);
   const [step, setStep] = useState(1);
 
-
-  
   const handleQRScan = async (inventoryId: string) => {
     setShowScanner(false);
     setError(null);
