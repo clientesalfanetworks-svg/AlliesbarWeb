@@ -34,7 +34,7 @@ interface InventoryContextType {
   refreshData: (idBottle: number) => Promise<void>;
   clearMessages: () => void;
   fetchInventoriesByBottle: (bottleId: number) => Promise<void>;
-  checkoutInventory: (inventoryId: number) => Promise<void>;
+  checkoutInventory: (inventoryId: number, stationId: number) => Promise<void>;
   checkinInventory: (
     inventoryId: number,
     data: checkinData,
@@ -221,12 +221,12 @@ export function InventoriesProvider({
     }
   };
 
-  const checkoutInventory = async (inventoryId: number) => {
+  const checkoutInventory = async (inventoryId: number, stationId: number) => {
     setLoading(true);
     clearMessages();
     try {
       const updatedInventory =
-        await inventoryService.checkoutInventory(inventoryId);
+        await inventoryService.checkoutInventory(inventoryId, stationId);
       fetchPaginatedInventories(currentFilters);
       setSuccessMessage("Inventory checked out successfully");
       return updatedInventory;
