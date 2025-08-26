@@ -57,7 +57,7 @@ export default function CheckoutFlow({
     setConfirmingCheckout(true);
     setLoadingCheckout(true);
     try {
-      const res = await checkoutInventory(inventory.id, selectedStationId);
+      const res = await checkoutInventory(inventory.id, selectedStationId!);
       setStep(3);
       setTimeout(() => {
         onSuccess("checkout");
@@ -65,7 +65,7 @@ export default function CheckoutFlow({
       return res;
     } catch (error) {
       try {
-        await checkoutInventory(inventory.id);
+        await checkoutInventory(inventory.id, selectedStationId!);
         setStep(3);
         setTimeout(() => {
           onSuccess("checkout");
