@@ -34,7 +34,7 @@ interface InventoryContextType {
   refreshData: (idBottle: number) => Promise<void>;
   clearMessages: () => void;
   fetchInventoriesByBottle: (bottleId: number) => Promise<void>;
-  checkoutInventory: (inventoryId: number) => Promise<void>;
+  checkoutInventory: (inventoryId: number, stationId: number) => Promise<void>;
   checkinInventory: (
     inventoryId: number,
     data: checkinData,
@@ -72,6 +72,10 @@ export function InventoriesProvider({
     totalPages: 1,
     hasNextPage: false,
     hasPreviousPage: false,
+    totalBottles: 0,
+    available: 0,
+    checkout: 0,
+    others: 0
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -217,12 +221,12 @@ export function InventoriesProvider({
     }
   };
 
-  const checkoutInventory = async (inventoryId: number) => {
+  const checkoutInventory = async (inventoryId: number, stationId: number) => {
     setLoading(true);
     clearMessages();
     try {
       const updatedInventory =
-        await inventoryService.checkoutInventory(inventoryId);
+        await inventoryService.checkoutInventory(inventoryId, stationId);
       fetchPaginatedInventories(currentFilters);
       setSuccessMessage("Inventory checked out successfully");
       return updatedInventory;
@@ -280,7 +284,7 @@ export function InventoriesProvider({
       const response = await inventoryService.getInventories(cleanedFilters);
 
       setInventories(response.items as Inventory[]);
-      setPagination(response.pagination);
+      setPagination(response.pagination as PaginationState);
 
       // Actualizar filtros si se proporcionaron nuevos
       if (filters) {

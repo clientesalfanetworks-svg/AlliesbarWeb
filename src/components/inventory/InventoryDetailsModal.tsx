@@ -20,6 +20,7 @@ import {
 import { useInventories } from "@/context/InventoryContext";
 import ImageView from "../ui/ImageView";
 import { bottleTypes } from "@/core/models/bottle";
+import BottleLiquiImage from "../ui/bottleLiquidImage";
 
 interface Props {
   inventory: Inventory;
@@ -45,7 +46,7 @@ const InventoryDetailsModal = ({ inventory, onClose }: Props) => {
       try {
         const fetchedActions = await getInventoryActions(inventory.id);
         setActions(
-          Array.isArray(fetchedActions) ? fetchedActions : [fetchedActions],
+          Array.isArray(fetchedActions) ? fetchedActions : [fetchedActions]
         );
       } catch (error) {
         console.error("Error loading actions:", error);
@@ -105,7 +106,9 @@ const InventoryDetailsModal = ({ inventory, onClose }: Props) => {
             {/* Status Badge */}
             <div className="text-center">
               <span
-                className={`inline-flex items-center px-2 py-1 rounded-full text-sm font-medium ${statusColors[inventory.status]}`}
+                className={`inline-flex items-center px-2 py-1 rounded-full text-sm font-medium ${
+                  statusColors[inventory.status]
+                }`}
               >
                 {statusLabels[inventory.status]}
               </span>
@@ -130,17 +133,9 @@ const InventoryDetailsModal = ({ inventory, onClose }: Props) => {
             <div className="space-y-4">
               {/* Bottle Visual */}
               {!isBroken && (
-                <div className="flex flex-col items-center space-y-3">
+                <div className="flex flex-col items-center">
                   {/* Bottle representation */}
-                  <div className="relative">
-                    <div className="w-12 h-24 bg-gray-200 rounded-lg border-2 border-gray-300 relative overflow-hidden">
-                      <div
-                        className="absolute bottom-0 w-full bg-gradient-to-t from-blue-500 to-blue-400 transition-all duration-300"
-                        style={{ height: `${liquidPercentage}%` }}
-                      />
-                      <div className="absolute -top-1 left-1/2 transform -translate-x-1/2 w-3 h-3 bg-gray-300 rounded-t-lg border border-gray-300" />
-                    </div>
-                  </div>
+                  <BottleLiquiImage liquidPercentage={liquidPercentage} />
 
                   <div className="text-center">
                     <p className="text-sm font-semibold text-gray-800">
@@ -283,7 +278,7 @@ const InventoryDetailsModal = ({ inventory, onClose }: Props) => {
                       <span className="text-gray-500">Production:</span>
                       <span className="font-medium">
                         {new Date(
-                          inventory.bottle.productionDate,
+                          inventory.bottle.productionDate
                         ).toLocaleDateString()}
                       </span>
                     </div>
@@ -389,7 +384,7 @@ const InventoryDetailsModal = ({ inventory, onClose }: Props) => {
                               </p>
                               <span className="text-xs text-gray-500">
                                 {new Date(
-                                  action.movement_date,
+                                  action.movement_date
                                 ).toLocaleDateString()}
                               </span>
                             </div>

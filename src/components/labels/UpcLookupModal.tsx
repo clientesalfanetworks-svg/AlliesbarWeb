@@ -27,7 +27,12 @@ const UpcLookupModal: React.FC<UpcLookupModalProps> = ({
 }) => {
   const [upc, setUpc] = useState("");
   const [result, setResult] = useState<any>(null);
-  const { lookupUpc, loading, error, clearMessages } = useBottleClient();
+
+  // Estados locales para evitar depender del contexto global
+  const [localLoading, setLocalLoading] = useState(false);
+  const [localError, setLocalError] = useState<string | null>(null);
+
+  const { lookupUpc } = useBottleClient();
   const [pqrMessage, setPqrMessage] = useState("");
   const [sending, setSending] = useState(false);
 
@@ -36,17 +41,40 @@ const UpcLookupModal: React.FC<UpcLookupModalProps> = ({
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setUpc(e.target.value);
     setResult(null);
-    clearMessages();
+    setLocalError(null);
   };
 
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    console.log("Submitting UPC:", upc);
     if (!upc.trim()) return;
+
+    setLocalLoading(true);
+    setLocalError(null);
+
     try {
-      const data = await lookupUpc(upc.trim());
-      setResult(data);
-    } catch {
+      console.log("Calling lookupUpc with:", upc.trim());
+      const data = await lookupUpc(upc.trim(), {
+        suppressGlobalLoading: true, // Evita que el contexto active loading global
+        suppressGlobalMessage: true, // Evita que el contexto muestre mensajes globales
+      });
+      console.log("Lookup result:", data);
+
+      if (!data) {
+        setLocalError("No se encontró información para ese código UPC.");
+      } else {
+        setResult(data);
+      }
+    } catch (err: any) {
+      console.error("Error looking up UPC:", err);
+      setLocalError(
+        err?.response?.data?.message ||
+          err?.message ||
+          "Error buscando el UPC. Por favor intente nuevamente."
+      );
       setResult(null);
+    } finally {
+      setLocalLoading(false);
     }
   };
 
@@ -75,6 +103,7 @@ const UpcLookupModal: React.FC<UpcLookupModalProps> = ({
       if (onSuccess) onSuccess();
     } catch (err) {
       console.error("Error sending PQR", err);
+      setLocalError("Error al enviar la solicitud. Por favor intente nuevamente.");
     } finally {
       setSending(false);
     }
@@ -105,7 +134,13 @@ const UpcLookupModal: React.FC<UpcLookupModalProps> = ({
         {/* Content */}
         <div className="overflow-y-auto p-6 flex-grow">
           {!result ? (
-            <form className="w-full" onSubmit={handleSubmit}>
+            <form
+              className="w-full"
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleSubmit();
+              }}
+            >
               <input
                 type="text"
                 className="w-full border border-gray-300 rounded-lg px-4 py-3 mb-4 focus:outline-none focus:ring-2 focus:ring-accent text-lg"
@@ -114,21 +149,26 @@ const UpcLookupModal: React.FC<UpcLookupModalProps> = ({
                 onChange={handleInputChange}
                 autoFocus
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") handleSubmit(e);
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    if (!localLoading) handleSubmit();
+                  }
                 }}
-                disabled={loading}
+                disabled={localLoading}
               />
               <button
-                type="submit"
+                type="button"
+                onClick={() => handleSubmit()}
                 className="w-full flex items-center justify-center bg-accent hover:bg-accent-dark text-white font-semibold py-3 rounded-lg transition-colors text-lg shadow"
-                disabled={loading || !upc.trim()}
+                disabled={localLoading || !upc.trim()}
               >
                 <FaSearch className="mr-2" />
-                {loading ? "Searching..." : "Search"}
+                {localLoading ? "Searching..." : "Search"}
               </button>
-              {error && (
-                <div className="mt-4 text-red-600 text-sm text-center">
-                  {error}
+
+              {localError && (
+                <div className="mt-4 p-3 bg-red-50 border border-red-200 text-red-600 text-sm text-center rounded-md">
+                  {localError}
                 </div>
               )}
             </form>

@@ -141,7 +141,7 @@ function App() {
                   ]}
                 >
                   <LayeredProviders
-                    features={[Feature.INVENTORY, Feature.SENSOR]}
+                    features={[Feature.INVENTORY, Feature.SENSOR, Feature.STATION]}
                   >
                     <QuickCheckout />
                   </LayeredProviders>

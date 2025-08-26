@@ -9,7 +9,8 @@ import type { PaginatedResponse, PaginationParams } from "@/services/paginationS
 interface BottleClientContextType {
   loading: boolean;
   error: string | null;
-  lookupUpc: (upc: string) => Promise<any>;
+  // Actualizar la firma para aceptar options
+  lookupUpc: (upc: string, options?: { suppressGlobalLoading?: boolean; suppressGlobalMessage?: boolean }) => Promise<any>;
   clearMessages: () => void;
   getPaginatedBottles: (
     filters?: FilterClientBottle & PaginationParams
@@ -28,18 +29,24 @@ export function BottleClientProvider({ children }: { children: React.ReactNode }
 
   const clearMessages = () => setError(null);
 
-  const lookupUpc = useCallback(async (upc: string) => {
-    setLoading(true);
-    clearMessages();
+  // Actualizar la implementación para usar options
+  const lookupUpc = useCallback(async (
+    upc: string,
+    options?: { suppressGlobalLoading?: boolean; suppressGlobalMessage?: boolean }
+  ) => {
+    if (!options?.suppressGlobalLoading) setLoading(true);
+    if (!options?.suppressGlobalMessage) clearMessages();
     try {
       const data = await clientService.getLookupUpc(upc);
-      setError(null);
+      if (!options?.suppressGlobalMessage) setError(null);
       return data;
     } catch (err: any) {
-      setError("No se encontró información para ese UPC");
+      if (!options?.suppressGlobalMessage) {
+        setError("No se encontró información para ese UPC");
+      }
       throw err;
     } finally {
-      setLoading(false);
+      if (!options?.suppressGlobalLoading) setLoading(false);
     }
   }, [clientService]);
 
