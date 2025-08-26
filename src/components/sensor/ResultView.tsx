@@ -19,6 +19,7 @@ import DetectionLoader from "./DetectionLoader";
 import DetectionResult from "./DetectionResult";
 import InfoPanel from "./InfoPanel";
 import { TiDelete } from "react-icons/ti";
+import { MdOutlineNoDrinks } from "react-icons/md";
 
 interface ResultViewProps {
   capturedImage: string;
@@ -71,7 +72,7 @@ const ResultView = ({
   const { imageLoaded, imageBounds, handleImageLoad } = useImageProcessing(
     imageRef,
     imageContainerRef,
-    imageToShow,
+    imageToShow
   );
 
   const {
@@ -85,7 +86,7 @@ const ResultView = ({
     setUserAdjustedLevel,
     bottleLimits,
     isLevelLocked,
-    setReadingModeToManual, // Callback para notificar interacción del usuario
+    setReadingModeToManual // Callback para notificar interacción del usuario
   );
 
   // Mostrar mensaje de instrucción al detectar una botella
@@ -108,6 +109,13 @@ const ResultView = ({
       return undefined;
     }
   }, [bottleDetected, setShowOriginalImage]);
+
+  const handleSetEmpty = () => {
+    setUserAdjustedLevel?.(0);
+    setLevel(0);
+
+    setReadingModeToManual?.();
+  };
 
   // Handler para reset que también resetea el modo
   const handleResetWithMode = () => {
@@ -141,7 +149,16 @@ const ResultView = ({
 
         {/* Controles de bloqueo */}
         {bottleDetected && !isDetectingBottle && (
-          <div className="flex gap-2">
+          <div className="flex gap-4">
+            <button
+              onClick={handleSetEmpty}
+              className="flex items-center gap-2 bg-rose-500 hover:bg-rose-600 text-white px-3 py-2 rounded-full shadow-lg transition-transform transform hover:scale-105"
+              title="Marcar como vacía"
+              aria-label="Set bottle level to empty"
+            >
+              <MdOutlineNoDrinks className="text-white" />
+            </button>
+
             <button
               onClick={() => setIsLevelLocked(!isLevelLocked)}
               className={`p-2 rounded-full ${
@@ -219,10 +236,24 @@ const ResultView = ({
             <div
               className="absolute border-2 border-green-500/50 pointer-events-none"
               style={{
-                left: `${imageBounds.left + liquidLevel.boundingBox.x1 * (imageBounds.width / imageRef.current.naturalWidth || 1)}px`,
-                top: `${imageBounds.top + liquidLevel.boundingBox.y1 * (imageBounds.height / imageRef.current?.naturalHeight! || 1)}px`,
-                width: `${(liquidLevel.boundingBox.x2 - liquidLevel.boundingBox.x1) * (imageBounds.width / imageRef.current?.naturalWidth! || 1)}px`,
-                height: `${(liquidLevel.boundingBox.y2 - liquidLevel.boundingBox.y1) * (imageBounds.height / imageRef.current?.naturalHeight! || 1)}px`,
+                left: `${
+                  imageBounds.left +
+                  liquidLevel.boundingBox.x1 *
+                    (imageBounds.width / imageRef.current.naturalWidth || 1)
+                }px`,
+                top: `${
+                  imageBounds.top +
+                  liquidLevel.boundingBox.y1 *
+                    (imageBounds.height / imageRef.current?.naturalHeight! || 1)
+                }px`,
+                width: `${
+                  (liquidLevel.boundingBox.x2 - liquidLevel.boundingBox.x1) *
+                  (imageBounds.width / imageRef.current?.naturalWidth! || 1)
+                }px`,
+                height: `${
+                  (liquidLevel.boundingBox.y2 - liquidLevel.boundingBox.y1) *
+                  (imageBounds.height / imageRef.current?.naturalHeight! || 1)
+                }px`,
               }}
             />
           )}
