@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { FaCalendarAlt, FaPlus, FaSearch, FaSyncAlt, } from "react-icons/fa";
+import { FaCalendarAlt, FaPlus, FaSearch, FaSyncAlt } from "react-icons/fa";
 import DataTable from "@/components/ui/tables/DataTable";
 import { useStations } from "@/context/StationContext";
 import { useInventories } from "@/context/InventoryContext";
@@ -41,7 +41,7 @@ export default function Inventory() {
   const [selectedBottleId, setSelectedBottleId] = useState<number | null>(null);
   const [detailsData, setDetailsData] = useState<any>(null);
   const [currentInventory, setCurrentInventory] = useState<Inventory | null>(
-    null,
+    null
   );
 
   // Abrir flujo de agregar
@@ -95,7 +95,6 @@ export default function Inventory() {
       </div>
     ) : null;
 
-
   useEffect(() => {
     fetchStations();
     fetchPaginatedInventories();
@@ -109,8 +108,6 @@ export default function Inventory() {
     currentFilters.sortBy,
     currentFilters.search,
   ]);
-
-
 
   const applyFilters = () => {
     fetchPaginatedInventories();
@@ -162,7 +159,9 @@ export default function Inventory() {
               />
             ) : null}
             <div
-              className={`h-10 w-10 rounded-full bg-gradient-to-br from-blue-100 to-blue-200 flex items-center justify-center ${item.bottle?.photo ? "hidden" : "flex"}`}
+              className={`h-10 w-10 rounded-full bg-gradient-to-br from-blue-100 to-blue-200 flex items-center justify-center ${
+                item.bottle?.photo ? "hidden" : "flex"
+              }`}
               style={{ display: item.bottle?.photo ? "none" : "flex" }}
             >
               <MdLocalBar className="text-blue-600 text-lg" />
@@ -203,7 +202,9 @@ export default function Inventory() {
 
         return (
           <span
-            className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${statusColors[item.status]}`}
+            className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
+              statusColors[item.status]
+            }`}
           >
             {statusLabels[item.status]}
           </span>
@@ -219,7 +220,11 @@ export default function Inventory() {
             <div
               className="bg-accent h-2.5 rounded-full"
               style={{
-                width: `${item.bottle?.milliliters ? (item.remainingML / item.bottle.milliliters) * 100 : 0}%`,
+                width: `${
+                  item.bottle?.milliliters
+                    ? (item.remainingML / item.bottle.milliliters) * 100
+                    : 0
+                }%`,
               }}
             ></div>
           </div>
@@ -253,34 +258,22 @@ export default function Inventory() {
   const summaryData = [
     {
       title: "Total Bottles",
-      value: pagination.totalItems,
+      value: pagination.totalBottles,
       color: "text-gray-800",
     },
     {
       title: "Available",
-      value: inventories.filter(
-        (i) =>
-          i.status === InventoryStatus.NEW ||
-          i.status === InventoryStatus.CHECK_IN,
-      ).length,
+      value: pagination.available,
       color: "text-green-600",
     },
     {
       title: "Checked Out",
-      value: inventories.filter((i) => i.status === InventoryStatus.CHECK_OUT)
-        .length,
+      value: pagination.checkout,
       color: "text-yellow-600",
     },
     {
       title: "Other",
-      value: inventories.filter(
-        (i) =>
-          ![
-            InventoryStatus.NEW,
-            InventoryStatus.CHECK_IN,
-            InventoryStatus.CHECK_OUT,
-          ].includes(i.status as InventoryStatus),
-      ).length,
+      value: pagination.others,
       color: "text-gray-600",
     },
   ];
@@ -320,24 +313,24 @@ export default function Inventory() {
       type: "select",
       label: "Bottle",
       placeholder: "All bottles",
-      options: uniqueBottles.map(bottle => ({
+      options: uniqueBottles.map((bottle) => ({
         value: bottle.id,
-        label: bottle.name
+        label: bottle.name,
       })),
       width: "w-full",
-      transform: (value: string) => value ? parseInt(value) : undefined,
+      transform: (value: string) => (value ? parseInt(value) : undefined),
     },
     {
       key: "id_station",
       type: "select",
       label: "Station",
       placeholder: "All stations",
-      options: stations.map(station => ({
+      options: stations.map((station) => ({
         value: station.id!,
-        label: station.type
+        label: station.type,
       })),
       width: "w-full",
-      transform: (value: string) => value ? parseInt(value) : undefined,
+      transform: (value: string) => (value ? parseInt(value) : undefined),
     },
     {
       key: "discharge_date",
@@ -358,27 +351,28 @@ export default function Inventory() {
       <div className="max-w-7xl mx-auto">
         <Header
           title="Inventory"
-          buttons={[
-            <button
-              onClick={() => fetchPaginatedInventories()}
-              title="Refresh table"
-              className="inline-flex items-center px-3 py-2 border border-gray-200 rounded-md bg-white hover:bg-gray-50 text-sm text-gray-700 cursor-pointer"
-            >
-              <FaSyncAlt className="mr-2" />
-              Refresh
-            </button>,
-            hasPermision({ action: "create", resource: "inventory" }) && (
+          buttons={
+            [
               <button
-                key="add-bottle"
-                onClick={handleOpenAddModal}
-                className="bg-accent hover:bg-accent-dark text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors"
+                onClick={() => fetchPaginatedInventories()}
+                title="Refresh table"
+                className="inline-flex items-center px-3 py-2 border border-gray-200 rounded-md bg-white hover:bg-gray-50 text-sm text-gray-700 cursor-pointer"
               >
-                <FaPlus />
-                <span>Add Bottle</span>
-              </button>
-            )
-          ].filter(Boolean) as React.ReactElement[]}
-
+                <FaSyncAlt className="mr-2" />
+                Refresh
+              </button>,
+              hasPermision({ action: "create", resource: "inventory" }) && (
+                <button
+                  key="add-bottle"
+                  onClick={handleOpenAddModal}
+                  className="bg-accent hover:bg-accent-dark text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors"
+                >
+                  <FaPlus />
+                  <span>Add Bottle</span>
+                </button>
+              ),
+            ].filter(Boolean) as React.ReactElement[]
+          }
           filters={
             <HeaderFilters
               filters={{
@@ -429,7 +423,6 @@ export default function Inventory() {
           initialViewMode="list"
           summaryData={summaryData}
         />
-
 
         {/* --- MODALS PARA AGREGAR INVENTARIO --- */}
         {isAddModalOpen && modalStep === "select" && (
