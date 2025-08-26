@@ -5,4 +5,8 @@ export interface PaginationState {
   totalPages: number;
   hasNextPage: boolean;
   hasPreviousPage: boolean;
+  totalBottles: number;
+  available: number;
+  checkout: number;
+  others: number;
 }
