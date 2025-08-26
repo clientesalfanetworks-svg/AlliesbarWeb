@@ -95,6 +95,15 @@ const BottleLabelManager: React.FC = () => {
     refreshData,
   } = manager;
 
+  // Mantener el modal montado incluso si el componente entra en "loading"
+  const upcModalElem = (
+    <UpcLookupModal
+      open={isUpcModalOpen}
+      onClose={() => setIsUpcModalOpen(false)}
+      onSuccess={() => setToastMessage("PQR sent successfully!")}
+    />
+  );
+
   // columnas para DataTable (lista)
   const columns = [
     { key: "id", title: "ID", width: "60px" },
@@ -237,7 +246,13 @@ const BottleLabelManager: React.FC = () => {
   };
 
   if (isLoading) {
-    return <Loader />;
+    // mostramos Loader, pero mantenemos montado el modal
+    return (
+      <>
+        <Loader />
+        {upcModalElem}
+      </>
+    );
   }
 
   if (error) {
@@ -250,6 +265,7 @@ const BottleLabelManager: React.FC = () => {
         >
           Retry
         </button>
+        {upcModalElem}
       </div>
     );
   }
@@ -310,11 +326,7 @@ const BottleLabelManager: React.FC = () => {
               Search by UPC
             </button>
 
-            <UpcLookupModal
-              open={isUpcModalOpen}
-              onClose={() => setIsUpcModalOpen(false)}
-              onSuccess={() => setToastMessage("PQR sent successfully!")}
-            />
+            {upcModalElem}
           </div>
         </div>
       </div>
