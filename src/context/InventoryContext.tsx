@@ -294,7 +294,7 @@ export function InventoriesProvider({
 
       // Aplicar resultado y filtros globales
       setInventories(response.items as Inventory[]);
-      setPagination(response.pagination);
+      setPagination(response.pagination as PaginationState);
       if (filters) {
         setCurrentFilters(filters);
       }
