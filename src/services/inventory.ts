@@ -70,9 +70,13 @@ class InventoryService {
     }
   }
 
-  async checkoutInventory(inventoryId: number): Promise<any> {
+  async checkoutInventory(inventoryId: number, stationId: number): Promise<any> {
     try {
-      const response = await api.patch(`/inventory/checkout/${inventoryId}`);
+      const response = await api.patch(`/inventory/checkout/${inventoryId}`,
+        {
+          stationId
+        }
+      );
       if (response.status !== 200) {
         throw new Error(
           `Error checking out inventory ${inventoryId}: ${response.statusText}`,
