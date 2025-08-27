@@ -57,6 +57,7 @@ export interface FilterInventoryDto {
   id_station?: number;
   status?: string;
   discharge_date?: string;
+  discharge_date_end?: string;
   search?: string;
   activatePaginated?: boolean;
 }

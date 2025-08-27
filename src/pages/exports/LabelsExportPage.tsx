@@ -1,254 +1,590 @@
-import React, { useState } from 'react';
-import { useBottleLabelManager } from '@/hooks/useBottleLabelManager';
-import { labelExportService } from '@/services/labelExportService';
-import { FaFileDownload, FaPrint, FaFilter, FaCheck } from 'react-icons/fa';
-import Loader from '../../components/ui/Loader';
+import React, { useState, useEffect, useRef } from "react";
+import { useInventories } from "@/context/InventoryContext";
+import {
+  FaFileDownload,
+  FaTable,
+  FaCalendarAlt,
+  FaTimes,
+} from "react-icons/fa";
+import Loader from "@/components/ui/Loader";
+import * as XLSX from "xlsx";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
+import { InventoryStatus } from "@/core/models/inventory";
+declare module "jspdf" {
+  interface jsPDF {
+    autoTable: (options: any) => jsPDF;
+  }
+}
+// Tipos de reportes soportados - fácil de expandir
+enum ReportType {
+  INVENTORY = "inventory",
+  INCOMING = "incoming",
+}
 
 const LabelsExportPage: React.FC = () => {
-  const manager = useBottleLabelManager();
-  const [isExporting, setIsExporting] = useState(false);
-  const [showAdvancedOptions, setShowAdvancedOptions] = useState(false);
-  const [selectedPaperSize, setSelectedPaperSize] = useState<'58mm' | '80mm'>('58mm');
-  const [exportFormat, setExportFormat] = useState<'print' | 'pdf'>('print');
-  
-  const { 
-    isLoading, 
-    error, 
-    labels,
-    filteredCount,
-    totalCount,
-    searchTerm,
-    setSearchTerm,
-    categoryFilter,
-    setCategoryFilter,
-    categories
-  } = manager;
+  const {
+    loading,
+    error,
+    fetchPaginatedInventories,
+    inventories,
+    pagination,
+    currentFilters,
+    updateFilters,
+  } = useInventories();
 
-  const handleExport = async () => {
-    if (labels.length === 0 || isLoading || isExporting) return;
+  // Estado para la configuración de exportación
+  const [selectedReport, setSelectedReport] = useState<ReportType>(
+    ReportType.INVENTORY
+  );
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportFormat, setExportFormat] = useState<"pdf" | "excel">("pdf");
+  const [dateRange, setDateRange] = useState<{ start?: Date; end?: Date }>({});
+  
+  // Estado para controlar la inicialización y evitar llamadas múltiples
+  const [isInitialized, setIsInitialized] = useState(false);
+  const [isLoadingData, setIsLoadingData] = useState(true);
+  const initializationRef = useRef(false);
+
+  // Efecto de inicialización - UNA SOLA LLAMADA CONTROLADA
+  useEffect(() => {
+    if (initializationRef.current) return; // Prevenir ejecución múltiple
+    initializationRef.current = true;
+
+    const initializeData = async () => {
+      setIsLoadingData(true);
+      try {
+        const initialFilters = {
+          activatePaginated: false,
+          page: 1,
+          limit: 9999,
+          search: undefined,
+          status: undefined,
+          id_bottle: undefined,
+          id_station: undefined,
+          discharge_date: undefined,
+          discharge_date_end: undefined,
+          sortBy: "updatedAt-desc",
+        };
+
+        // Solo UNA llamada controlada
+        await fetchPaginatedInventories(initialFilters);
+        
+        // Actualizar filtros después de la llamada exitosa
+        updateFilters(initialFilters);
+        
+        setIsInitialized(true);
+      } catch (error) {
+        console.error("Error in initialization:", error);
+      } finally {
+        setIsLoadingData(false);
+      }
+    };
+
+    initializeData();
+  }, []); // Solo se ejecuta una vez al montar
+
+  // Función controlada para cambiar el tipo de reporte
+  const handleReportChange = async (reportType: ReportType) => {
+    if (!isInitialized || isLoadingData) return;
     
-    setIsExporting(true);
+    setSelectedReport(reportType);
+    setIsLoadingData(true);
     
     try {
-      if (exportFormat === 'print') {
-        // Use the export service to print the labels
-        labelExportService.printLabels(labels);
+      let filters: any = {
+        activatePaginated: false,
+        page: 1,
+        limit: 9999,
+      };
+
+      if (reportType === ReportType.INCOMING) {
+        const startDateStr = dateRange.start
+          ? dateRange.start.toISOString().split("T")[0]
+          : undefined;
+        const endDateStr = dateRange.end
+          ? dateRange.end.toISOString().split("T")[0]
+          : undefined;
+
+        filters = {
+          ...filters,
+          discharge_date: startDateStr,
+          discharge_date_end: endDateStr,
+        };
+      }
+
+      // Una sola llamada por cambio de reporte
+      await fetchPaginatedInventories(filters);
+      updateFilters(filters);
+    } catch (error) {
+      console.error(`Error loading ${reportType} data:`, error);
+    } finally {
+      setIsLoadingData(false);
+    }
+  };
+
+  // Función controlada para cambiar el rango de fechas
+  const handleDateRangeChange = async (start?: Date, end?: Date) => {
+    if (!isInitialized || isLoadingData || selectedReport !== ReportType.INCOMING) return;
+    
+    setDateRange({ start, end });
+    setIsLoadingData(true);
+    
+    try {
+      const startDateStr = start ? start.toISOString().split("T")[0] : undefined;
+      const endDateStr = end ? end.toISOString().split("T")[0] : undefined;
+
+      const dateFilters = {
+        activatePaginated: false,
+        page: 1,
+        limit: 9999,
+        discharge_date: startDateStr,
+        discharge_date_end: endDateStr,
+      };
+
+      // Una sola llamada por cambio de fecha
+      await fetchPaginatedInventories(dateFilters);
+      updateFilters(dateFilters);
+    } catch (error) {
+      console.error("Error loading date range data:", error);
+    } finally {
+      setIsLoadingData(false);
+    }
+  };
+
+  // Función controlada para cambiar filtros de búsqueda y estado
+  const handleFilterChange = async (filterUpdates: any) => {
+    if (!isInitialized || isLoadingData) return;
+    
+    setIsLoadingData(true);
+    try {
+      const newFilters = {
+        ...currentFilters,
+        ...filterUpdates,
+        activatePaginated: false,
+        page: 1,
+        limit: 9999,
+      };
+
+      // Una sola llamada por cambio de filtro
+      await fetchPaginatedInventories(newFilters);
+      updateFilters(newFilters);
+    } catch (error) {
+      console.error("Error loading filtered data:", error);
+    } finally {
+      setIsLoadingData(false);
+    }
+  };
+
+  // Manejar la exportación
+  const handleExport = async () => {
+    if (loading || isExporting) return;
+
+    setIsExporting(true);
+    try {
+      // Preparar datos según el tipo de reporte
+      let dataToExport;
+      let reportTitle;
+
+      if (selectedReport === ReportType.INVENTORY) {
+        dataToExport = inventories.map((item) => ({
+          ID: item.id,
+          Bottle: item.bottle?.name || "N/A",
+          Brand: item.bottle?.brand || "N/A",
+          Status: item.status,
+          "Current Cost": `$${item.cost || 0}`,
+          "Current Level": `${item.lastUseML || 0}%`,
+          Location: item.station?.type || "N/A",
+          "Last Updated": item.updatedAt
+            ? new Date(item.updatedAt).toLocaleDateString()
+            : "N/A",
+        }));
+        reportTitle = "General Inventory Report";
       } else {
-        // For PDF export, you could implement PDF generation in the future
-        // For now, we'll just use the print functionality
-        labelExportService.printLabels(labels);
+        // ReportType.INCOMING
+        // Filtrar por fecha (usando el rango seleccionado)
+        const startDate = dateRange.start
+          ? dateRange.start.toISOString().split("T")[0]
+          : undefined;
+        const endDate = dateRange.end
+          ? dateRange.end.toISOString().split("T")[0]
+          : undefined;
+
+        // Los datos ya vienen filtrados por la API, pero podemos hacer una verificación adicional
+        dataToExport = inventories.map((item) => ({
+          ID: item.id,
+          Bottle: item.bottle?.name || "N/A",
+          Brand: item.bottle?.brand || "N/A",
+          "Initial Cost": `$${item.cost || 0}`,
+          "Arrival Date": item.createdAt
+            ? new Date(item.createdAt).toLocaleDateString()
+            : "N/A",
+          Location: item.station?.type || "N/A",
+        }));
+
+        const dateLabel =
+          startDate && endDate
+            ? `${new Date(startDate).toLocaleDateString()} - ${new Date(
+                endDate
+              ).toLocaleDateString()}`
+            : "All Time";
+        reportTitle = `Incoming Inventory Report (${dateLabel})`;
+      }
+
+      if (exportFormat === "excel") {
+        exportToExcel(dataToExport, reportTitle);
+      } else {
+        exportToPdf(dataToExport, reportTitle);
       }
     } catch (error) {
-      console.error("Error exporting labels:", error);
+      console.error("Error exporting data:", error);
     } finally {
       setIsExporting(false);
     }
   };
-  
-  if (isLoading) {
+
+  // Exportar a Excel
+  const exportToExcel = (data: any[], title: string) => {
+    const worksheet = XLSX.utils.json_to_sheet(data);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Report");
+
+    // Guardar el archivo
+    XLSX.writeFile(
+      workbook,
+      `${title.replace(/\s+/g, "_")}_${
+        new Date().toISOString().split("T")[0]
+      }.xlsx`
+    );
+  };
+
+  const exportToPdf = (data: any[], title: string) => {
+    const doc = new jsPDF();
+
+    // Añadir título
+    doc.setFontSize(18);
+    doc.text(title, 14, 22);
+
+    // Añadir fecha
+    doc.setFontSize(11);
+    doc.setTextColor(100);
+    doc.text(`Generated on: ${new Date().toLocaleString()}`, 14, 30);
+
+    // Preparar tabla
+    const tableColumn = Object.keys(data[0] || {});
+    const tableRows = data.map((item) => Object.values(item));
+
+    // Usar autoTable como función: autoTable(doc, options)
+    (autoTable as any)(doc, {
+      head: [tableColumn],
+      body: tableRows,
+      startY: 35,
+      headStyles: {
+        fillColor: [41, 128, 185],
+        textColor: 255,
+      },
+      alternateRowStyles: {
+        fillColor: [240, 240, 240],
+      },
+    });
+
+    // Guardar el archivo
+    doc.save(
+      `${title.replace(/\s+/g, "_")}_${
+        new Date().toISOString().split("T")[0]
+      }.pdf`
+    );
+  };
+
+  if ((loading || isLoadingData) && inventories.length === 0) {
     return <Loader />;
   }
-  
-  if (error) {
-    return (
-      <div className="text-center p-8">
-        <p className="text-red-500 mb-4">{error}</p>
-      </div>
-    );
-  }
-  
+
   return (
     <div className="bg-white rounded-lg shadow-md p-6">
       <header className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-800 mb-2">Export Bottle Labels</h1>
+        <h1 className="text-2xl font-bold text-gray-800 mb-2">
+          Export Inventory Reports
+        </h1>
         <p className="text-gray-500">
-          Export and print labels for your bottles based on your filter criteria.
+          Generate inventory reports for tracking bottles and costs.
         </p>
       </header>
-      
+
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
         <div className="col-span-1 md:col-span-2">
-          {/* Search and filters */}
+          {/* Report Type Selection */}
           <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 mb-4">
-            <h2 className="text-lg font-medium text-gray-700 mb-4">Filter Labels</h2>
-            
-            <div className="space-y-4">
-              {/* Search input */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Search
-                </label>
-                <input
-                  type="text"
-                  className="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-accent focus:border-accent block w-full p-2.5"
-                  placeholder="Search by name, brand, barcode..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
-              
-              {/* Category filter */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Category
-                </label>
-                <select
-                  className="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-accent focus:border-accent block w-full p-2.5"
-                  value={categoryFilter}
-                  onChange={(e) => setCategoryFilter(e.target.value)}
-                >
-                  <option value="">All categories</option>
-                  {categories.map((category) => (
-                    <option key={category} value={category}>
-                      {category}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          </div>
-          
-          {/* Export options */}
-          <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-medium text-gray-700">Export Options</h2>
-              
-              <button 
+            <h2 className="text-lg font-medium text-gray-700 mb-4">
+              Report Type
+            </h2>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <button
                 type="button"
-                className="text-sm text-accent flex items-center"
-                onClick={() => setShowAdvancedOptions(!showAdvancedOptions)}
+                className={`flex items-center p-4 rounded-lg border ${
+                  selectedReport === ReportType.INVENTORY
+                    ? "bg-accent text-white border-accent"
+                    : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
+                }`}
+                onClick={() => handleReportChange(ReportType.INVENTORY)}
+                disabled={isLoadingData}
               >
-                {showAdvancedOptions ? 'Hide' : 'Show'} Advanced Options
+                <FaTable className="text-xl mr-3" />
+                <div className="text-left">
+                  <h3 className="font-medium">General Inventory</h3>
+                  <p className="text-sm opacity-80">
+                    Current bottle status with costs and levels
+                  </p>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                className={`flex items-center p-4 rounded-lg border ${
+                  selectedReport === ReportType.INCOMING
+                    ? "bg-accent text-white border-accent"
+                    : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
+                }`}
+                onClick={() => handleReportChange(ReportType.INCOMING)}
+                disabled={isLoadingData}
+              >
+                <FaCalendarAlt className="text-xl mr-3" />
+                <div className="text-left">
+                  <h3 className="font-medium">Incoming Bottles Report</h3>
+                  <p className="text-sm opacity-80">
+                    Bottles received by date range with costs
+                  </p>
+                </div>
               </button>
             </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-              {/* Basic options */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Export Format
-                </label>
-                <div className="flex space-x-2">
-                  <button
-                    type="button"
-                    className={`flex items-center justify-center px-4 py-2 rounded-lg flex-1 ${
-                      exportFormat === 'print' 
-                        ? 'bg-accent text-white'
-                        : 'bg-white border border-gray-300 text-gray-700'
-                    }`}
-                    onClick={() => setExportFormat('print')}
+          </div>
+
+          {/* Filters based on selected report */}
+          <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 mb-4">
+            <h2 className="text-lg font-medium text-gray-700 mb-4">
+              Report Filters
+            </h2>
+
+            {selectedReport === ReportType.INVENTORY ? (
+              <div className="space-y-4">
+                {/* Status filter */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Status
+                  </label>
+                  <select
+                    className="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-accent focus:border-accent block w-full p-2.5"
+                    value={currentFilters.status || ""}
+                    onChange={(e) =>
+                      handleFilterChange({
+                        status: e.target.value || undefined,
+                      })
+                    }
+                    disabled={isLoadingData}
                   >
-                    <FaPrint className="mr-2" />
-                    Print
-                  </button>
-                  <button
-                    type="button"
-                    className={`flex items-center justify-center px-4 py-2 rounded-lg flex-1 ${
-                      exportFormat === 'pdf'
-                        ? 'bg-accent text-white'
-                        : 'bg-white border border-gray-300 text-gray-700'
-                    }`}
-                    onClick={() => setExportFormat('pdf')}
-                  >
-                    <FaFileDownload className="mr-2" />
-                    PDF
-                  </button>
+                    <option value="">All Statuses</option>
+                    <option value="NEW">New</option>
+                    <option value="COURTESY">Courtesy</option>
+                    <option value="CHECK_IN">Checked In</option>
+                    <option value="CHECK_OUT">Checked Out</option>
+                    <option value="BROKEN">Broken</option>
+                  </select>
+                </div>
+
+                {/* Search filter */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Search
+                  </label>
+                  <input
+                    type="text"
+                    className="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-accent focus:border-accent block w-full p-2.5"
+                    placeholder="Search by bottle name, brand..."
+                    value={currentFilters.search || ""}
+                    onChange={(e) =>
+                      handleFilterChange({
+                        search: e.target.value || undefined,
+                      })
+                    }
+                    disabled={isLoadingData}
+                  />
                 </div>
               </div>
-              
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Label Size
-                </label>
-                <div className="flex space-x-2">
-                  <button
-                    type="button"
-                    className={`flex items-center justify-center px-4 py-2 rounded-lg flex-1 ${
-                      selectedPaperSize === '58mm'
-                        ? 'bg-accent text-white'
-                        : 'bg-white border border-gray-300 text-gray-700'
-                    }`}
-                    onClick={() => setSelectedPaperSize('58mm')}
-                  >
-                    58mm
-                    {selectedPaperSize === '58mm' && <FaCheck className="ml-2" />}
-                  </button>
-                  <button
-                    type="button"
-                    className={`flex items-center justify-center px-4 py-2 rounded-lg flex-1 ${
-                      selectedPaperSize === '80mm'
-                        ? 'bg-accent text-white'
-                        : 'bg-white border border-gray-300 text-gray-700 opacity-50 cursor-not-allowed'
-                    }`}
-                    onClick={() => setSelectedPaperSize('80mm')}
-                    disabled={true}
-                  >
-                    80mm (Coming Soon)
-                  </button>
+            ) : (
+              // Date range picker for incoming inventory
+              <div className="space-y-4">
+                {/* Simple date range implementation */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Start Date
+                    </label>
+                    <input
+                      type="date"
+                      className="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-accent focus:border-accent block w-full p-2.5"
+                      value={
+                        dateRange.start
+                          ? dateRange.start.toISOString().split("T")[0]
+                          : ""
+                      }
+                      onChange={(e) => {
+                        const date = e.target.value
+                          ? new Date(e.target.value)
+                          : undefined;
+                        handleDateRangeChange(date, dateRange.end);
+                      }}
+                      disabled={isLoadingData}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      End Date
+                    </label>
+                    <input
+                      type="date"
+                      className="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-accent focus:border-accent block w-full p-2.5"
+                      value={
+                        dateRange.end
+                          ? dateRange.end.toISOString().split("T")[0]
+                          : ""
+                      }
+                      onChange={(e) => {
+                        const date = e.target.value
+                          ? new Date(e.target.value)
+                          : undefined;
+                        handleDateRangeChange(dateRange.start, date);
+                      }}
+                      min={
+                        dateRange.start
+                          ? dateRange.start.toISOString().split("T")[0]
+                          : ""
+                      }
+                      disabled={isLoadingData}
+                    />
+                  </div>
                 </div>
-              </div>
-            </div>
-            
-            {/* Advanced options */}
-            {showAdvancedOptions && (
-              <div className="mt-4 pt-4 border-t border-gray-200">
-                <h3 className="text-sm font-medium text-gray-700 mb-2">Advanced Options</h3>
-                
-                <p className="text-sm text-gray-500 mb-4">
-                  Additional export options will be available soon.
-                </p>
+
+                {/* Clear dates button */}
+                {(dateRange.start || dateRange.end) && (
+                  <button
+                    className="flex items-center text-sm text-accent hover:text-accent-dark"
+                    onClick={() => handleDateRangeChange(undefined, undefined)}
+                    disabled={isLoadingData}
+                  >
+                    <FaTimes className="mr-1" /> Clear dates
+                  </button>
+                )}
               </div>
             )}
           </div>
+
+          {/* Export Format Options */}
+          <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
+            <h2 className="text-lg font-medium text-gray-700 mb-4">
+              Export Format
+            </h2>
+
+            <div className="flex flex-col sm:flex-row gap-4">
+              <button
+                type="button"
+                className={`flex items-center justify-center px-4 py-3 rounded-lg flex-1 ${
+                  exportFormat === "pdf"
+                    ? "bg-accent text-white"
+                    : "bg-white border border-gray-300 text-gray-700 hover:bg-gray-50"
+                }`}
+                onClick={() => setExportFormat("pdf")}
+              >
+                <FaFileDownload className="mr-2" />
+                Export as PDF
+              </button>
+              <button
+                type="button"
+                className={`flex items-center justify-center px-4 py-3 rounded-lg flex-1 ${
+                  exportFormat === "excel"
+                    ? "bg-accent text-white"
+                    : "bg-white border border-gray-300 text-gray-700 hover:bg-gray-50"
+                }`}
+                onClick={() => setExportFormat("excel")}
+              >
+                <FaFileDownload className="mr-2" />
+                Export as Excel
+              </button>
+            </div>
+          </div>
         </div>
-        
-        {/* Preview and export button */}
+
+        {/* Summary and Export Button */}
         <div className="col-span-1">
           <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 h-full flex flex-col">
-            <h2 className="text-lg font-medium text-gray-700 mb-4">Summary</h2>
-            
+            <h2 className="text-lg font-medium text-gray-700 mb-4">
+              Report Summary
+            </h2>
+
             <div className="flex-grow space-y-4">
               <div className="bg-white p-4 rounded-lg border border-gray-200">
-                <h3 className="text-sm font-medium text-gray-500 mb-2">Selected Labels</h3>
-                <p className="text-2xl font-bold text-gray-800">
-                  {filteredCount} <span className="text-sm text-gray-500 font-normal">of {totalCount}</span>
+                <h3 className="text-sm font-medium text-gray-500 mb-2">
+                  Selected Report
+                </h3>
+                <p className="text-lg font-bold text-gray-800">
+                  {selectedReport === ReportType.INVENTORY
+                    ? "General Inventory"
+                    : "Incoming Bottles"}
                 </p>
               </div>
-              
+
               <div className="bg-white p-4 rounded-lg border border-gray-200">
-                <h3 className="text-sm font-medium text-gray-500 mb-2">Filters Applied</h3>
-                <div className="space-y-2">
-                  {searchTerm && (
-                    <div className="flex items-center text-sm">
-                      <FaFilter className="text-gray-400 mr-2" />
-                      <span className="text-gray-700">Search: <strong>{searchTerm}</strong></span>
-                    </div>
-                  )}
-                  
-                  {categoryFilter && (
-                    <div className="flex items-center text-sm">
-                      <FaFilter className="text-gray-400 mr-2" />
-                      <span className="text-gray-700">Category: <strong>{categoryFilter}</strong></span>
-                    </div>
-                  )}
-                  
-                  {!searchTerm && !categoryFilter && (
-                    <p className="text-sm text-gray-500">No filters applied</p>
-                  )}
+                <h3 className="text-sm font-medium text-gray-500 mb-2">
+                  Items to Export
+                </h3>
+                <p className="text-2xl font-bold text-gray-800">
+                  {inventories.length}{" "}
+                  <span className="text-sm text-gray-500 font-normal">
+                    of {pagination.totalItems}
+                  </span>
+                </p>
+              </div>
+
+              {selectedReport === ReportType.INCOMING && (
+                <div className="bg-white p-4 rounded-lg border border-gray-200">
+                  <h3 className="text-sm font-medium text-gray-500 mb-2">
+                    Date Range
+                  </h3>
+                  <p className="text-gray-800">
+                    {dateRange.start && dateRange.end
+                      ? `${dateRange.start.toLocaleDateString()} - ${dateRange.end.toLocaleDateString()}`
+                      : dateRange.start
+                      ? `From ${dateRange.start.toLocaleDateString()}`
+                      : dateRange.end
+                      ? `Until ${dateRange.end.toLocaleDateString()}`
+                      : "All time"}
+                  </p>
                 </div>
+              )}
+
+              <div className="bg-white p-4 rounded-lg border border-gray-200">
+                <h3 className="text-sm font-medium text-gray-500 mb-2">
+                  Export Format
+                </h3>
+                <p className="text-gray-800 flex items-center">
+                  <FaFileDownload className="mr-2 text-accent" />
+                  {exportFormat === "pdf"
+                    ? "PDF Document"
+                    : "Excel Spreadsheet"}
+                </p>
               </div>
             </div>
-            
+
             <div className="mt-4">
               <button
                 type="button"
                 className={`w-full flex items-center justify-center px-4 py-3 rounded-lg text-white font-medium ${
-                  isLoading || isExporting || labels.length === 0
-                    ? 'bg-gray-300 cursor-not-allowed'
-                    : 'bg-accent hover:bg-accent-dark'
+                  (loading || isLoadingData || isExporting || inventories.length === 0)
+                    ? "bg-gray-300 cursor-not-allowed"
+                    : "bg-accent hover:bg-accent-dark"
                 }`}
                 onClick={handleExport}
-                disabled={isLoading || isExporting || labels.length === 0}
+                disabled={loading || isLoadingData || isExporting || inventories.length === 0}
               >
                 {isExporting ? (
                   <>
@@ -258,81 +594,163 @@ const LabelsExportPage: React.FC = () => {
                 ) : (
                   <>
                     <FaFileDownload className="mr-2" />
-                    Export {filteredCount} Labels
+                    Export Report
                   </>
                 )}
               </button>
-              
-              {labels.length === 0 && (
+
+              {inventories.length === 0 && !loading && !isLoadingData && (
                 <p className="text-xs text-center text-red-500 mt-2">
-                  No labels match your filter criteria.
+                  No data available to export.
                 </p>
+              )}
+
+              {error && (
+                <p className="text-xs text-center text-red-500 mt-2">{error}</p>
               )}
             </div>
           </div>
         </div>
       </div>
-      
-      {/* Label preview */}
+
+      {/* Preview Section */}
       <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
-        <h2 className="text-lg font-medium text-gray-700 mb-4">Label Preview</h2>
-        
-        <div className="p-4 bg-white rounded-lg border border-dashed border-gray-300 flex flex-col items-center justify-center">
-          {labels.length > 0 ? (
-            <div className="w-full max-w-xs">
-              <div className="border border-gray-200 rounded-lg p-4 mb-2">
-                <div className="flex items-center mb-3">
-                  <div className="w-6 h-6 bg-gray-800 text-white rounded-full flex items-center justify-center text-sm mr-2">1</div>
-                  <div>
-                    <div className="text-xs font-bold uppercase">SERIAL NUMBER</div>
-                    <div className="text-sm">SN: {labels[0].bottle.id || 'N/A'}</div>
-                  </div>
-                </div>
-                
-                <div className="flex items-center mb-3">
-                  <div className="w-6 h-6 bg-gray-800 text-white rounded-full flex items-center justify-center text-sm mr-2">2</div>
-                  <div>
-                    <div className="text-xs font-bold uppercase">TYPE & BRAND</div>
-                    <div className="text-sm">{labels[0].bottle.type || 'N/A'} {labels[0].bottle.brand || ''}</div>
-                  </div>
-                </div>
-                
-                <div className="flex items-center mb-3">
-                  <div className="w-6 h-6 bg-gray-800 text-white rounded-full flex items-center justify-center text-sm mr-2">3</div>
-                  <div>
-                    <div className="text-xs font-bold uppercase">LOCATION</div>
-                    <div className="text-sm">{labels[0].bottle.manufacture || 'N/A'}</div>
-                  </div>
-                </div>
-                
-                <div className="flex">
-                  <div className="w-6 h-6 bg-gray-800 text-white rounded-full flex items-center justify-center text-sm mr-2">4</div>
-                  <div>
-                    <div className="text-xs font-bold uppercase mb-1">QR CODE</div>
-                    <div className="flex">
-                      <div className="w-16 h-16 bg-gray-100 flex items-center justify-center mr-2">
-                        {labels[0].QR ? (
-                          <img src={labels[0].QR} alt="QR Code" className="w-full h-full object-contain" />
-                        ) : (
-                          <div className="text-[8px] text-gray-400">QR not available</div>
-                        )}
-                      </div>
-                      <div className="text-[10px] flex flex-col justify-center">
-                        <div>SN: {labels[0].bottle.id || 'N/A'}</div>
-                        <div>{labels[0].bottle.type || 'N/A'} {labels[0].bottle.brand || ''}</div>
-                        <div>{labels[0].bottle.manufacture || 'N/A'}</div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              
-              <p className="text-xs text-gray-500 text-center">Preview shows what your labels will look like</p>
-            </div>
-          ) : (
-            <p className="text-gray-500">No labels available to preview.</p>
-          )}
-        </div>
+        <h2 className="text-lg font-medium text-gray-700 mb-4">
+          Report Preview
+        </h2>
+
+        {inventories.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="min-w-full bg-white border border-gray-200">
+              <thead className="bg-gray-50">
+                <tr>
+                  {selectedReport === ReportType.INVENTORY ? (
+                    <>
+                      <th className="px-6 py-3 border-b border-gray-200 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        ID
+                      </th>
+                      <th className="px-6 py-3 border-b border-gray-200 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Bottle
+                      </th>
+                      <th className="px-6 py-3 border-b border-gray-200 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Brand
+                      </th>
+                      <th className="px-6 py-3 border-b border-gray-200 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Status
+                      </th>
+                      <th className="px-6 py-3 border-b border-gray-200 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Cost
+                      </th>
+                      <th className="px-6 py-3 border-b border-gray-200 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Level
+                      </th>
+                      <th className="px-6 py-3 border-b border-gray-200 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Location
+                      </th>
+                    </>
+                  ) : (
+                    <>
+                      <th className="px-6 py-3 border-b border-gray-200 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        ID
+                      </th>
+                      <th className="px-6 py-3 border-b border-gray-200 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Bottle
+                      </th>
+                      <th className="px-6 py-3 border-b border-gray-200 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Brand
+                      </th>
+                      <th className="px-6 py-3 border-b border-gray-200 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Cost
+                      </th>
+                      <th className="px-6 py-3 border-b border-gray-200 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Arrival Date
+                      </th>
+                      <th className="px-6 py-3 border-b border-gray-200 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Location
+                      </th>
+                    </>
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {inventories.slice(0, 5).map((item) => (
+                  <tr key={item.id} className="hover:bg-gray-50">
+                    {selectedReport === ReportType.INVENTORY ? (
+                      <>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          {item.id}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          {item.bottle?.name || "N/A"}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                          {item.bottle?.brand || "N/A"}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                          <span
+                            className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
+                            ${
+                              item.status === InventoryStatus.CHECK_IN
+                                ? "bg-green-100 text-green-800"
+                                : item.status === InventoryStatus.CHECK_OUT
+                                ? "bg-yellow-100 text-yellow-800"
+                                : item.status === InventoryStatus.BROKEN
+                                ? "bg-red-100 text-red-800"
+                                : "bg-gray-100 text-gray-800"
+                            }`}
+                          >
+                            {item.status}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                          ${item.cost || 0}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                          {item.lastUseML || 0}%
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                          {item.station?.type || "N/A"}
+                        </td>
+                      </>
+                    ) : (
+                      <>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          {item.id}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          {item.bottle?.name || "N/A"}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                          {item.bottle?.brand || "N/A"}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                          ${item.cost || 0}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                          {item.createdAt
+                            ? new Date(item.createdAt).toLocaleDateString()
+                            : ""}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                          {item.station?.type || "N/A"}
+                        </td>
+                      </>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {inventories.length > 5 && (
+              <p className="text-center text-sm text-gray-500 mt-3">
+                Showing 5 of {inventories.length} items. Export to see all data.
+              </p>
+            )}
+          </div>
+        ) : (
+          <div className="text-center py-12">
+            <p className="text-gray-500">No data available to preview.</p>
+          </div>
+        )}
       </div>
     </div>
   );
