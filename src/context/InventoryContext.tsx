@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useState, useRef } from "react";
 import type {
   createInventory,
   Inventory,
@@ -7,7 +7,6 @@ import type {
 import { inventoryService } from "@/services/inventory";
 import type { FilterInventoryDto } from "@/core/models/inventory";
 import type { PaginationState } from "@/lib/utils/pagination.types";
-
 
 export interface InventoryFilters extends FilterInventoryDto {
   sortBy?: string;
@@ -82,6 +81,9 @@ export function InventoriesProvider({
     page: 1,
     limit: 10,
   });
+
+  // Ref para controlar la última petición y evitar condiciones de carrera (last-wins)
+  const lastRequestIdRef = useRef(0);
 
   // Función para actualizar filtros
   const updateFilters = (newFilters: Partial<InventoryFilters>) => {
@@ -250,9 +252,11 @@ export function InventoriesProvider({
     }
   };
 
-  // Nueva función para obtener inventarios paginados
+  // Nueva función para obtener inventarios paginados (evita race conditions: solo la última respuesta aplica)
   const fetchPaginatedInventories = async (filters?: InventoryFilters) => {
-    setLoading(true);
+    // marcar request id (incremental)
+    const requestId = ++lastRequestIdRef.current;
+    // limpia mensajes globales siempre que empiece una petición "oficial"
     clearMessages();
 
     const filtersToUse = filters || currentFilters;
@@ -271,26 +275,36 @@ export function InventoriesProvider({
       // Filtrar parámetros vacíos/undefined/null antes de enviarlos
       const cleanedFilters = Object.fromEntries(
         Object.entries(apiFilters).filter(([, value]) => {
-          // Mantener valores que no sean vacíos, undefined o null
           return value !== "" && value !== undefined && value !== null;
         }),
       );
 
-
+      // indicar carga para la llamada actual
+      setLoading(true);
       const response = await inventoryService.getInventories(cleanedFilters);
 
+      // Si entre el envío y la respuesta hubo otra llamada, descartamos esta respuesta
+      if (requestId !== lastRequestIdRef.current) {
+        return;
+      }
+
+      // Aplicar resultado y filtros globales
       setInventories(response.items as Inventory[]);
       setPagination(response.pagination);
-
-      // Actualizar filtros si se proporcionaron nuevos
       if (filters) {
         setCurrentFilters(filters);
       }
     } catch (err) {
-      setError("Error fetching paginated inventories");
-      console.error("Error fetching paginated inventories:", err);
+      // Solo setear error si esta es la última respuesta
+      if (requestId === lastRequestIdRef.current) {
+        setError("Error fetching paginated inventories");
+        console.error("Error fetching paginated inventories:", err);
+      }
     } finally {
-      setLoading(false);
+      // Solo la última llamada controla el estado loading
+      if (requestId === lastRequestIdRef.current) {
+        setLoading(false);
+      }
     }
   };
 

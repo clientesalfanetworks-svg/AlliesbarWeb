@@ -98,7 +98,14 @@ export default function Inventory() {
 
   useEffect(() => {
     fetchStations();
-    fetchPaginatedInventories();
+    // Si venimos de Reports u otro componente que dejó activatePaginated=false,
+    // forzamos los filtros de paginación por defecto aquí (no llamamos fetchPaginatedInventories
+    // directamente para evitar doble llamada; el segundo useEffect reaccionará a page/limit).
+    if (!currentFilters.activatePaginated) {
+      updateFilters({ activatePaginated: true, page: 1, limit: 10 });
+    } else {
+      fetchPaginatedInventories();
+    }
   }, []);
 
   useEffect(() => {
