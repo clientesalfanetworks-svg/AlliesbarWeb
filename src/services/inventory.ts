@@ -159,6 +159,20 @@ class InventoryService {
       throw error;
     }
   }
+
+  async restoreInventory(inventoryId: number, data: any): Promise<void> {
+    try {
+      const response = await api.patch(`/inventory/restore/${inventoryId}`, data);
+      if (response.status !== 200) {
+        throw new Error(
+          `Error restoring inventory ${inventoryId}: ${response.statusText}`,
+        );
+      }
+    } catch (error) {
+      console.error("Error restoring inventory:", error);
+      throw error;
+    }
+  }
 }
 
 export const inventoryService = new InventoryService();
