@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/Button";
 import ResultView from "@/components/sensor/ResultView";
 import { InventoryStatus, type Inventory } from "@/core/models/inventory";
 import CameraView from "../sensor/CameraView";
+import {useUser} from "@/hooks/useUser.ts";
 
 interface CheckinFlowProps {
   inventory: Inventory;
@@ -19,7 +20,7 @@ interface CheckinFlowProps {
   onBack: () => void;
   step: number;
   setStep: (step: number) => void;
-  onSetActionType?: (actionType: "checkin" | "broken") => void;
+  onSetActionType?: (actionType: "checkin" | "broken" | "restore") => void;
   actionType?: "checkin" | "broken" | null;
 }
 
@@ -32,7 +33,8 @@ export default function CheckinFlow({
   onSetActionType,
   actionType,
 }: CheckinFlowProps) {
-  const { checkinInventory, brokenInventory, loading } = useInventories();
+  const { checkinInventory, brokenInventory, loading, restoreInventory } = useInventories();
+  const { hasPermision } = useUser();
   const {
     captureMode,
     capturedImage,
@@ -53,6 +55,9 @@ export default function CheckinFlow({
 
   const [loadingCheckin, setLoadingCheckin] = useState(false);
   const [loadingBroken, setLoadingBroken] = useState(false);
+  const [loadingRestoreCourtesy, setLoadingRestoreCourtesy] = useState(false);
+  const [loadingRestoreBroken, setLoadingRestoreBroken] = useState(false);
+  const [loadingFinished, setLoadingFinished] = useState(false);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [imageError, setImageError] = useState(false);
 
@@ -74,13 +79,58 @@ export default function CheckinFlow({
     }
   };
 
+  const handleRestoreCourtesy = async () => {
+    onSetActionType?.("checkin");
+    setLoadingRestoreCourtesy(true);
+    try {
+      await restoreInventory(inventory.id, {});
+      setStep(5); // Ir al step de éxito
+      setTimeout(() => {
+        onSuccess();
+      }, 2000);
+    } catch (error) {
+      console.error("Failed to restore bottle from courtesy:", error);
+    } finally {
+      setLoadingRestoreCourtesy(false);
+    }
+  }
+
   const handleStartLevelDetection = () => {
     onSetActionType?.("checkin");
     startCamera();
     setBottleCapacity(inventory.bottle?.milliliters || 1000);
   };
 
-  const handleCheckin = async () => {
+    const handleStartRestoreBrokenDetection = () => {
+        onSetActionType?.("restore");
+        startCamera();
+        setBottleCapacity(inventory.bottle?.milliliters || 1000);
+    };
+
+    const handleRestoreBroken = async () => {
+        try {
+            onSetActionType?.("restore");
+            setLoadingRestoreBroken(true);
+
+            await restoreInventory(inventory.id, {
+                readingType: readingMode,
+                levelDetected: level || 0,
+            });
+
+            setStep(5);
+            setTimeout(() => {
+                onSuccess();
+                setCapturedImage(null);
+            }, 2000);
+        } catch (error) {
+            console.error("Restore broken bottle failed:", error);
+        } finally {
+            setLoadingRestoreBroken(false);
+        }
+    };
+
+
+    const handleCheckin = async () => {
     try {
       onSetActionType?.("checkin");
       setLoadingCheckin(true);
@@ -102,10 +152,32 @@ export default function CheckinFlow({
     }
   };
 
+  const handleFinish = async () => {
+    try {
+      onSetActionType?.("checkin");
+      setLoadingFinished(true);
+
+      await checkinInventory(inventory.id, {
+          reading_type: "MANUAL",
+          levelDetected: 0,
+      });
+      setStep(5); // Ir al step de éxito
+        setTimeout(() => {
+            onSuccess();
+            setCapturedImage(false);
+        }, 2000);
+    } catch (error) {
+        console.error("Finish failed:", error);
+    } finally {
+        setLoadingFinished(false);
+    }
+  }
+
   const handleTakePhotoForBroken = () => {
     onSetActionType?.("broken");
     startCamera();
   };
+
 
   /**
    * Crops a video frame based on the camera guide coordinates
@@ -187,34 +259,40 @@ export default function CheckinFlow({
     }
   };
 
-  // Step 5: Success
-  if (step === 5) {
-    return (
-      <div className="text-center py-8">
-        <div className="mb-4">
-          <FaCheckCircle className="text-6xl mx-auto mb-4 text-green-500 animate-bounce" />
-          <h3 className="text-xl font-bold mb-2 text-green-700">
-            {actionType === "checkin"
-              ? "Checkin Successful!"
-              : "Bottle Marked as Broken!"}
-          </h3>
-          <p className="text-gray-600">
-            {actionType === "checkin"
-              ? "The bottle has been checked in successfully"
-              : "The bottle has been marked as broken and removed from inventory"}
-          </p>
-        </div>
-        <div className="border rounded-lg p-4 bg-green-50 border-green-200">
-          <p className="text-sm text-green-800">
-            <strong>{inventory.bottle?.name}</strong>{" "}
-            {actionType === "checkin"
-              ? "is now checked in"
-              : "is now marked as broken"}
-          </p>
-        </div>
-      </div>
-    );
-  }
+    // Step 5: Success
+    if (step === 5) {
+        return (
+            <div className="text-center py-8">
+                <div className="mb-4">
+                    <FaCheckCircle className="text-6xl mx-auto mb-4 text-green-500 animate-bounce" />
+                    <h3 className="text-xl font-bold mb-2 text-green-700">
+                        {actionType === "checkin"
+                            ? "Checkin Successful!"
+                            : actionType === "broken"
+                                ? "Bottle Marked as Broken!"
+                                : "Bottle Restored Successfully!"}
+                    </h3>
+                    <p className="text-gray-600">
+                        {actionType === "checkin"
+                            ? "The bottle has been checked in successfully"
+                            : actionType === "broken"
+                                ? "The bottle has been marked as broken and removed from inventory"
+                                : "The bottle has been restored with liquid level detection"}
+                    </p>
+                </div>
+                <div className="border rounded-lg p-4 bg-green-50 border-green-200">
+                    <p className="text-sm text-green-800">
+                        <strong>{inventory.bottle?.name}</strong>{" "}
+                        {actionType === "checkin"
+                            ? "is now checked in"
+                            : actionType === "broken"
+                                ? "is now marked as broken"
+                                : "has been restored"}
+                    </p>
+                </div>
+            </div>
+        );
+    }
 
   // Step 4: Confirmación para botella rota o uso de medición
   if (step === 4) {
@@ -300,28 +378,29 @@ export default function CheckinFlow({
           setLevel={setLevel}
         />
 
-        {actionType === "checkin" && bottleDetected && liquidLevel && (
-          <Button
-            type="button"
-            variant="primary"
-            size="lg"
-            loading={loadingCheckin}
-            onClick={handleCheckin}
-            className="w-full"
-            disabled={loadingCheckin}
-          >
-            {loadingCheckin ? (
-              <>
-                <FaSpinner className="animate-spin mr-2" />
-                Processing Checkin...
-              </>
-            ) : (
-              "Confirm Checkin"
-            )}
-          </Button>
-        )}
+          {(actionType === "checkin" || actionType === "restore") && bottleDetected && liquidLevel && (
+              <Button
+                  type="button"
+                  variant="primary"
+                  size="lg"
+                  loading={actionType === "checkin" ? loadingCheckin : loadingRestoreBroken}
+                  onClick={actionType === "checkin" ? handleCheckin : handleRestoreBroken}
+                  className="w-full"
+                  disabled={actionType === "checkin" ? loadingCheckin : loadingRestoreBroken}
+              >
+                  {(actionType === "checkin" ? loadingCheckin : loadingRestoreBroken) ? (
+                      <>
+                          <FaSpinner className="animate-spin mr-2" />
+                          {actionType === "checkin" ? "Processing Checkin..." : "Processing Restore..."}
+                      </>
+                  ) : (
+                      actionType === "checkin" ? "Confirm Checkin" : "Confirm Restore"
+                  )}
+              </Button>
+          )}
 
-        {actionType === "broken" && (
+
+          {actionType === "broken" && (
           <div className="space-y-2">
             <Button
               type="button"
@@ -432,43 +511,114 @@ export default function CheckinFlow({
       </div>
 
       {/* Action Buttons */}
-      <Button
-        type="button"
-        variant="primary"
-        size="lg"
-        loading={loadingCheckin}
-        onClick={handleStartLevelDetection}
-        className="w-full"
-        disabled={loadingCheckin || loadingBroken}
-      >
-        {loadingCheckin ? (
-          <>
-            <FaSpinner className="animate-spin mr-2" />
-            Processing Checkin...
-          </>
-        ) : (
-          "Start Liquid Level Detection"
-        )}
-      </Button>
+        {
+            inventory.status === InventoryStatus.CHECK_OUT && (
+                <>
+                    <Button
+                        type="button"
+                        variant="primary"
+                        size="lg"
+                        loading={loadingCheckin}
+                        onClick={handleStartLevelDetection}
+                        className="w-full"
+                        disabled={loadingCheckin || loadingBroken}
+                    >
+                        {loadingCheckin ? (
+                            <>
+                                <FaSpinner className="animate-spin mr-2" />
+                                Processing Checkin...
+                            </>
+                        ) : (
+                            "Start Liquid Level Detection"
+                        )}
+                    </Button>
 
-      <Button
-        type="button"
-        variant="danger"
-        size="lg"
-        loading={loadingBroken}
-        onClick={handleTakePhotoForBroken}
-        className="w-full"
-        disabled={loadingCheckin || loadingBroken}
-      >
-        {loadingBroken ? (
-          <>
-            <FaSpinner className="animate-spin mr-2" />
-            Processing Broken Bottle...
-          </>
-        ) : (
-          "Mark as Broken"
+                    <Button
+                        type="button"
+                        variant="danger"
+                        size="lg"
+                        loading={loadingBroken}
+                        onClick={handleTakePhotoForBroken}
+                        className="w-full"
+                        disabled={loadingCheckin || loadingBroken}
+                    >
+                        {loadingBroken ? (
+                            <>
+                                <FaSpinner className="animate-spin mr-2" />
+                                Processing Broken Bottle...
+                            </>
+                        ) : (
+                            "Mark as Broken"
+                        )}
+                    </Button>
+
+                    <Button
+                        type="button"
+                        variant="secondary"
+                        size="lg"
+                        loading={loadingFinished}
+                        onClick={handleFinish}
+                        className="w-full bg-yellow-400 hover:bg-yellow-600 text-white border-yellow-400"
+                        disabled={loadingFinished}
+                    >
+                        {loadingFinished ? (
+                            <>
+                                <FaSpinner className="animate-spin mr-2" />
+                                Processing Finished...
+                            </>
+                        ) : (
+                            "Finished"
+                        )}
+                    </Button>
+                </>
+            )
+
+        }
+
+        {
+            hasPermision({action: "courtesy", resource: "inventory"}) && inventory.status === InventoryStatus.COURTESY && (
+                <Button
+                    type="button"
+                    variant="secondary"
+                    size="lg"
+                    loading={loadingRestoreCourtesy}
+                    onClick={handleRestoreCourtesy}
+                    className="w-full"
+                    disabled={loadingRestoreCourtesy}
+                >
+                    {loadingRestoreCourtesy ? (
+                        <>
+                            <FaSpinner className="animate-spin mr-2" />
+                            Processing Restore Bottle...
+                        </>
+                    ) : (
+                        "Restore bottle"
+                    )}
+                </Button>
+            )
+        }
+
+
+        {hasPermision({action: "broken", resource: "inventory"}) && inventory.status === InventoryStatus.BROKEN && (
+            <Button
+                type="button"
+                variant="secondary"
+                size="lg"
+                loading={loadingRestoreBroken}
+                onClick={handleStartRestoreBrokenDetection}
+                className="w-full"
+                disabled={loadingRestoreBroken}
+            >
+                {loadingRestoreBroken ? (
+                    <>
+                        <FaSpinner className="animate-spin mr-2" />
+                        Processing Restore Bottle...
+                    </>
+                ) : (
+                    "Restore bottle"
+                )}
+            </Button>
         )}
-      </Button>
     </div>
   );
 }

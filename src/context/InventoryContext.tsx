@@ -47,6 +47,10 @@ interface InventoryContextType {
   currentFilters: InventoryFilters;
   updateFilters: (newFilters: Partial<InventoryFilters>) => void;
   getInventoryActions: (idInventory: number) => Promise<InventoryAction[]>;
+  restoreInventory: (inventoryId: number, data: {
+      reading_type?: "MANUAL" | "AUTOMATIC";
+      levelDetected?: number;
+  }) => Promise<Inventory | undefined>;
 }
 
 // Crear el contexto
@@ -256,6 +260,23 @@ export function InventoriesProvider({
     }
   };
 
+  const restoreInventory = async (inventoryId: number, data: any) => {
+    setLoading(true);
+    clearMessages();
+    try {
+      const updatedInventory =
+        await inventoryService.restoreInventory(inventoryId, data);
+      fetchPaginatedInventories(currentFilters);
+      setSuccessMessage("Inventory restored successfully");
+      return updatedInventory;
+    } catch (err) {
+      setError("Error restoring inventory");
+      console.error("Error restoring inventory:", err);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   // Nueva función para obtener inventarios paginados (evita race conditions: solo la última respuesta aplica)
   const fetchPaginatedInventories = async (filters?: InventoryFilters) => {
     // marcar request id (incremental)
@@ -317,6 +338,7 @@ export function InventoriesProvider({
     await fetchInventoriesByBottle(idBottle);
   };
 
+
   const value = {
     inventories,
     actions: inventoryActions,
@@ -338,6 +360,7 @@ export function InventoriesProvider({
     updateFilters,
     getInventoryActions,
     inventoryActions,
+    restoreInventory
   };
 
   return (

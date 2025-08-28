@@ -6,18 +6,20 @@ import { InventoryStatus } from "@/core/models/inventory";
 import CheckoutFlow from "@/components/management/Checkout";
 import CheckinFlow from "@/components/management/Checkin";
 import StartScreen from "@/components/sensor/Start";
+import { useUser } from "@/hooks/useUser";
 
-type ActionType = "checkout" | "checkin" | "broken" | "courtesy" | null;
+type ActionType = "checkout" | "checkin" | "broken" | "courtesy" | "restore" | null;
 
-export default function InventoryManagement({
-}) {
+export default function InventoryManagement({}) {
   const { fecthInventory, loading } = useInventories();
+  const { hasPermision } = useUser();
   const [showScanner, setShowScanner] = useState(false);
   const [currentFlow, setCurrentFlow] = useState<ActionType>(null);
   const [actionType, setActionType] = useState<ActionType>(null);
   const [scannedInventory, setScannedInventory] = useState<any>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [step, setStep] = useState(1);
+
 
   const handleQRScan = async (inventoryId: string) => {
     setShowScanner(false);
@@ -35,14 +37,25 @@ export default function InventoryManagement({
         setCurrentFlow("checkout");
       } else if (inventory.status === InventoryStatus.CHECK_OUT) {
         setCurrentFlow("checkin");
-      } else if (inventory.status === InventoryStatus.BROKEN) {
+      } else if (inventory.status === InventoryStatus.BROKEN &&  !hasPermision({ action: "broken", resource: "inventory" })) {
         setError("This bottle is already marked as broken");
         return;
-      } else if (inventory.status === InventoryStatus.FINISHED) {
+      } else if (inventory.status === InventoryStatus.FINISHED )
+        {
         setError("This bottle is already marked as finished");
         return;
-      } else if (inventory.status === InventoryStatus.COURTESY) {
+      } else if (
+        inventory.status === InventoryStatus.COURTESY &&
+        !hasPermision({ action: "courtesy", resource: "inventory" })
+      ) {
         setError("This bottle is already marked as courtesy");
+        return;
+      } else if (
+          (inventory.status === InventoryStatus.COURTESY &&
+        hasPermision({ action: "courtesy", resource: "inventory" })) || (inventory.status === InventoryStatus.BROKEN &&
+              hasPermision({ action: "broken", resource: "inventory" }))
+      ) {
+        setCurrentFlow("checkin");
         return;
       }
 
@@ -52,8 +65,6 @@ export default function InventoryManagement({
       console.error(err);
     }
   };
-
-
 
   const resetFlow = () => {
     setCurrentFlow(null);
@@ -89,7 +100,7 @@ export default function InventoryManagement({
               onStartCamera={() => {
                 setShowScanner(true);
               }}
-              onFileSelect={() => { }}
+              onFileSelect={() => {}}
               cameraError={null}
             />
           )}
