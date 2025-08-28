@@ -286,7 +286,9 @@ function App() {
                     // { action: 'delete', resource: 'exports' },
                   ]}
                 >
+                  <LayeredProviders features={[Feature.INVENTORY]}>
                   <Exports />
+                  </LayeredProviders>
                 </RoleProtectedRoute>
               }
             />
