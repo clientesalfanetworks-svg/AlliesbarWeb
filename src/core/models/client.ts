@@ -27,7 +27,9 @@ export interface UpdateClient {
     validity_date?: string,
     validity_time?: string,
     method_payment?: string,
-    date_payment?: string
+    date_payment?: string,
+    statusClient?: string,
+
 }
 
 export interface FilterClientDTO {
