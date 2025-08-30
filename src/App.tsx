@@ -22,6 +22,7 @@ import LabelsInventory from "./pages/labels/InventoryLabels";
 import { useUser } from "@/hooks/useUser";
 import Pqr from "./pages/pqrs/Pqr";
 import Roles from "./pages/roles/Roles";
+import Client from "./pages/client/Client";
 
 function App() {
   const { user } = useUser();
@@ -32,7 +33,10 @@ function App() {
           <Route
             path="/"
             element={
-              <LayeredProviders features={[Feature.AUTH]} isSuperAdmin={user?.isSuperAdmin}>
+              <LayeredProviders
+                features={[Feature.AUTH]}
+                isSuperAdmin={user?.isSuperAdmin}
+              >
                 <Signin />
               </LayeredProviders>
             }
@@ -78,8 +82,8 @@ function App() {
               element={
                 <RoleProtectedRoute
                   allowedPermissions={[
-                    { action: 'read', resource: 'inventory' },
-                    { action: 'update', resource: 'inventory' },
+                    { action: "read", resource: "inventory" },
+                    { action: "update", resource: "inventory" },
                   ]}
                 >
                   <LayeredProviders
@@ -87,7 +91,7 @@ function App() {
                       Feature.INVENTORY,
                       Feature.STATION,
                       Feature.INVENTORY_LABEL,
-                      Feature.BOTTLES_CLIENT
+                      Feature.BOTTLES_CLIENT,
                     ]}
                   >
                     <Inventory />
@@ -98,11 +102,7 @@ function App() {
             <Route
               path="/dashboard"
               element={
-                <RoleProtectedRoute
-                  allowedPermissions={[
-
-                  ]}
-                >
+                <RoleProtectedRoute allowedPermissions={[]}>
                   <LayeredProviders
                     features={[Feature.INVENTORY, Feature.NOTIFICATION]}
                   >
@@ -116,10 +116,10 @@ function App() {
               element={
                 <RoleProtectedRoute
                   allowedPermissions={[
-                    { action: 'read', resource: 'bottle' },
-                    { action: 'create', resource: 'bottle' },
-                    { action: 'update', resource: 'bottle' },
-                    { action: 'delete', resource: 'bottle' },
+                    { action: "read", resource: "bottle" },
+                    { action: "create", resource: "bottle" },
+                    { action: "update", resource: "bottle" },
+                    { action: "delete", resource: "bottle" },
                   ]}
                 >
                   <LayeredProviders features={[Feature.CATALOG]}>
@@ -134,14 +134,18 @@ function App() {
               element={
                 <RoleProtectedRoute
                   allowedPermissions={[
-                    { action: 'checkout', resource: 'inventory' },
-                    { action: 'checkin', resource: 'inventory' },
-                    { action: 'broken', resource: 'inventory' },
-                    { action: "courtesy", resource: "inventory" }
+                    { action: "checkout", resource: "inventory" },
+                    { action: "checkin", resource: "inventory" },
+                    { action: "broken", resource: "inventory" },
+                    { action: "courtesy", resource: "inventory" },
                   ]}
                 >
                   <LayeredProviders
-                    features={[Feature.INVENTORY, Feature.SENSOR, Feature.STATION]}
+                    features={[
+                      Feature.INVENTORY,
+                      Feature.SENSOR,
+                      Feature.STATION,
+                    ]}
                   >
                     <QuickCheckout />
                   </LayeredProviders>
@@ -149,16 +153,33 @@ function App() {
               }
             />
 
+            <Route
+              path="/client"
+              element={
+                <RoleProtectedRoute
+                  allowedPermissions={[
+                    { action: "read", resource: "client" },
+                    { action: "create", resource: "client" },
+                    { action: "update", resource: "client" },
+                    { action: "delete", resource: "client" },
+                  ]}
+                >
+                  <LayeredProviders features={[Feature.CLIENT]}>
+                    <Client />
+                  </LayeredProviders>
+                </RoleProtectedRoute>
+              }
+            />
 
             <Route
               path="/pqr"
               element={
                 <RoleProtectedRoute
                   allowedPermissions={[
-                    { action: 'read', resource: 'pqr' },
-                    { action: 'create', resource: 'pqr' },
-                    { action: 'update', resource: 'pqr' },
-                    { action: 'delete', resource: 'pqr' },
+                    { action: "read", resource: "pqr" },
+                    { action: "create", resource: "pqr" },
+                    { action: "update", resource: "pqr" },
+                    { action: "delete", resource: "pqr" },
                   ]}
                 >
                   <LayeredProviders
@@ -176,17 +197,14 @@ function App() {
               element={
                 <RoleProtectedRoute
                   allowedPermissions={[
-                    { action: 'read', resource: 'bottle' },
-                    { action: 'create', resource: 'bottle' },
-                    { action: 'update', resource: 'bottle' },
-                    { action: 'delete', resource: 'bottle' },
+                    { action: "read", resource: "bottle" },
+                    { action: "create", resource: "bottle" },
+                    { action: "update", resource: "bottle" },
+                    { action: "delete", resource: "bottle" },
                   ]}
                 >
                   <LayeredProviders
-                    features={[
-                      Feature.BOTTLES_CLIENT,
-                      Feature.PQR,
-                    ]}
+                    features={[Feature.BOTTLES_CLIENT, Feature.PQR]}
                   >
                     <Labels />
                   </LayeredProviders>
@@ -199,10 +217,10 @@ function App() {
               element={
                 <RoleProtectedRoute
                   allowedPermissions={[
-                    { action: 'read', resource: 'inventory' },
-                    { action: 'create', resource: 'inventory' },
-                    { action: 'update', resource: 'inventory' },
-                    { action: 'delete', resource: 'inventory' },
+                    { action: "read", resource: "inventory" },
+                    { action: "create", resource: "inventory" },
+                    { action: "update", resource: "inventory" },
+                    { action: "delete", resource: "inventory" },
                   ]}
                 >
                   <LayeredProviders
@@ -216,11 +234,7 @@ function App() {
             <Route
               path="/events"
               element={
-                <RoleProtectedRoute
-                  allowedPermissions={[
-
-                  ]}
-                >
+                <RoleProtectedRoute allowedPermissions={[]}>
                   <Events />
                 </RoleProtectedRoute>
               }
@@ -230,10 +244,10 @@ function App() {
               element={
                 <RoleProtectedRoute
                   allowedPermissions={[
-                    { action: 'read', resource: 'user' },
-                    { action: 'create', resource: 'user' },
-                    { action: 'update', resource: 'user' },
-                    { action: 'delete', resource: 'user' },
+                    { action: "read", resource: "user" },
+                    { action: "create", resource: "user" },
+                    { action: "update", resource: "user" },
+                    { action: "delete", resource: "user" },
                   ]}
                 >
                   <LayeredProviders features={[Feature.USER, Feature.ROLE]}>
@@ -247,17 +261,16 @@ function App() {
               element={
                 <RoleProtectedRoute
                   allowedPermissions={[
-                    { action: 'read', resource: 'role' },
-                    { action: 'create', resource: 'role' },
-                    { action: 'update', resource: 'role' },
-                    { action: 'delete', resource: 'role' },
+                    { action: "read", resource: "role" },
+                    { action: "create", resource: "role" },
+                    { action: "update", resource: "role" },
+                    { action: "delete", resource: "role" },
                   ]}
                 >
                   <LayeredProviders features={[Feature.ROLE]}>
                     <Roles />
                   </LayeredProviders>
                 </RoleProtectedRoute>
-
               }
             />
             <Route
@@ -265,10 +278,10 @@ function App() {
               element={
                 <RoleProtectedRoute
                   allowedPermissions={[
-                    { action: 'read', resource: 'analytics' },
-                    { action: 'create', resource: 'analytics' },
-                    { action: 'update', resource: 'analytics' },
-                    { action: 'delete', resource: 'analytics' },
+                    { action: "read", resource: "analytics" },
+                    { action: "create", resource: "analytics" },
+                    { action: "update", resource: "analytics" },
+                    { action: "delete", resource: "analytics" },
                   ]}
                 >
                   <Analytics />
@@ -279,15 +292,17 @@ function App() {
               path="/exports"
               element={
                 <RoleProtectedRoute
-                  allowedPermissions={[
-                    // { action: 'read', resource: 'exports' },
-                    // { action: 'create', resource: 'exports' },
-                    // { action: 'update', resource: 'exports' },
-                    // { action: 'delete', resource: 'exports' },
-                  ]}
+                  allowedPermissions={
+                    [
+                      // { action: 'read', resource: 'exports' },
+                      // { action: 'create', resource: 'exports' },
+                      // { action: 'update', resource: 'exports' },
+                      // { action: 'delete', resource: 'exports' },
+                    ]
+                  }
                 >
                   <LayeredProviders features={[Feature.INVENTORY]}>
-                  <Exports />
+                    <Exports />
                   </LayeredProviders>
                 </RoleProtectedRoute>
               }
@@ -297,10 +312,10 @@ function App() {
               element={
                 <RoleProtectedRoute
                   allowedPermissions={[
-                    { action: 'read', resource: 'station' },
-                    { action: 'create', resource: 'station' },
-                    { action: 'update', resource: 'station' },
-                    { action: 'delete', resource: 'station' },
+                    { action: "read", resource: "station" },
+                    { action: "create", resource: "station" },
+                    { action: "update", resource: "station" },
+                    { action: "delete", resource: "station" },
                   ]}
                 >
                   <LayeredProviders features={[Feature.STATION]}>
@@ -313,10 +328,7 @@ function App() {
             <Route
               path="/settings"
               element={
-                <RoleProtectedRoute
-                  allowedPermissions={[
-                  ]}
-                >
+                <RoleProtectedRoute allowedPermissions={[]}>
                   <Settings />
                 </RoleProtectedRoute>
               }
