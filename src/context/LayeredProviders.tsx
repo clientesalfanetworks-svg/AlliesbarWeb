@@ -10,6 +10,7 @@ import { InventoryLabelProvider } from "./InventoryLabelContext";
 import { BottleClientProvider } from "./BottleClientContext";
 import { PqrProvider } from "./PqrContext";
 import { RolesProvider } from "./RoleContext";
+import { ClientProvider } from "./ClientContext";
 
 export enum Feature {
   SENSOR = "sensor",
@@ -23,6 +24,7 @@ export enum Feature {
   BOTTLES_CLIENT = "bottles_client",
   PQR = "pqr",
   ROLE = "role",
+  CLIENT = "client",
 }
 
 type FeatureType = Feature;
@@ -81,6 +83,9 @@ export function LayeredProviders({
       case Feature.STATION:
         content = <StationProvider>{content}</StationProvider>;
         break;
+      case Feature.CLIENT:
+        content = <ClientProvider>{content}</ClientProvider>; 
+        break; 
       case Feature.ROLE:
         content = <RolesProvider>{content}</RolesProvider>;
         break;

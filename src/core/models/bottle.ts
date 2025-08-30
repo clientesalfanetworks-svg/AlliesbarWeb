@@ -3,7 +3,7 @@ export interface Bottle {
   id_user?: number;
   name: string;
   brand?: string;
-  type?: TypeBottleClient | string;
+  type?: TypeBottleClient;
   category?: CategoryBottleClient | string;
   milliliters: number;
   retailPrice?: number;

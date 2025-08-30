@@ -152,7 +152,7 @@ export function FloatingInput({
         <input
           id={id}
           type={inputType}
-          placeholder={placeholder}
+          placeholder={type === "date" || type === "time" ? "" : placeholder}
           min={min}
           max={max}
           step={step}
@@ -199,10 +199,10 @@ export function FloatingInput({
           htmlFor={id}
           className={`
             absolute text-sm duration-300 transform pointer-events-none origin-[0]
-            ${isFocused || hasValue
-              ? `-translate-y-5 top-2 left-2 bg-white scale-75 z-10 px-1 ${error ? "text-red-500" : required ? "text-accent" : "text-gray-600"
-              }`
-              : `top-3 ${hasIcon ? 'left-10' : 'left-4'} text-gray-500`
+            ${
+              (type === "date" || type === "time") || isFocused || hasValue
+                ? `-translate-y-5 top-2 left-2 bg-white scale-75 z-10 px-1 ${error ? "text-red-500" : required ? "text-accent" : "text-gray-600"}`
+                : `top-3 ${hasIcon ? 'left-10' : 'left-4'} text-gray-500`
             }
           `}
         >
