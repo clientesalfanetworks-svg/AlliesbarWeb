@@ -23,7 +23,6 @@ export default function EditUserModal({
     const [currentStep, setCurrentStep] = useState(1);
     const totalSteps = 2;
     const modalContentRef = useRef<HTMLDivElement>(null);
-    console.log("User", user)
 
     const { roles, fetchRoles } = useRoles();
 

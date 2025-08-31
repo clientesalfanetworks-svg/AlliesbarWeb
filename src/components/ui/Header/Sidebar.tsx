@@ -361,6 +361,12 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
           permissions: [{ action: "read", resource: "pqr", isSuperAdmin: true }],
         },
         {
+          name: "Clients",
+          path: "/client",
+          icon: FaUsers,
+          permissions: [{ action: "read", resource: "client", isSuperAdmin: true }],
+        },
+        {
           name: "Bottle scanner",
           path: "/checkout",
           icon: FaQrcode,

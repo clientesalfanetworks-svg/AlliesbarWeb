@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -30,31 +30,19 @@ import { IoIosPricetag } from "react-icons/io";
 import { useBottlesCatalog } from "@/context/BottlesCatalogProvider";
 import { Toast } from "../ui/Toast";
 
-// Schema de validación
-const bottleSchema = z.object({
+// Define dos esquemas: uno para crear y otro para editar
+const bottleCreateSchema = z.object({
   name: z.string().min(1, "Name is required"),
   brand: z.string().min(1, "Brand is required"),
   type: z.string().min(1, "Type is required"),
   category: z.string().min(1, "Category is required"),
   color: z.string().min(1, "Color is required"),
-  milliliters: z
-    .number()
-    .min(1, "Volume must be greater than 0")
-    .transform((val) => Math.round(val * 100) / 100),
-  height: z
-    .number()
-    .min(0.1, "Height must be greater than 0")
-    .transform((val) => Math.round(val * 100) / 100),
+  milliliters: z.number().min(1, "Volume must be greater than 0"),
+  height: z.number().min(0.1, "Height must be greater than 0"),
   countryOfOrigin: z.string(),
   manufacture: z.string(),
-  cost: z
-    .number()
-    .min(0, "Cost cannot be negative")
-    .transform((val) => Math.round(val * 100) / 100),
-  retailPrice: z
-    .number()
-    .min(0, "Retail price cannot be negative")
-    .transform((val) => Math.round(val * 100) / 100),
+  cost: z.number().min(0, "Cost cannot be negative"),
+  retailPrice: z.number().min(0, "Retail price cannot be negative"),
   barcode: z.string().optional(),
   photo: z.string().url().optional().or(z.literal("")),
   container: z.string().optional(),
@@ -63,13 +51,14 @@ const bottleSchema = z.object({
   id: z.number().or(z.string()).optional(),
 });
 
-type BottleFormData = z.infer<typeof bottleSchema>;
+type BottleFormData = z.infer<typeof bottleCreateSchema>;
 
 interface CreateBottleFormProps {
   onClose: () => void;
   onSuccess?: (bottle: any) => void;
   isOpen: boolean;
   initialValues?: Partial<BottleFormData>;
+  editMode?: boolean;
 }
 
 const CreateBottleForm: React.FC<CreateBottleFormProps> = ({
@@ -77,8 +66,9 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({
   onSuccess,
   isOpen,
   initialValues,
+  editMode = false,
 }) => {
-  const { createBottle, loading } = useBottlesCatalog();
+  const { createBottle, updateBottle, loading } = useBottlesCatalog();
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [toastConfig, setToastConfig] = useState<{
@@ -104,29 +94,55 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({
   };
 
   const defaultValues = {
-    name: initialValues?.name || "",
-    brand: initialValues?.brand || "",
-    type: initialValues?.type || "DARK_BEER",
-    category: initialValues?.category || "WHISKEY",
-    color: initialValues?.color || "BLACK",
-    milliliters: initialValues?.milliliters || 750,
-    height: initialValues?.height || 25,
-    countryOfOrigin: validateCountry(initialValues?.countryOfOrigin) || "US",
-    manufacture: initialValues?.manufacture || "US",
-    barcode: initialValues?.barcode || "",
-    photo: initialValues?.photo || "",
-    cost: initialValues?.cost || 0,
-    retailPrice: initialValues?.retailPrice || 0,
-    container: initialValues?.container || "BOTTLE",
-    QRCode: initialValues?.QRCode || "",
+    name: initialValues?.name ?? "",
+    brand: initialValues?.brand ?? "",
+    type: initialValues?.type ?? "DARK_BEER",
+    category: initialValues?.category ?? "WHISKEY",
+    color: initialValues?.color ?? "BLACK",
+    milliliters: initialValues?.milliliters ?? 750,
+    height: initialValues?.height ?? 25,
+    countryOfOrigin: validateCountry(initialValues?.countryOfOrigin) ?? "US",
+    manufacture: initialValues?.manufacture ?? "US",
+    barcode: initialValues?.barcode ?? "",
+    photo: initialValues?.photo ?? "",
+    cost: initialValues?.cost ?? 0,
+    retailPrice: initialValues?.retailPrice ?? 0,
+    container: initialValues?.container ?? "BOTTLE",
+    QRCode: initialValues?.QRCode ?? "",
     productionDate:
-      initialValues?.productionDate || new Date().toISOString().split("T")[0],
+      initialValues?.productionDate ?? new Date().toISOString().split("T")[0],
   };
 
+  // Usa solo el esquema de creación para evitar problemas de tipos
   const form = useForm<BottleFormData>({
-    resolver: zodResolver(bottleSchema),
+    resolver: zodResolver(bottleCreateSchema),
     defaultValues,
   });
+
+  useEffect(() => {
+    if (initialValues) {
+      form.reset({
+        name: initialValues.name ?? "",
+        brand: initialValues.brand ?? "",
+        type: initialValues.type ?? "DARK_BEER",
+        category: initialValues.category ?? "WHISKEY",
+        color: initialValues.color ?? "BLACK",
+        milliliters: initialValues.milliliters ?? 750,
+        height: initialValues.height ?? 25,
+        countryOfOrigin: initialValues.countryOfOrigin ?? "US",
+        manufacture: initialValues.manufacture ?? "US",
+        barcode: initialValues.barcode ?? "",
+        photo: initialValues.photo ?? "",
+        cost: initialValues.cost ?? 0,
+        retailPrice: initialValues.retailPrice ?? 0,
+        container: initialValues.container ?? "BOTTLE",
+        QRCode: initialValues.QRCode ?? "",
+        productionDate: initialValues.productionDate
+          ? initialValues.productionDate.split("T")[0]
+          : new Date().toISOString().split("T")[0],
+      });
+    }
+  }, [initialValues, form]);
 
   const handleCountryChange =
     (field: "countryOfOrigin" | "manufacture") => (value: string) => {
@@ -182,56 +198,51 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({
     }, 3000);
   };
 
+  // Submit: solo requiere foto en modo crear
   const onSubmit = async (data: BottleFormData) => {
     try {
-      // Validar si hay foto
+      if (editMode) {
+        // En edición, no requiere foto ni ningún campo
+        const payload: BottleFormData = { ...defaultValues, ...data };
+        if (selectedFile) {
+          // Convert File to base64 string
+          const toBase64 = (file: File) =>
+            new Promise<string>((resolve, reject) => {
+              const reader = new FileReader();
+              reader.readAsDataURL(file);
+              reader.onload = () => resolve(reader.result as string);
+              reader.onerror = error => reject(error);
+            });
+          payload.photo = await toBase64(selectedFile);
+        }
+        if (typeof initialValues?.id === "number") {
+          await updateBottle(initialValues.id, payload);
+        } else if (typeof initialValues?.id === "string" && !isNaN(Number(initialValues.id))) {
+          await updateBottle(Number(initialValues.id), payload);
+        } else {
+          throw new Error("Invalid bottle ID for update.");
+        }
+        showToast("Bottle updated successfully", "success");
+        if (onSuccess) onSuccess(payload);
+        onClose();
+        return;
+      }
+
+      // En creación, sí requiere foto
       if (!selectedFile) {
         showToast("La foto es requerida", "error");
         return;
       }
-
-      // Preparar datos con el archivo
-      const bottleData = {
-        ...data,
-        photo: selectedFile || undefined,
-      };
-
-      // Guardamos una copia local por si createBottle no devuelve nada
-      const fallbackBottle = { ...bottleData, id: `local-${Date.now()}` };
-
+      const bottleData = { ...data, photo: selectedFile };
       const createdBottle = await createBottle(bottleData as any);
-      console.log("Bottle created:", createdBottle);
-
-      // Mostrar toast/alert de éxito
-      const successMessage =
-        createdBottle?.name || createdBottle?.id
-          ? "Bottle created successfully"
-          : "Bottle creation request sent";
-      showToast(successMessage, "success");
-
-      // Llamar onSuccess pasando createdBottle si existe, si no el fallback
-      if (onSuccess) {
-        onSuccess(createdBottle || fallbackBottle);
-      } else {
-        onClose();
-      }
-
-      // reset form UI
+      showToast("Bottle created successfully", "success");
+      if (onSuccess) onSuccess(createdBottle);
+      onClose();
       form.reset();
       setImagePreview(null);
       setSelectedFile(null);
     } catch (error: any) {
-      // Extraer mensaje del servidor si existe
-      const serverMessage =
-        error?.response?.data?.message ||
-        error?.response?.data?.error ||
-        error?.message ||
-        "Error creating bottle";
-
-      console.error("Error creating bottle:", error);
-
-      // Mostrar toast/alert de error
-      showToast(serverMessage, "error");
+      showToast(error?.message || "Error", "error");
     }
   };
 
@@ -293,7 +304,9 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({
                 <FaWineBottle className="text-2xl" />
               </div>
               <div>
-                <h2 className="text-2xl font-bold">Add New Bottle</h2>
+                <h2 className="text-2xl font-bold">
+                  {editMode ? "Edit Bottle" : "Add New Bottle"}
+                </h2>
                 <p className="text-white/80 text-sm">
                   Create a new bottle entry for your inventory
                 </p>
@@ -609,7 +622,7 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({
                 loading={loading}
                 disabled={loading}
               >
-                Create Bottle
+                {editMode ? "Save Changes" : "Create Bottle"}
               </Button>
             </div>
           </form>

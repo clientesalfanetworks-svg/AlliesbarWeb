@@ -39,7 +39,6 @@ class LabelExportService {
     // Create an HTML template for printing
     const labelsHtml = labels.map((label) => {
       const bottle = label;
-      console.log('Generating label for bottle:', bottle);
       // Format the QR code and label information as per the design - each in its own container
       return `
         <div class="label-container">
@@ -57,7 +56,7 @@ class LabelExportService {
               <div class="label-text">
                 <div class="label-sn">SN: ${bottle.id || ''}</div>
                 <div class="label-category">${bottle.category || 'N/A'}</div>
-                <div class="label-brand">${bottle.brand || 'N/A'}</div>
+                <div class="label-brand">${bottle.name || 'N/A'}</div>
                 <div class="label-location">${clientName || 'ALLIESBAR'}</div>
               </div>
             </div>

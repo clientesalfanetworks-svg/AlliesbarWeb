@@ -30,7 +30,7 @@ export const useWebAuthn = (user: UserInfo | null) => {
   // Verificación de soporte WebAuthn
   const checkWebAuthnSupport = async () => {
     const isMobile = detectMobileDevice();
-    
+
     const info: WebAuthnSupportInfo = {
       supported: false,
       secureContext: window.isSecureContext,
@@ -56,13 +56,11 @@ export const useWebAuthn = (user: UserInfo | null) => {
 
     // Verificar si el dispositivo tiene autenticadores de plataforma (biometría)
     try {
-      if (window.PublicKeyCredential && 
-          typeof window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === 'function') {
+      if (window.PublicKeyCredential &&
+        typeof window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === 'function') {
         const hasPlatformAuth = await window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
         info.hasPlatformAuthenticator = hasPlatformAuth;
-        
-        // Log de depuración para verificar la detección en móviles
-        console.log(`Dispositivo móvil detectado: ${isMobile}, Autenticador de plataforma disponible: ${hasPlatformAuth}`);
+
       }
     } catch (error) {
       console.error("Error al verificar autenticadores de plataforma:", error);
@@ -78,7 +76,7 @@ export const useWebAuthn = (user: UserInfo | null) => {
   const generateChallenge = (): string => {
     const array = new Uint8Array(32);
     window.crypto.getRandomValues(array);
-    
+
     // Convertir a string base64 y formatear para URL
     return btoa(String.fromCharCode(...Array.from(array)))
       .replace(/\+/g, '-')
@@ -101,16 +99,16 @@ export const useWebAuthn = (user: UserInfo | null) => {
       if (!supportInfo.supported) {
         throw new Error(supportInfo.reason || "WebAuthn no es compatible con este navegador");
       }
-      
+
       // Generar opciones de registro localmente
       const challenge = generateChallenge();
-      
+
       const domainName = window.location.hostname;
       const rpId = domainName.includes(':') ? 'localhost' : domainName;
 
       // En dispositivos móviles, priorizamos autenticadores de plataforma para ambos tipos de selección
       let authenticatorAttachment: 'platform' | 'cross-platform' | undefined;
-      
+
       if (supportInfo.isMobile) {
         // En dispositivos móviles con capacidad biométrica, siempre usar 'platform'
         authenticatorAttachment = supportInfo.hasPlatformAuthenticator ? 'platform' : undefined;
@@ -118,9 +116,7 @@ export const useWebAuthn = (user: UserInfo | null) => {
         // En computadoras, usar según selección
         authenticatorAttachment = selectedBiometric === "fingerprint" ? 'platform' : 'cross-platform';
       }
-      
-      console.log(`Configurando registro biométrico - Móvil: ${supportInfo.isMobile}, Tipo: ${selectedBiometric}, Autenticador: ${authenticatorAttachment}`);
-      
+
       // Opciones para WebAuthn
       const registrationOptions = {
         challenge,
@@ -148,28 +144,22 @@ export const useWebAuthn = (user: UserInfo | null) => {
           credProps: true, // Solicitar información sobre las propiedades de la credencial
         },
       };
-
-      console.log("Iniciando registro con opciones:", JSON.stringify(registrationOptions, null, 2));
-      
       // Registrar credencial usando la biblioteca
       const attestationResponse = await startRegistration({
         optionsJSON: registrationOptions
       });
-      
-      console.log("Respuesta de registro recibida:", attestationResponse);
-      
+
       // Verificar si la credencial se registró exitosamente como discoverable credential (resident key)
       let isDiscoverable = false;
       try {
         // @ts-ignore - El tipo puede no estar definido correctamente en los tipos de la librería
         if (attestationResponse.clientExtensionResults?.credProps?.rk === true) {
           isDiscoverable = true;
-          console.log("Credencial registrada como discoverable (resident key)");
         }
       } catch (e) {
         console.warn("No se pudo determinar si la credencial es discoverable", e);
       }
-      
+
       // Incluir información adicional para el backend
       const enhancedResponse = {
         ...attestationResponse,
@@ -177,27 +167,27 @@ export const useWebAuthn = (user: UserInfo | null) => {
         isDiscoverable,
         authenticatorType: authenticatorAttachment || 'auto'
       };
-      
+
       setRegistrationStatus("success");
       setTimeout(() => {
         setRegistrationStatus("idle");
       }, 3000);
-      
+
       return enhancedResponse;
-      
+
     } catch (error) {
       setRegistrationStatus("error");
-      
+
       console.error("Error detallado de registro WebAuthn:", error);
-      
+
       if (error instanceof Error) {
         // Mensajes más amigables para errores comunes
         if (error.message.includes('The operation either timed out')) {
           setErrorMessage('La operación ha expirado. Intenta nuevamente.');
         } else if (error.message.includes('already registered')) {
           setErrorMessage('Esta credencial ya está registrada.');
-        } else if (error.message.includes('platform authenticator') || 
-                  error.message.includes('not allowed by the user agent')) {
+        } else if (error.message.includes('platform authenticator') ||
+          error.message.includes('not allowed by the user agent')) {
           if (supportInfo.isMobile) {
             setErrorMessage('No se pudo acceder al sensor biométrico de tu dispositivo. Verifica que tengas configurada una huella digital en tu dispositivo y que hayas dado permiso a la aplicación.');
           } else {
@@ -211,7 +201,7 @@ export const useWebAuthn = (user: UserInfo | null) => {
       } else {
         setErrorMessage('Error desconocido durante el registro');
       }
-      
+
       return null;
     }
   };

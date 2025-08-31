@@ -133,7 +133,6 @@ export const StationProvider: React.FC<{ children: React.ReactNode }> = ({
       const updatedStation: StationUpdate = {
         ...stationData,
       };
-      console.log("Updated station:", updatedStation);
       return updatedStation;
     } catch (error) {
       console.error("Error updating station:", error);
