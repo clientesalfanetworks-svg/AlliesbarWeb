@@ -95,6 +95,7 @@ const BottleLabelManager: React.FC = () => {
     refreshData,
   } = manager;
 
+
   // Mantener el modal montado incluso si el componente entra en "loading"
   const upcModalElem = (
     <UpcLookupModal
@@ -103,6 +104,7 @@ const BottleLabelManager: React.FC = () => {
       onSuccess={() => setToastMessage("PQR sent successfully!")}
     />
   );
+  
 
   // columnas para DataTable (lista)
   const columns = [
@@ -133,6 +135,16 @@ const BottleLabelManager: React.FC = () => {
           </div>
         );
       },
+    },
+    {
+      key: "quantity",
+      title: "Quantity",
+      render: (item: any) => (
+        <span className="font-bold text-blue-700">
+          {item.totalBottles ?? item.bottle?.totalBottles ?? 0}
+        </span>
+      ),
+      width: "90px",
     },
     { key: "category", title: "Category", render: (i: any) => i.category || i.bottle?.category || "—" },
     { key: "size", title: "Size", render: (i: any) => (i.milliliters || i.bottle?.milliliters) ? `${i.milliliters || i.bottle?.milliliters}ml` : "—" },
@@ -211,6 +223,10 @@ const BottleLabelManager: React.FC = () => {
               <div>
                 <p className="text-xs text-gray-500 uppercase">UPC</p>
                 <p className="font-medium truncate">{item.upc || item.barcode || item.bottle?.barcode || 'N/A'}</p>
+              </div>
+              <div>
+                <p className="text-xs text-gray-500 uppercase">Cantidad</p>
+                <p className="font-bold text-blue-700">{item.totalBottles ?? item.bottle?.totalBottles ?? 0}</p>
               </div>
             </div>
           </div>

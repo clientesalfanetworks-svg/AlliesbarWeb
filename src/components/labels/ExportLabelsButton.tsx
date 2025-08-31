@@ -1,4 +1,3 @@
-// filepath: /home/andresdev/utils/repos/AlliesBar/AlliesBarWeb/src/components/labels/ExportLabelsButton.tsx
 import React from 'react';
 import { FaFileDownload } from 'react-icons/fa';
 import type { BottleLabel } from '@/core/models/labelBottle';

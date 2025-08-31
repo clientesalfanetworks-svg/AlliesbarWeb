@@ -56,7 +56,7 @@ class LabelExportService {
               <div class="label-text">
                 <div class="label-sn">SN: ${bottle.id || ''}</div>
                 <div class="label-category">${bottle.category || 'N/A'}</div>
-                <div class="label-brand">${bottle.brand || 'N/A'}</div>
+                <div class="label-brand">${bottle.name || 'N/A'}</div>
                 <div class="label-location">${clientName || 'ALLIESBAR'}</div>
               </div>
             </div>
