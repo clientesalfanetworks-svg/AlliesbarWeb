@@ -6,6 +6,7 @@ import ClientDetailsModal from "@/components/client/ClientDetailModal";
 import { ResourceFilters } from "@/components/ui/filters/ResourceFilters";
 import { FaEdit, FaInfoCircle, FaKey, FaUserTie } from "react-icons/fa";
 import { ChangePasswordModal } from "@/components/ui/ChangePasswordModal";
+import { ConfirmModal } from "@/components/ui/ConfirmModa"; 
 
 export default function ClientPage() {
   const {
@@ -26,6 +27,7 @@ export default function ClientPage() {
   const [editClient, setEditClient] = useState<any | null>(null);
   const [detailsClient, setDetailsClient] = useState<any | null>(null);
   const [changePasswordClient, setChangePasswordClient] = useState<any | null>(null);
+  const [confirmStatus, setConfirmStatus] = useState<{ client: any; nextStatus: string } | null>(null);
 
   useEffect(() => {
     fetchPaginatedClients();
@@ -78,6 +80,23 @@ export default function ClientPage() {
     fetchPaginatedClients();
   };
 
+  function handleSliderClick(item: any) {
+    setConfirmStatus({
+      client: item,
+      nextStatus: item.statusClient === "ACTIVE" ? "INACTIVE" : "ACTIVE",
+    });
+  }
+
+  async function handleConfirmStatus() {
+    if (confirmStatus) {
+      const formData = new FormData();
+      formData.append("statusClient", confirmStatus.nextStatus);
+      await updateClient(confirmStatus.client.id, formData as any);
+      fetchPaginatedClients();
+      setConfirmStatus(null);
+    }
+  }
+
   const columns: Column[] = [
     { key: "id", title: "ID", width: "60px" },
     { key: "name", title: "Name" },
@@ -87,7 +106,7 @@ export default function ClientPage() {
       key: "actions",
       title: "Actions",
       render: (item: any) => (
-        <div className="flex gap-2">
+        <div className="flex gap-2 items-center">
           <button
             className="text-accent hover:bg-accent/10 p-2 rounded transition"
             title="Edit"
@@ -118,9 +137,31 @@ export default function ClientPage() {
           >
             <FaKey size={18} />
           </button>
+          {/* Native slider switch */}
+          <label className="relative inline-flex items-center cursor-pointer ml-2">
+            <input
+              type="checkbox"
+              checked={item.statusClient === "ACTIVE"}
+              onChange={(e) => {
+                e.stopPropagation();
+                handleSliderClick(item);
+              }}
+              className="sr-only peer"
+            />
+            <div
+              className={`w-11 h-6 rounded-full transition-all duration-300
+              ${item.statusClient === "ACTIVE" ? "bg-green-500" : "bg-gray-300"}
+              peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-accent`}
+            ></div>
+            <div
+              className={`absolute left-1 top-1 w-4 h-4 rounded-full bg-white transition-all duration-300
+              ${item.statusClient === "ACTIVE" ? "translate-x-5" : ""}
+            `}
+            ></div>
+          </label>
         </div>
       ),
-      width: "130px",
+      width: "180px",
     },
   ];
 
@@ -215,6 +256,18 @@ export default function ClientPage() {
             setChangePasswordClient(null);
             fetchPaginatedClients();
           }}
+        />
+      )}
+
+      {confirmStatus && (
+        <ConfirmModal
+          message={
+            confirmStatus.nextStatus === "ACTIVE"
+              ? "Do you want to activate this client?"
+              : "Do you want to deactivate this client?"
+          }
+          onConfirm={handleConfirmStatus}
+          onCancel={() => setConfirmStatus(null)}
         />
       )}
     </div>

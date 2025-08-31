@@ -36,9 +36,6 @@ class NotificationService {
     async clearNotifications(id: number): Promise<void> {
         try {
             const response = await api.delete(`/notification-client/${id}`);
-            if (response.status === 200) {
-                console.log(`Notification with ID ${id} cleared successfully.`);
-            }
             return response.data;
         } catch (error) {
             console.error(`Error clearing notification with ID ${id}:`, error);

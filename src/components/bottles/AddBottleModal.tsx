@@ -119,7 +119,6 @@ export function AddBottleModal({
         const labels = await Promise.all(labelPromises);
         // @ts-ignore
         window._debug_labels = labels;
-        console.log("Etiquetas obtenidas para imprimir:", labels);
         setLabelsToPrint(labels);
       } catch (err) {
         setLabelsToPrint([]);

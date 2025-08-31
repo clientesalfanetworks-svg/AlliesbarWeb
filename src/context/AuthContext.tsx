@@ -46,7 +46,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             setIsLoading(false);
             navigate("/dashboard");
         } catch (error: any) {
-            console.log("Error al iniciar sesión como admin:++++", error);
             handleLoginError(error);
         } finally {
             setIsLoading(false);
@@ -63,7 +62,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             }
             navigate("/dashboard");
         } catch (error: any) {
-            console.log("Error al iniciar sesión como admin:++++", error);
             handleLoginError(error);
         } finally {
             setIsLoading(false);
