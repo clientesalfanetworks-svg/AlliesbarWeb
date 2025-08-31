@@ -63,6 +63,12 @@ export interface User {
   id_type_user: number;
   createdAt?: Date;
   updatedAt?: Date;
+  userRoles: {
+    role: {
+        id: number;
+        name: string;
+    }
+  }[];
 }
 
 export interface WebAuthnCredential {

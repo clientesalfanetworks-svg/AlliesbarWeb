@@ -240,7 +240,7 @@ export default function EditUserModal({
                 <div className="bg-navy-700 rounded-t-lg px-4 py-3 flex justify-between items-center text-white sticky top-0 z-10">
                     <h3 className="text-lg font-bold flex items-center">
                         <FaUserEdit className="mr-2" />
-                        Editar Usuario
+                        Edit user
                     </h3>
                     <button
                         onClick={handleClose}
@@ -270,7 +270,7 @@ export default function EditUserModal({
                             </span>
                         </div>
                         <div className="text-sm text-gray-500 font-medium">
-                            Paso {currentStep} de {totalSteps}
+                            Step {currentStep} of {totalSteps}
                         </div>
                     </div>
                 </div>
@@ -289,14 +289,14 @@ export default function EditUserModal({
                         {currentStep === 1 && (
                             <div className="space-y-6">
                                 <div className="border-l-4 border-[#092360] pl-3 mb-6">
-                                    <h4 className="font-semibold text-[#092360] text-lg">Información básica</h4>
-                                    <p className="text-sm text-gray-500">Datos principales del usuario</p>
+                                    <h4 className="font-semibold text-[#092360] text-lg">Basic Information</h4>
+                                    <p className="text-sm text-gray-500">User main data</p>
                                 </div>
 
                                 <div className="grid grid-cols-2 gap-4">
                                     <div>
                                         <label htmlFor="name" className="block text-gray-700 text-sm font-medium mb-2">
-                                            Nombre <span className="text-red-500">*</span>
+                                            Name <span className="text-red-500">*</span>
                                         </label>
                                         <input
                                             type="text"
@@ -304,7 +304,7 @@ export default function EditUserModal({
                                             name="name"
                                             value={userData.name || ""}
                                             onChange={handleChange}
-                                            placeholder="Nombre"
+                                            placeholder="Name"
                                             className={`shadow-sm border rounded-md w-full py-2.5 px-3 text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#092360] ${errors.name ? "border-red-500 bg-red-50" : "border-gray-300"
                                                 }`}
                                         />
@@ -315,7 +315,7 @@ export default function EditUserModal({
 
                                     <div>
                                         <label htmlFor="lastName" className="block text-gray-700 text-sm font-medium mb-2">
-                                            Apellidos <span className="text-red-500">*</span>
+                                            Last Names <span className="text-red-500">*</span>
                                         </label>
                                         <input
                                             type="text"
@@ -323,7 +323,7 @@ export default function EditUserModal({
                                             name="lastName"
                                             value={userData.lastName || ""}
                                             onChange={handleChange}
-                                            placeholder="Apellidos"
+                                            placeholder="Lastanemes"
                                             className={`shadow-sm border rounded-md w-full py-2.5 px-3 text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#092360] ${errors.lastName ? "border-red-500 bg-red-50" : "border-gray-300"
                                                 }`}
                                         />
@@ -352,27 +352,11 @@ export default function EditUserModal({
                                     )}
                                 </div>
 
-                                <div>
-                                    <label htmlFor="password" className="block text-gray-700 text-sm font-medium mb-2">
-                                        Nueva Contraseña
-                                    </label>
-                                    <input
-                                        type="password"
-                                        id="password"
-                                        name="password"
-                                        value={userData.password || ""}
-                                        onChange={handleChange}
-                                        placeholder="Dejar vacío para mantener la actual"
-                                        className="shadow-sm border border-gray-300 rounded-md w-full py-2.5 px-3 text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#092360]"
-                                    />
-                                    <p className="text-xs text-gray-500 mt-1">
-                                        Mínimo 6 caracteres si desea cambiarla
-                                    </p>
-                                </div>
+
 
                                 <div>
                                     <label htmlFor="id_role" className="block text-gray-700 text-sm font-medium mb-2">
-                                        Rol de usuario <span className="text-red-500">*</span>
+                                        User Role <span className="text-red-500">*</span>
                                     </label>
                                     <select
                                         id="id_role"
@@ -399,7 +383,7 @@ export default function EditUserModal({
 
                                 <div>
                                     <label htmlFor="post" className="block text-gray-700 text-sm font-medium mb-2">
-                                        Puesto <span className="text-red-500">*</span>
+                                        Position <span className="text-red-500">*</span>
                                     </label>
                                     <input
                                         type="text"
@@ -407,7 +391,7 @@ export default function EditUserModal({
                                         name="post"
                                         value={userData.post || ""}
                                         onChange={handleChange}
-                                        placeholder="Cargo o puesto"
+                                        placeholder="Job position"
                                         className={`shadow-sm border rounded-md w-full py-2.5 px-3 text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#092360] ${errors.post ? "border-red-500 bg-red-50" : "border-gray-300"
                                             }`}
                                     />
@@ -419,7 +403,7 @@ export default function EditUserModal({
                                 <div className="grid grid-cols-2 gap-4">
                                     <div>
                                         <label htmlFor="employe_number" className="block text-gray-700 text-sm font-medium mb-2">
-                                            Número de empleado <span className="text-red-500">*</span>
+                                            Employee Number <span className="text-red-500">*</span>
                                         </label>
                                         <input
                                             type="text"
@@ -427,7 +411,7 @@ export default function EditUserModal({
                                             name="employe_number"
                                             value={userData.employe_number || ""}
                                             onChange={handleChange}
-                                            placeholder="Ej: EMP-001"
+                                            placeholder="Ex: EMP-001"
                                             className={`shadow-sm border rounded-md w-full py-2.5 px-3 text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#092360] ${errors.employe_number ? "border-red-500 bg-red-50" : "border-gray-300"
                                                 }`}
                                         />
@@ -438,7 +422,7 @@ export default function EditUserModal({
 
                                     <div>
                                         <label htmlFor="status" className="block text-gray-700 text-sm font-medium mb-2">
-                                            Estado <span className="text-red-500">*</span>
+                                            State <span className="text-red-500">*</span>
                                         </label>
                                         <select
                                             id="status"
@@ -447,8 +431,8 @@ export default function EditUserModal({
                                             onChange={handleChange}
                                             className="shadow-sm border border-gray-300 rounded-md w-full py-2.5 px-3 text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#092360] bg-white"
                                         >
-                                            <option value="ACTIVE">Activo</option>
-                                            <option value="SUSPENDED">Suspendido</option>
+                                            <option value="ACTIVE">Active</option>
+                                            <option value="SUSPENDED">Suspended</option>
                                         </select>
                                     </div>
                                 </div>
@@ -460,7 +444,7 @@ export default function EditUserModal({
 
                                 <div>
                                     <label htmlFor="whatsapp" className="block text-gray-700 text-sm font-medium mb-2">
-                                        Teléfono/WhatsApp <span className="text-red-500">*</span>
+                                        Phone/WhatsApp <span className="text-red-500">*</span>
                                     </label>
                                     <input
                                         type="tel"
@@ -480,7 +464,7 @@ export default function EditUserModal({
                                 <div className="grid grid-cols-2 gap-4">
                                     <div>
                                         <label htmlFor="emergency_number" className="block text-gray-700 text-sm font-medium mb-2">
-                                            Teléfono de emergencia
+                                            Emergency Phone
                                         </label>
                                         <input
                                             type="tel"
@@ -488,14 +472,14 @@ export default function EditUserModal({
                                             name="emergency_number"
                                             value={userData.emergency_number || ""}
                                             onChange={handleChange}
-                                            placeholder="Opcional"
+                                            placeholder="Optional"
                                             className="shadow-sm border border-gray-300 rounded-md w-full py-2.5 px-3 text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#092360]"
                                         />
                                     </div>
 
                                     <div>
                                         <label htmlFor="blood_type" className="block text-gray-700 text-sm font-medium mb-2">
-                                            Tipo de sangre
+                                            Blood Type
                                         </label>
                                         <input
                                             type="text"
@@ -503,7 +487,7 @@ export default function EditUserModal({
                                             name="blood_type"
                                             value={userData.blood_type || ""}
                                             onChange={handleChange}
-                                            placeholder="Opcional"
+                                            placeholder="Optional"
                                             className="shadow-sm border border-gray-300 rounded-md w-full py-2.5 px-3 text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#092360]"
                                         />
                                     </div>
@@ -511,7 +495,7 @@ export default function EditUserModal({
 
                                 <div>
                                     <label htmlFor="address" className="block text-gray-700 text-sm font-medium mb-2">
-                                        Dirección
+                                        Address
                                     </label>
                                     <input
                                         type="text"
@@ -519,7 +503,7 @@ export default function EditUserModal({
                                         name="address"
                                         value={userData.address || ""}
                                         onChange={handleChange}
-                                        placeholder="Opcional"
+                                        placeholder="Optional"
                                         className="shadow-sm border border-gray-300 rounded-md w-full py-2.5 px-3 text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#092360]"
                                     />
                                 </div>
@@ -537,7 +521,7 @@ export default function EditUserModal({
                             className="bg-white border border-gray-300 hover:bg-gray-100 text-gray-800 font-medium py-2 px-4 rounded-lg shadow-sm flex items-center transition-colors"
                         >
                             <FaArrowLeft className="mr-2" />
-                            Anterior
+                            Before
                         </button>
                     ) : (
                         <div></div>
@@ -549,7 +533,7 @@ export default function EditUserModal({
                             onClick={handleNextStep}
                             className="bg-[#092360] hover:bg-[#071c4a] text-white font-medium py-2 px-4 rounded-lg shadow-sm flex items-center transition-colors"
                         >
-                            Siguiente
+                            Next
                             <FaArrowRight className="ml-2" />
                         </button>
                     ) : (
@@ -561,12 +545,12 @@ export default function EditUserModal({
                             {isLoading ? (
                                 <>
                                     <FaSpinner className="animate-spin mr-2" />
-                                    Actualizando...
+                                    Updating...
                                 </>
                             ) : (
                                 <>
                                     <FaSave className="mr-2" />
-                                    Actualizar Usuario
+                                    Update User
                                 </>
                             )}
                         </button>

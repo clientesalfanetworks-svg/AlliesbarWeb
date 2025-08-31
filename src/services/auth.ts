@@ -1,7 +1,8 @@
-import axios, { AxiosError } from 'axios';
-import type { AuthResponse, LoginCredentials, ValidateTokenResponse } from './interfaces/LoginCredential';
-import type { DecodedToken } from './interfaces/DecodeTOken';
-import { jwtDecode } from 'jwt-decode';
+import axios, {AxiosError} from 'axios';
+import type {AuthResponse, LoginCredentials, ValidateTokenResponse} from './interfaces/LoginCredential';
+import type {DecodedToken} from './interfaces/DecodeTOken';
+import {jwtDecode} from 'jwt-decode';
+import type {ResetPasswordDto, ValidOtpDto} from "@/context/AuthContext.tsx";
 
 export interface AuthServiceInterface {
     axios: AxiosError;
@@ -47,6 +48,63 @@ class AuthService {
             throw status;
         }
     }
+
+    async forgotPassword(email: string){
+        try {
+            return await axios.post(
+                `${this.baseUrl}/auth/forgot-password`,
+                {
+                    email
+                }
+            );
+        } catch (error) {
+            const status = (error as AxiosError).response?.data;
+            if (axios.isAxiosError(error)) {
+                if (error.code === "ERR_NETWORK") {
+                    return Promise.reject({ code: "ERR_NETWORK" });
+                }
+                console.error("Error durante el login:", error);
+            }
+            throw status;
+        }
+    }
+
+    async submitOtp(data: ValidOtpDto){
+        try {
+            return await axios.post(
+                `${this.baseUrl}/auth/validate-otp`,
+                data
+            );
+        } catch (error) {
+            const status = (error as AxiosError).response?.data;
+            if (axios.isAxiosError(error)) {
+                if (error.code === "ERR_NETWORK") {
+                    return Promise.reject({ code: "ERR_NETWORK" });
+                }
+                console.error("Error durante el valid otp:", error);
+            }
+            throw status;
+        }
+    }
+
+    async resetPassword(data: ResetPasswordDto){
+        try {
+            return await axios.post(
+                `${this.baseUrl}/auth/reset-password`,
+                data
+            );
+        } catch (error) {
+            const status = (error as AxiosError).response?.data;
+            if (axios.isAxiosError(error)) {
+                if (error.code === "ERR_NETWORK") {
+                    return Promise.reject({ code: "ERR_NETWORK" });
+                }
+                console.error("Error durante el resetPassword:", error);
+            }
+            throw status;
+        }
+    }
+
 
     async loginAdmin(credentials: LoginCredentials): Promise<AuthResponse> {
         try {
@@ -222,6 +280,8 @@ class AuthService {
             throw error;
         }
     }
+
+
 }
 
 export const authService = new AuthService();

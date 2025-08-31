@@ -22,6 +22,7 @@ import LabelsInventory from "./pages/labels/InventoryLabels";
 import { useUser } from "@/hooks/useUser";
 import Pqr from "./pages/pqrs/Pqr";
 import Roles from "./pages/roles/Roles";
+import ForgotPassword from "@/pages/auth/ForgotPassword.tsx";
 import Client from "./pages/client/Client";
 
 function App() {
@@ -41,6 +42,15 @@ function App() {
               </LayeredProviders>
             }
           />
+            <Route
+                path="/forgotPassword"
+
+                element={
+                    <LayeredProviders features={[Feature.AUTH]} >
+                        <ForgotPassword />
+                    </LayeredProviders>
+                }
+            />
         </Route>
         <Route element={<ProtectedRoute />}>
           <Route
