@@ -1,8 +1,5 @@
 import React, { useState, useMemo } from "react";
 import {
-  FaBars,
-  FaThLarge,
-  FaSearch,
   FaChevronLeft,
   FaChevronRight,
   FaEye,
@@ -69,7 +66,6 @@ export const DataTable: React.FC<DataTableProps> = ({
   renderGridItem,
   onRowClick,
   emptyStateMessage = "No items found",
-  searchPlaceholder = "Search...",
   actionColumn = true,
   initialViewMode = "grid",
   summaryData,

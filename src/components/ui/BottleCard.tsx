@@ -39,7 +39,7 @@ export default function BottleCard({ bottle, onClick }: BottleCardProps) {
         {photo && (
           <ImageView
             src={photo}
-            alt={name}
+            alt={name ?? "Bottle image"}
             className={`h-24 sm:h-32 md:h-40 w-auto object-contain transition-transform duration-500 ${
               isHovered ? "scale-125" : "scale-100"
             }`}
@@ -96,13 +96,6 @@ export default function BottleCard({ bottle, onClick }: BottleCardProps) {
               </span>
             </div>
           </div>
-        </div>
-
-        {/* Hover action indicator */}
-        <div className="mt-2 sm:mt-3 text-center opacity-0 group-hover:opacity-100 transition-opacity">
-          <span className="text-xs text-accent font-medium">
-            Click to show details
-          </span>
         </div>
       </div>
     </div>

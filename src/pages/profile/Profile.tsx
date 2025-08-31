@@ -33,8 +33,6 @@ export default function Profile() {
         return;
       }
 
-      console.log("Credential data for registration:", credentialData);
-
       const isMobile = supportInfo.isMobile;
       const deviceTypeDesc = isMobile ? "Mobile" : "Computer";
       const authTypeDesc =

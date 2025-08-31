@@ -46,19 +46,16 @@ const UpcLookupModal: React.FC<UpcLookupModalProps> = ({
 
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    console.log("Submitting UPC:", upc);
     if (!upc.trim()) return;
 
     setLocalLoading(true);
     setLocalError(null);
 
     try {
-      console.log("Calling lookupUpc with:", upc.trim());
       const data = await lookupUpc(upc.trim(), {
         suppressGlobalLoading: true, // Evita que el contexto active loading global
         suppressGlobalMessage: true, // Evita que el contexto muestre mensajes globales
       });
-      console.log("Lookup result:", data);
 
       if (!data) {
         setLocalError("No se encontró información para ese código UPC.");

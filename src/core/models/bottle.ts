@@ -1,11 +1,11 @@
 export interface Bottle {
   id?: number;
   id_user?: number;
-  name: string;
+  name?: string;
   brand?: string;
   type?: TypeBottleClient;
   category?: CategoryBottleClient | string;
-  milliliters: number;
+  milliliters?: number;
   retailPrice?: number;
   photo?: string;
   cost?: number;

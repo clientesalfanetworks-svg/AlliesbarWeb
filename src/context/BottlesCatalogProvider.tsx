@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from "react";
-import type { Bottle } from "@/core/models/bottle";
+import type { Bottle, UpdateBottlePayload } from "@/core/models/bottle";
 import { bottlesService } from "@/services/bottlesService";
 
 interface BottlesCatalogContextType {
@@ -10,6 +10,7 @@ interface BottlesCatalogContextType {
   refreshData: (options?: { suppressLoading?: boolean; page?: number; limit?: number; activatePaginated?: boolean; filters?: Record<string, any> }) => Promise<void>;
   pagination: any | null;
   createBottle: (user: Omit<Bottle, "id">) => Promise<Bottle>;
+  updateBottle: (id: number, data: UpdateBottlePayload) => Promise<any>;
   clearMessages: () => void;
   importFromCsv: (file: File, options?: { suppressGlobalMessage?: boolean; suppressGlobalLoading?: boolean }) => Promise<{
     success: boolean;
@@ -157,6 +158,24 @@ export function BottlesCatalogProvider({ children }: { children: React.ReactNode
     }
   }, [fetchBottles]);
 
+  // Update bottle (memoizado)
+  const updateBottle = useCallback(async (id: number, data: UpdateBottlePayload) => {
+    setLoading(true);
+    clearMessagesCb();
+    try {
+      const updated = await bottlesService.updateBottle(id, data);
+      await fetchBottles(); // Refresca la lista después de actualizar
+      setError(null);
+      return updated;
+    } catch (err) {
+      setError("Error al actualizar la botella");
+      console.error("Error updating bottle:", err);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  }, [fetchBottles]);
+
   // Efecto para cargar los usuarios al montar el componente
   useEffect(() => {
     fetchBottles();
@@ -170,9 +189,10 @@ export function BottlesCatalogProvider({ children }: { children: React.ReactNode
     refreshData,
     pagination,
     createBottle,
+    updateBottle,
     clearMessages: clearMessagesCb,
     importFromCsv,
-  }), [bottles, loading, error, successMessage, refreshData, pagination, createBottle, clearMessagesCb, importFromCsv]);
+  }), [bottles, loading, error, successMessage, refreshData, pagination, createBottle, updateBottle, clearMessagesCb, importFromCsv]);
 
   return (
     <BottlesCatalogContext.Provider value={value}>

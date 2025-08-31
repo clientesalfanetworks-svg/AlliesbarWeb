@@ -48,7 +48,6 @@ class Client {
 
     async updateClient(id: number, userData: FormData): Promise<any> {
         try {
-            console.log(userData)
             const response = await api.patch(`/clients/${id}`, userData, {
                 headers: { "Content-Type": "multipart/form-data" }
             });

@@ -1,6 +1,7 @@
 import type { Bottle } from "@/core/models/bottle";
 import type { FilterClientBottle } from "@/core/models/bottle";
 import type { PaginatedResponse, PaginationParams } from "./paginationService";
+import type { UpdateBottlePayload } from "@/core/models/bottle";
 import api from "./config/apiConfig";
 import { paginationService } from "./paginationService";
 
@@ -99,7 +100,7 @@ class BottlesService {
       };
     } catch (error: any) {
       console.error("Error importing bottles from CSV:", error);
-      
+
       // Return structured error response
       return {
         success: false,
@@ -117,6 +118,34 @@ class BottlesService {
       return await paginationService.fetchPaginatedData("/bottle/paginated", filters || {});
     } catch (error) {
       console.error("Error fetching paginated bottles:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Updates a bottle by ID
+   * @param id Bottle ID
+   * @param data UpdateBottlePayload (campos pueden ser nulos)
+   * @returns Updated bottle
+   */
+  async updateBottle(id: number, data: UpdateBottlePayload): Promise<any> {
+    try {
+      const formData = new FormData();
+      Object.entries(data).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) {
+          formData.append(key, String(value));
+        }
+      });
+      // Si hay foto tipo archivo, puedes manejarlo así:
+      if (data.photo && typeof data.photo === "object" && "name" in data.photo && "size" in data.photo) {
+        formData.set("photo", data.photo as File);
+      }
+      const response = await api.patch(`/bottle/${id}`, formData, {
+        headers: { "Content-Type": "multipart/form-data" }
+      });
+      return response.data;
+    } catch (error) {
+      console.error("Error updating bottle:", error);
       throw error;
     }
   }

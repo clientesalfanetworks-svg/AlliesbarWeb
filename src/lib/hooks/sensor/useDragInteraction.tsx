@@ -45,9 +45,6 @@ export const useDragInteraction = (
       Math.max(bottomLimit, relativePosition),
     );
 
-    // console.log(
-    //   `Posición: ${relativePosition.toFixed(3)}, Y: ${clientY}, Limitada: ${constrainedPosition.toFixed(3)}`,
-    // );
     setUserAdjustedLevel(constrainedPosition);
 
     // Notificar que el usuario interactuó
