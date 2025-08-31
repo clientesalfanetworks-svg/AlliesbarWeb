@@ -9,10 +9,12 @@ import { useUser } from "@/hooks/useUser";
 import Header from "@/components/ui/Header";
 import HeaderFilters from "@/components/ui/HeaderFilter";
 import EditUserModal from "@/components/users/EditUserModel";
+import ChangePasswordModal from "@/components/users/ChangePasswordModal.tsx";
 
 export default function Users() {
   const [isAddUserModalOpen, setIsAddUserModalOpen] = useState(false);
   const [isEditUserModalOpen, setIsEditUserModalOpen] = useState(false);
+  const [isChangePasswordModalOpen, setIsChangePasswordModalOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState<User>();
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
@@ -21,9 +23,9 @@ export default function Users() {
     type: "success" | "error";
     message: string;
   } | null>(null);
-  const [currentFilters, setCurrentFilters] = useState<{ search: string }>({
-    search: ""
-  })
+  // const [currentFilters, setCurrentFilters] = useState<{ search: string }>({
+  //   search: ""
+  // })
 
   const { hasPermision } = useUser();
 
@@ -135,7 +137,7 @@ export default function Users() {
 
   const handleChangeStatus = async (userId: number, newStatus: Status) => {
     try {
-      await changeUserStatus(userId, newStatus);
+      await changeUserStatus(userId);
       setToastMessage({
         type: "success",
         message: `Estado del usuario actualizado a "${newStatus}"`,
@@ -158,9 +160,16 @@ export default function Users() {
   };
 
   const handleEditUser = (user: User) => {
-    setIsEditUserModalOpen(true);
     setCurrentUser(user);
+    setIsEditUserModalOpen(true);
   }
+
+  const handleChangePassword = (user: User) => {
+      setCurrentUser(user);
+      setIsChangePasswordModalOpen(true);
+  }
+
+
 
   return (
     <div className="p-4 bg-gray-50 min-h-screen">
@@ -168,7 +177,7 @@ export default function Users() {
         <Header
           title="User Management"
           buttons={[
-            hasPermision({ action: "create", resource: "station" }) && (
+            hasPermision({ action: "create", resource: "user" }) && (
               <button
                 key="Add User"
                 onClick={handleOpenAddUserModal}
@@ -207,6 +216,7 @@ export default function Users() {
           onDeleteUser={handleDeleteUser}
           onChangeStatus={handleChangeStatus}
           onEditUser={handleEditUser}
+          onChangePassword={handleChangePassword}
         />
 
         <AddUserModal
@@ -223,6 +233,15 @@ export default function Users() {
           isLoading={isLoading}
           onUpdateUser={updateUser}
         />
+
+
+          <ChangePasswordModal
+           isOpen={isChangePasswordModalOpen}
+           onClose={() => {setIsChangePasswordModalOpen(false)}}
+           onChangePassword={updateUser}
+           isLoading={isLoading}
+           userId={currentUser?.id!}
+          />
 
         {/* Toasts */}
         {error && (

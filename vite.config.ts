@@ -13,6 +13,6 @@ export default defineConfig({
     }
   },
   server: {
-    allowedHosts: ['alliesbar.com', 'www.alliesbar.com', 'dev.alliesbar.com', 'improved-adventure-457xvjv6vpxf57vv-5173.app.github.dev']
+    allowedHosts: ['alliesbar.com', 'www.alliesbar.com', 'dev.alliesbar.com', 'x1j61sm2-5173.use2.devtunnels.ms']
   }
 })

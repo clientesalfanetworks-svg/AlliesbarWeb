@@ -1,6 +1,5 @@
 import api from './config/apiConfig';
 import type { CreateUserDto, UpdateUserDto, User } from '../core/models/user';
-import { Status } from '../core/models/user';
 class UserService {
     // Obtener todos los usuarios
     async getUsers(): Promise<User[]> {
@@ -28,6 +27,9 @@ class UserService {
     async createUser(userData: CreateUserDto): Promise<User> {
         try {
             const response = await api.post('/users', userData);
+            if(response.status < 200 || response.status >= 300){
+                throw new Error(response.data.message);
+            }
             return response.data;
         } catch (error) {
             console.error('Error al crear usuario:', error);
@@ -90,9 +92,9 @@ class UserService {
     }
 
     // Cambiar status de usuario
-    async changeStatus(userId: number, status: Status): Promise<User> {
+    async changeStatus(userId: number): Promise<User> {
         try {
-            const response = await api.patch(`/users/${userId}/status`, { status });
+            const response = await api.patch(`/users/status/${userId}`);
             return response.data;
         } catch (error) {
             console.error(`Error al cambiar status del usuario ${userId}:`, error);

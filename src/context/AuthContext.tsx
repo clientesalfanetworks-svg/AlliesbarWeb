@@ -9,10 +9,24 @@ interface LoginUserDto {
     password: string;
 }
 
+export interface ValidOtpDto {
+    email: string;
+    otp: string;
+}
+
+export interface ResetPasswordDto {
+    email: string;
+    otp: string;
+    newPassword: string;
+}
+// forgotPassword, validOtp, resetPassword
 // Definir la forma del contexto
 interface AuthContextType {
     loginUser: (data: LoginUserDto) => Promise<void>;
     loginAdmin: (data: LoginUserDto) => Promise<void>;
+    forgotPassword: (email: string) => Promise<void>;
+    validOtp: (data: ValidOtpDto) => Promise<void>;
+    resetPassword: (data: ResetPasswordDto) => Promise<void>;
     handleBiometricLogin: () => Promise<void>;
     isBiometricLoading: boolean;
     biometricError: string | null;
@@ -71,11 +85,61 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     };
 
 
+    const forgotPassword = async (email: string) => {
+        try {
+            setIsLoading(true);
+            setError(null);
+            const response = await authService.forgotPassword(email);
+            if (response.status !== 200) {
+                throw new Error("Some problem with forgot password");
+            }
+        } catch (error: any) {
+            console.log("Error al recuperar contraseña", error);
+            throw error;
+        } finally {
+            setIsLoading(false);
+        }
+    }
+
+    const validOtp = async (data: ValidOtpDto) => {
+        try {
+            setIsLoading(true);
+            setError(null);
+            const response = await authService.submitOtp(data);
+            if (response.status !== 200) {
+                throw new Error("Some problem Valid OTP");
+            }
+        } catch (error: any) {
+            console.log("Error al validar otp", error);
+            throw error;
+        } finally {
+            setIsLoading(false);
+        }
+    }
+
+    // resetPassword: (data: ResetPasswordDto) => Promise<void>;
+    const resetPassword = async (data: ResetPasswordDto) => {
+        try {
+            setIsLoading(true);
+            setError(null);
+            const response = await authService.resetPassword(data);
+            if (response.status !== 200) {
+                throw new Error("Some problem Reset password");
+            }
+        } catch (error: any) {
+            console.log("Error al recuperar contraseña", error);
+            throw error;
+        } finally {
+            setIsLoading(false);
+        }
+    }
+
+
     // Función para manejar errores de login (reutilizable)
     const handleLoginError = (error: any) => {
         if (error && error.statusCode === 401) {
             setTypeError("warning");
-            setError("Invalid credentials or user not found.");
+            setError("Invalid credentials, use is not active or user not found.");
         }
         else if (error instanceof Error) {
             setTypeError("error");
@@ -86,6 +150,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             setError("Unknown error occurred during login.");
         }
     };
+
 
 
 
@@ -168,6 +233,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         isLoading,
         error,
         typeError,
+        forgotPassword,
+        validOtp,
+        resetPassword
     };
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
