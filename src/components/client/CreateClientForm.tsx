@@ -184,11 +184,11 @@ export const CreateClientForm: React.FC<CreateClientFormProps> = ({
                 )}
                 <input
                   id="logo-upload"
+                  name="logo"
                   type="file"
                   accept="image/*"
                   className="hidden"
                   onChange={(e) => setLogoFile(e.target.files?.[0] || null)}
-                  required={!initialData}
                 />
               </div>
             </div>
