@@ -42,7 +42,7 @@ const getInitialFormData = (data?: any) => ({
   city: data?.city || "",
   validity_date: formatDate(data?.validity_date),
   validity_time: formatTime(data?.validity_time),
-  method_payment: data?.method_payment || "",
+  method_payment: data?.method_payment || "CASH",
   date_payment: formatDate(data?.date_payment),
 });
 
@@ -192,13 +192,15 @@ export const CreateClientForm: React.FC<CreateClientFormProps> = ({
                 />
               </div>
             </div>
-            <FloatingInput
-              id="username"
-              label="Username"
-              registration={register("username", { required: true })}
-              required
-              error={getFieldState("username", formState).error}
-            />
+            {initialData && (
+              <FloatingInput
+                id="username"
+                label="Username"
+                registration={register("username", { required: true })}
+                required
+                error={getFieldState("username", formState).error}
+              />
+            )}
             <FloatingInput
               id={`city-${open ? "modal" : "form"}`}
               label="City"
@@ -231,6 +233,7 @@ export const CreateClientForm: React.FC<CreateClientFormProps> = ({
               onChange={(e) => setValue("method_payment", e.target.value)}
               options={paymentMethods}
               required
+              registration={register("method_payment", { required: true })}
             />
             <FloatingInput
               id="date_payment"
