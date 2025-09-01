@@ -6,14 +6,17 @@ import type { PaginationParams } from "./paginationService";
 class Client {
     async createClient(userData: CreateClientDTO): Promise<any> {
         try {
-            const response = await api.post('/clients', userData);
+            const response = await api.post('/clients', userData, {
+                headers: { "Content-Type": "multipart/form-data" }
+            });
+            if (response.status >= 400) {
+                throw response.data;
+            }
             return response.data;
-        } catch (error) {
-            console.error('Error al crear cliente:', error);
-            throw error;
+        } catch (error: any) {
+            throw error?.response?.data || error;
         }
     }
-
     async getClient(): Promise<any> {
         try {
             const response = await api.get('/clients');

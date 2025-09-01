@@ -4,9 +4,9 @@ import DataTable, { type Column } from "@/components/ui/tables/DataTable";
 import { CreateClientForm } from "@/components/client/CreateClientForm";
 import ClientDetailsModal from "@/components/client/ClientDetailModal";
 import { ResourceFilters } from "@/components/ui/filters/ResourceFilters";
-import { FaEdit, FaInfoCircle, FaKey, FaUserTie } from "react-icons/fa";
-import { ChangePasswordModal } from "@/components/ui/ChangePasswordModal";
-import { ConfirmModal } from "@/components/ui/ConfirmModa"; 
+import { FaEdit, FaInfoCircle, FaUserTie } from "react-icons/fa";
+import { ConfirmModal } from "@/components/ui/ConfirmModa";
+import { Toast } from "@/components/ui/Toast";
 
 export default function ClientPage() {
   const {
@@ -26,8 +26,13 @@ export default function ClientPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editClient, setEditClient] = useState<any | null>(null);
   const [detailsClient, setDetailsClient] = useState<any | null>(null);
-  const [changePasswordClient, setChangePasswordClient] = useState<any | null>(null);
-  const [confirmStatus, setConfirmStatus] = useState<{ client: any; nextStatus: string } | null>(null);
+  const [confirmStatus, setConfirmStatus] = useState<{
+    client: any;
+    nextStatus: string;
+  } | null>(null);
+  const [toast, setToast] = useState<{ message: string; type?: string } | null>(
+    null
+  );
 
   useEffect(() => {
     fetchPaginatedClients();
@@ -70,14 +75,31 @@ export default function ClientPage() {
     if (logoFile) {
       formData.append("logo", logoFile);
     }
-    if (editClient) {
-      await updateClient(editClient.id, formData as any);
-    } else {
-      await createClient(formData as any);
+    try {
+      if (editClient) {
+        await updateClient(editClient.id, formData as any);
+        setToast({
+          message: "Client updated successfully",
+          type: "success",
+        });
+      } else {
+        const created = await createClient(formData as any);
+        setToast({
+          message: `Client "${created.name}" created successfully`,
+          type: "success",
+        });
+      }
+      setIsModalOpen(false); // Solo cerrar si fue exitoso
+      clearMessages();
+      fetchPaginatedClients();
+    } catch (err: any) {
+      console.error("Error submitting client:", err);
+      setToast({
+        message: err?.message || "Error creating client",
+        type: "error",
+      });
+      // NO cerrar el modal aquí
     }
-    setIsModalOpen(false);
-    clearMessages();
-    fetchPaginatedClients();
   };
 
   function handleSliderClick(item: any) {
@@ -126,16 +148,6 @@ export default function ClientPage() {
             }}
           >
             <FaInfoCircle size={18} />
-          </button>
-          <button
-            className="text-yellow-600 hover:bg-yellow-100 p-2 rounded transition"
-            title="Change password"
-            onClick={(e) => {
-              e.stopPropagation();
-              setChangePasswordClient(item);
-            }}
-          >
-            <FaKey size={18} />
           </button>
           {/* Native slider switch */}
           <label className="relative inline-flex items-center cursor-pointer ml-2">
@@ -191,7 +203,9 @@ export default function ClientPage() {
           </div>
           <div>
             <h1 className="text-2xl font-bold text-white">Client Management</h1>
-            <p className="text-white/80 text-sm">Manage, filter and edit your clients easily.</p>
+            <p className="text-white/80 text-sm">
+              Manage, filter and edit your clients easily.
+            </p>
           </div>
         </div>
         <button
@@ -240,22 +254,18 @@ export default function ClientPage() {
         loading={loading}
       />
 
+      {toast && (
+        <Toast
+          message={toast.message}
+          type={toast.type as any}
+          onClose={() => setToast(null)}
+        />
+      )}
+
       {detailsClient && (
         <ClientDetailsModal
           client={detailsClient}
           onClose={() => setDetailsClient(null)}
-        />
-      )}
-
-      {changePasswordClient && (
-        <ChangePasswordModal
-          client={changePasswordClient}
-          onClose={() => setChangePasswordClient(null)}
-          onSubmit={async (newPassword) => {
-            await updateClient(changePasswordClient.id, { password: newPassword });
-            setChangePasswordClient(null);
-            fetchPaginatedClients();
-          }}
         />
       )}
 
