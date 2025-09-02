@@ -4,7 +4,7 @@ import BottleLabelHeader from "./BottleLabelHeader";
 import BottleLabelSearch from "./BottleLabelSearch";
 import BottleLabelDetailModal from "./BottleLabelDetailModal";
 import ExportLabelsButton from "./ExportLabelsButton";
-import { FaBarcode, FaSync, FaEye, FaEdit } from "react-icons/fa";
+import { FaBarcode, FaSync, FaEye, FaEdit, FaSpinner } from "react-icons/fa";
 import type { BottleLabel } from "@/core/models/labelBottle";
 import Loader from "../ui/Loader";
 import UpcLookupModal from "./UpcLookupModal";
@@ -14,27 +14,40 @@ import EditBottleForm from "@/components/bottles/EditBottleForm";
 
 const BottleLabelManager: React.FC = () => {
   const manager = useBottleLabelManager();
-  // preferir imagen de QR antes que foto de botella (cubrir mayúsculas y variantes)
+  
+  const {
+    labels,
+    filteredCount,
+    totalCount,
+    isLoading,
+    error,
+    refreshData,
+    viewType,
+    
+    // Synchronization states and handler from the hook
+    isSynchronizing,
+    syncProgress,
+    syncToast,
+    syncResults,
+    synchronizeWithStatus,
+    closeSyncToast,
+  } = manager;
+
   const getPrimaryImage = (item: any) => {
     if (!item) return undefined;
 
-    // 1) campo que suele tener el data URI directo
     if (item.QR && typeof item.QR === "string") return item.QR;
 
-    // 2) campo QRCode (puede ser data-uri o un token/id)
     if (item.QRCode && typeof item.QRCode === "string") {
       if (item.QRCode.startsWith("data:")) return item.QRCode;
-      // si QRCode no es data-uri pero existe un campo 'qr' asociado, preferir ese
       if (item.qr && typeof item.qr === "string") return item.qr;
     }
 
-    // 3) variantes en minúscula
     if (item.qr && typeof item.qr === "string") return item.qr;
     if (item.qrImage && typeof item.qrImage === "string") return item.qrImage;
     if (item.qrcode && typeof item.qrcode === "string") return item.qrcode;
     if (item.qr_code && typeof item.qr_code === "string") return item.qr_code;
 
-    // 4) fallback a la foto de la botella
     if (item.QR === undefined && (item.photo || item.bottle?.photo)) {
       return item.photo || item.bottle?.photo;
     }
@@ -42,71 +55,32 @@ const BottleLabelManager: React.FC = () => {
     return undefined;
   };
 
-  const [isSynchronizing, setIsSynchronizing] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  // State for the modal
   const [selectedLabel, setSelectedLabel] = useState<BottleLabel | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isUpcModalOpen, setIsUpcModalOpen] = useState(false);
 
-  // State for edit modal
   const [editBottle, setEditBottle] = useState<any | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
-  // Function to open the modal with a specific label
   const openLabelDetail = (label: BottleLabel) => {
     setSelectedLabel(label);
     setIsModalOpen(true);
   };
 
-  // Function to close the modal
   const closeModal = () => {
     setIsModalOpen(false);
-    // Optionally clear the selected label after a delay
     setTimeout(() => setSelectedLabel(null), 300);
   };
 
-  // Function to synchronize labels
-  const handleSynchronizeLabels = async () => {
-    if (isSynchronizing) return;
-
-    setIsSynchronizing(true);
-    try {
-      // Here we call the synchronization function from the manager
-
-      // You could also add a specific function for synchronization in the hook
-      await manager.synchronizeBottles();
-      await manager.refreshData();
-    } catch (error) {
-      console.error("Error synchronizing bottle labels:", error);
-    } finally {
-      setIsSynchronizing(false);
-    }
-  };
-
-  const {
-    isLoading,
-    error,
-    viewType,
-    labels,
-    filteredCount,
-    totalCount,
-    refreshData,
-  } = manager;
-
-
-  // Mantener el modal montado incluso si el componente entra en "loading"
   const upcModalElem = (
     <UpcLookupModal
       open={isUpcModalOpen}
       onClose={() => setIsUpcModalOpen(false)}
-      onSuccess={() => setToastMessage("PQR sent successfully!")}
+      onSuccess={() => setToastMessage("UPC lookup successful!")}
     />
   );
-  
 
-  // columnas para DataTable (lista)
   const columns = [
     { key: "id", title: "ID", width: "60px" },
     {
@@ -161,7 +135,7 @@ const BottleLabelManager: React.FC = () => {
               openLabelDetail(item);
             }}
             className="text-accent hover:text-accent-dark p-1.5"
-            title="Ver detalle"
+            title="View details"
           >
             <FaEye />
           </button>
@@ -172,7 +146,7 @@ const BottleLabelManager: React.FC = () => {
               setIsEditModalOpen(true);
             }}
             className="text-gray-600 hover:text-gray-800 p-1.5"
-            title="Editar"
+            title="Edit"
           >
             <FaEdit />
           </button>
@@ -181,7 +155,6 @@ const BottleLabelManager: React.FC = () => {
     },
   ];
 
-  // render grid item usado por DataTable cuando viewType === 'grid'
   const renderGridItem = (item: any) => {
     const src = getPrimaryImage(item);
     const alt = item.name || item.bottle?.name || "Label";
@@ -190,7 +163,6 @@ const BottleLabelManager: React.FC = () => {
         key={item.id}
         className="bg-white rounded-xl shadow-md overflow-hidden border border-gray-200 hover:shadow-lg transition-shadow"
       >
-        {/* Top info (id) */}
         <div className="py-2 px-4 bg-gray-50">
           <div className="flex justify-between items-center">
             <span className="font-medium text-sm text-gray-600">{item.category || item.bottle?.category || ''}</span>
@@ -225,7 +197,7 @@ const BottleLabelManager: React.FC = () => {
                 <p className="font-medium truncate">{item.upc || item.barcode || item.bottle?.barcode || 'N/A'}</p>
               </div>
               <div>
-                <p className="text-xs text-gray-500 uppercase">Cantidad</p>
+                <p className="text-xs text-gray-500 uppercase">Quantity</p>
                 <p className="font-bold text-blue-700">{item.totalBottles ?? item.bottle?.totalBottles ?? 0}</p>
               </div>
             </div>
@@ -262,7 +234,6 @@ const BottleLabelManager: React.FC = () => {
   };
 
   if (isLoading) {
-    // mostramos Loader, pero mantenemos montado el modal
     return (
       <>
         <Loader />
@@ -296,7 +267,97 @@ const BottleLabelManager: React.FC = () => {
           onClose={() => setToastMessage(null)}
         />
       )}
-      {/* Header with view controllers and synchronization */}
+
+      {/* NUEVA IMPLEMENTACIÓN: alerta flotante con opción de minimizar */}
+      {syncToast.visible && (
+        <div className={`fixed bottom-4 right-4 z-50 transition-all duration-300 ease-in-out ${
+          isSynchronizing || syncToast.type === 'success' || syncToast.type === 'error' 
+            ? 'opacity-100' 
+            : 'opacity-0'
+        }`}>
+          <div className={`rounded-lg shadow-lg overflow-hidden max-w-md ${
+            syncToast.type === 'info' ? 'bg-white border border-blue-200' : 
+            syncToast.type === 'success' ? 'bg-white border border-green-200' : 
+            'bg-white border border-red-200'
+          }`}>
+            <div className="p-4">
+              <div className="flex items-start">
+                <div className="flex-shrink-0 mr-3">
+                  {syncToast.type === 'info' && isSynchronizing && (
+                    <FaSpinner className="h-5 w-5 text-blue-600 animate-spin" />
+                  )}
+                  {syncToast.type === 'success' && (
+                    <svg className="h-5 w-5 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                    </svg>
+                  )}
+                  {syncToast.type === 'error' && (
+                    <svg className="h-5 w-5 text-red-600" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                    </svg>
+                  )}
+                </div>
+                
+                <div className="flex-1">
+                  <p className={`text-sm font-medium ${
+                    syncToast.type === 'info' ? 'text-blue-800' : 
+                    syncToast.type === 'success' ? 'text-green-800' : 
+                    'text-red-800'
+                  }`}>
+                    {syncToast.message}
+                  </p>
+                  
+                  {isSynchronizing && (
+                    <div className="mt-2">
+                      <div className="overflow-hidden h-2 text-xs flex rounded bg-blue-100">
+                        <div 
+                          className="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-blue-600 transition-all duration-300"
+                          style={{ width: `${syncProgress}%` }}
+                        ></div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Results are shown in a grid for better space usage */}
+                  {syncResults && syncToast.type === 'success' && (
+                    <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-green-700">
+                      <div>Created: <span className="font-semibold">{syncResults.created}</span></div>
+                      <div>Updated: <span className="font-semibold">{syncResults.updated}</span></div>
+                      <div>Unchanged: <span className="font-semibold">{syncResults.unchanged}</span></div>
+                      <div>Total: <span className="font-semibold">{syncResults.total}</span></div>
+                    </div>
+                  )}
+                </div>
+                
+                <div className="ml-3 flex-shrink-0 flex">
+                  <button
+                    className="bg-white rounded-full p-1 text-gray-400 hover:text-gray-500"
+                    onClick={closeSyncToast}
+                    aria-label="Close"
+                  >
+                    <span className="sr-only">Close</span>
+                    <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      
+      {/* Indicador flotante minimizado cuando la sincronización está en progreso pero el toast está cerrado */}
+      {isSynchronizing && !syncToast.visible && (
+        <button 
+          onClick={() => manager.showSyncToast()}
+          className="fixed bottom-4 right-4 z-50 bg-blue-600 text-white rounded-full h-10 w-10 flex items-center justify-center shadow-lg hover:bg-blue-700"
+          title="Show synchronization status"
+        >
+          <FaSync className="animate-spin h-4 w-4" />
+        </button>
+      )}
+
       <div className="border-b border-gray-200">
         <div className="p-4 flex flex-col sm:flex-row justify-between items-center">
           <div className="flex-1 mb-3 sm:mb-0">
@@ -320,7 +381,7 @@ const BottleLabelManager: React.FC = () => {
                     : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                 }
               `}
-              onClick={handleSynchronizeLabels}
+              onClick={synchronizeWithStatus}
               title="Synchronize Labels"
               disabled={isSynchronizing || isLoading}
             >
@@ -347,7 +408,6 @@ const BottleLabelManager: React.FC = () => {
         </div>
       </div>
 
-      {/* Search and filters */}
       <div className="p-4 border-b border-gray-200">
         <BottleLabelSearch
           searchTerm={manager.searchTerm}
@@ -360,7 +420,6 @@ const BottleLabelManager: React.FC = () => {
         />
       </div>
 
-      {/* Main content (DataTable) */}
       <div className="p-4">
         {labels.length === 0 ? (
           <div className="text-center py-12 px-4">
@@ -381,7 +440,6 @@ const BottleLabelManager: React.FC = () => {
             loading={isLoading}
             error={error || undefined}
             onPageChange={(page) => manager.setCurrentPage(page)}
-            /* Only open details via eye icon. Disable built-in action column. */
             actionColumn={false}
             initialViewMode={viewType === "grid" ? "grid" : "list"}
             summaryData={[
@@ -393,17 +451,14 @@ const BottleLabelManager: React.FC = () => {
         )}
       </div>
 
-      {/* Pagination: DataTable controla paginado vía props */}
       <div className="p-4 border-t border-gray-200" />
 
-      {/* Details modal */}
       <BottleLabelDetailModal
         isOpen={isModalOpen}
         onClose={closeModal}
         label={selectedLabel}
       />
 
-      {/* Edit modal */}
       <EditBottleForm
         isOpen={!!editBottle && isEditModalOpen}
         initialValues={editBottle || {}}
@@ -413,14 +468,12 @@ const BottleLabelManager: React.FC = () => {
         }}
         loading={false}
         onUpdate={async (id, payload) => {
-          // If payload is FormData, send directly; otherwise convert/clean as needed.
-          // manager.updateBottle supports passing payload through to client.
           const resp = await manager.updateBottle(Number(id), payload, true);
           await manager.refreshData();
           return resp;
         }}
         onSuccess={() => {
-          setToastMessage("Bottle updated");
+          setToastMessage("Bottle updated successfully");
         }}
       />
     </div>

@@ -181,6 +181,27 @@ export interface FilterClientBottle {
   activatePaginated?: boolean;
 }
 
+export interface ImportStatus {
+  status: string;
+  progress?: number;
+  startedAt?: string;
+  completedAt?: string;
+  jobId?: string;
+  message?: string;
+  // results puede venir en distintas formas según la implementación del backend.
+  results?: {
+    total?: number;
+    imported?: number;
+    skipped?: number;
+    errors?: string[];
+    importedBottles?: any[];
+    created?: number;
+    updated?: number;
+    unchanged?: number;
+    failed?: number;
+  };
+}
+
 // interfaz para actualización/edición de botella (payload para PUT/PATCH)
 export interface UpdateBottlePayload {
   name?: string;

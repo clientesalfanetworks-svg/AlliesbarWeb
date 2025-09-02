@@ -276,7 +276,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                     <td className="px-4 py-4 whitespace-nowrap text-right text-sm font-medium flex items-center justify-end space-x-2">
                       {[{  // IMPORTANT!! SI ALGUNA VEZ SE NECESITA QUITAR EL VIEW POR DEFECTO, HACERLO AQUÍ
                         label: "View Details",
-                        onClick: (e: any) => {
+                        onClick: () => {
                           // e.stopPropagation();
                           onRowClick && onRowClick(item);
                         },
@@ -309,30 +309,48 @@ export const DataTable: React.FC<DataTableProps> = ({
   const renderPagination = () => {
     if (!pagination || pagination.totalPages <= 1) return null;
 
+    // Mostrar máximo 5 páginas alrededor de la página actual
+    const maxPageButtons = 5;
+    const currentPage = pagination.currentPage;
+    const totalPages = pagination.totalPages;
+    
+    // Calcular el rango de páginas a mostrar
+    let startPage = Math.max(1, currentPage - Math.floor(maxPageButtons / 2));
+    let endPage = Math.min(totalPages, startPage + maxPageButtons - 1);
+    
+    // Ajustar si estamos cerca del final
+    if (endPage - startPage + 1 < maxPageButtons) {
+      startPage = Math.max(1, endPage - maxPageButtons + 1);
+    }
+    
+    // Crear array de páginas a mostrar
+    const pages = [];
+    for (let i = startPage; i <= endPage; i++) {
+      pages.push(i);
+    }
+
     return (
       <div className="flex items-center justify-between px-4 py-3 bg-white border-t border-gray-200 mt-4 rounded-b-lg">
         <div className="flex-1 flex justify-between sm:hidden">
           <button
-            onClick={() =>
-              onPageChange && onPageChange(pagination.currentPage - 1)
-            }
+            onClick={() => onPageChange && onPageChange(pagination.currentPage - 1)}
             disabled={!pagination.hasPreviousPage}
-            className={`relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md ${pagination.hasPreviousPage
-              ? "bg-white text-gray-700 hover:bg-gray-50"
-              : "bg-gray-100 text-gray-400 cursor-not-allowed"
-              }`}
+            className={`relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md ${
+              pagination.hasPreviousPage
+                ? "bg-white text-gray-700 hover:bg-gray-50"
+                : "bg-gray-100 text-gray-400 cursor-not-allowed"
+            }`}
           >
             Previous
           </button>
           <button
-            onClick={() =>
-              onPageChange && onPageChange(pagination.currentPage + 1)
-            }
+            onClick={() => onPageChange && onPageChange(pagination.currentPage + 1)}
             disabled={!pagination.hasNextPage}
-            className={`ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md ${pagination.hasNextPage
-              ? "bg-white text-gray-700 hover:bg-gray-50"
-              : "bg-gray-100 text-gray-400 cursor-not-allowed"
-              }`}
+            className={`ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md ${
+              pagination.hasNextPage
+                ? "bg-white text-gray-700 hover:bg-gray-50"
+                : "bg-gray-100 text-gray-400 cursor-not-allowed"
+            }`}
           >
             Next
           </button>
@@ -360,50 +378,84 @@ export const DataTable: React.FC<DataTableProps> = ({
               className="relative z-0 inline-flex rounded-md shadow-sm -space-x-px"
               aria-label="Pagination"
             >
+              {/* Botón Primera Página */}
+              {startPage > 1 && (
+                <button
+                  onClick={() => onPageChange && onPageChange(1)}
+                  className="relative inline-flex items-center px-2 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50"
+                >
+                  <span className="sr-only">First Page</span>
+                  1
+                </button>
+              )}
+              
+              {/* Elipsis si no estamos cerca de la primera página */}
+              {startPage > 2 && (
+                <span className="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700">
+                  ...
+                </span>
+              )}
+
+              {/* Botón Previous */}
               <button
-                onClick={() =>
-                  onPageChange && onPageChange(pagination.currentPage - 1)
-                }
+                onClick={() => onPageChange && onPageChange(pagination.currentPage - 1)}
                 disabled={!pagination.hasPreviousPage}
-                className={`relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 text-sm font-medium ${pagination.hasPreviousPage
-                  ? "bg-white text-gray-500 hover:bg-gray-50"
-                  : "bg-gray-100 text-gray-400 cursor-not-allowed"
-                  }`}
+                className={`relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 text-sm font-medium ${
+                  pagination.hasPreviousPage
+                    ? "bg-white text-gray-500 hover:bg-gray-50"
+                    : "bg-gray-100 text-gray-400 cursor-not-allowed"
+                }`}
               >
                 <span className="sr-only">Previous</span>
                 <FaChevronLeft className="h-4 w-4" />
               </button>
 
-              {/* Page numbers */}
-              {Array.from(
-                { length: pagination.totalPages },
-                (_, i) => i + 1,
-              ).map((page) => (
+              {/* Páginas numeradas (limitadas) */}
+              {pages.map((page) => (
                 <button
                   key={page}
                   onClick={() => onPageChange && onPageChange(page)}
-                  className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium ${page === pagination.currentPage
-                    ? "z-10 bg-accent text-white border-accent"
-                    : "bg-white border-gray-300 text-gray-500 hover:bg-gray-50"
-                    }`}
+                  className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium ${
+                    page === pagination.currentPage
+                      ? "z-10 bg-accent text-white border-accent"
+                      : "bg-white border-gray-300 text-gray-500 hover:bg-gray-50"
+                  }`}
                 >
                   {page}
                 </button>
               ))}
 
+              {/* Botón Next */}
               <button
-                onClick={() =>
-                  onPageChange && onPageChange(pagination.currentPage + 1)
-                }
+                onClick={() => onPageChange && onPageChange(pagination.currentPage + 1)}
                 disabled={!pagination.hasNextPage}
-                className={`relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 text-sm font-medium ${pagination.hasNextPage
-                  ? "bg-white text-gray-500 hover:bg-gray-50"
-                  : "bg-gray-100 text-gray-400 cursor-not-allowed"
-                  }`}
+                className={`relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 text-sm font-medium ${
+                  pagination.hasNextPage
+                    ? "bg-white text-gray-500 hover:bg-gray-50"
+                    : "bg-gray-100 text-gray-400 cursor-not-allowed"
+                }`}
               >
                 <span className="sr-only">Next</span>
                 <FaChevronRight className="h-4 w-4" />
               </button>
+              
+              {/* Elipsis si no estamos cerca de la última página */}
+              {endPage < totalPages - 1 && (
+                <span className="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700">
+                  ...
+                </span>
+              )}
+              
+              {/* Botón Última Página */}
+              {endPage < totalPages && (
+                <button
+                  onClick={() => onPageChange && onPageChange(totalPages)}
+                  className="relative inline-flex items-center px-2 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50"
+                >
+                  <span className="sr-only">Last Page</span>
+                  {totalPages}
+                </button>
+              )}
             </nav>
           </div>
         </div>
