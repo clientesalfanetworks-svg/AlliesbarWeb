@@ -1,4 +1,4 @@
-import type { Bottle } from "@/core/models/bottle";
+import type { Bottle, ImportStatus } from "@/core/models/bottle";
 import type { FilterClientBottle } from "@/core/models/bottle";
 import type { PaginatedResponse, PaginationParams } from "./paginationService";
 import type { UpdateBottlePayload } from "@/core/models/bottle";
@@ -72,6 +72,7 @@ class BottlesService {
    */
   async importBottlesFromCsv(file: File): Promise<{
     success: boolean;
+    importId?: string;
     totalProcessed?: number;
     successCount?: number;
     errorCount?: number;
@@ -89,13 +90,18 @@ class BottlesService {
           "Content-Type": "multipart/form-data",
         },
       });
-      // Check response status
-      if (!response || response.status !== 201) {
-        throw new Error(response.data?.message || "Error importing bottles from CSV");
+      
+      // Accept any 2xx status as success
+      if (!response || !(response.status >= 200 && response.status < 300)) {
+        throw new Error(response?.data?.message || "Error importing bottles from CSV");
       }
+
+      // Extract importId from response - critical for monitoring
+      const importId = response.data?.importId || response.data?.id || response.data?.import?.id;
 
       return {
         success: true,
+        importId, // Make sure importId is included in the response
         ...response.data,
       };
     } catch (error: any) {
@@ -146,6 +152,23 @@ class BottlesService {
       return response.data;
     } catch (error) {
       console.error("Error updating bottle:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Check the status of a CSV import process
+   * @param importId The ID of the import process
+   */
+  async getImportStatus(importId: string): Promise<ImportStatus> {
+    try {
+      const response = await api.get(`/bottle/import-status/${encodeURIComponent(importId)}`);
+      if (!response || response.status !== 200) {
+        throw new Error("Error fetching import status");
+      }
+      return response.data as ImportStatus;
+    } catch (error) {
+      console.error("Error fetching import status:", error);
       throw error;
     }
   }
