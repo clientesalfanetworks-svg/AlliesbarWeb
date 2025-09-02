@@ -85,5 +85,17 @@ class BottleeClientService {
             throw error;
         }
     }
+    async getSyncStatus(jobId: string): Promise<any> {
+        try {
+            const response = await api.get(`/client-bottle/sync-status/${encodeURIComponent(jobId)}`);
+            if (!response.status || !(response.status >= 200 && response.status < 300)) {
+                throw new Error(`Error fetching sync status for ${jobId}`);
+            }
+            return response.data;
+        } catch (error) {
+            console.error(`Error fetching sync status for ${jobId}:`, error);
+            throw error;
+        }
+    }
 }
 export const bottleClientService = new BottleeClientService();

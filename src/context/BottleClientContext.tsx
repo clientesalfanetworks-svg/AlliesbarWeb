@@ -17,6 +17,7 @@ interface BottleClientContextType {
   ) => Promise<PaginatedResponse<any>>;
   updateBottle: (id: number, payload: Record<string, any>) => Promise<any>;
   synchronizeBottles: () => Promise<any>;
+  getSyncStatus: (jobId: string) => Promise<any>;
 }
 
 const BottleClientContext = createContext<BottleClientContextType | undefined>(undefined);
@@ -85,6 +86,18 @@ export function BottleClientProvider({ children }: { children: React.ReactNode }
     }
   }, [clientService]);
 
+  // NUEVO: consultar estado de sincronización por jobId
+  const getSyncStatus = useCallback(async (jobId: string) => {
+    // no activamos global loading aquí, solo reutilizamos clientService
+    try {
+      const resp = await clientService.getSyncStatus(jobId);
+      return resp;
+    } catch (err: any) {
+      // no sobrescribimos mensajes globales, solo relanzamos
+      throw err;
+    }
+  }, [clientService]);
+
   // actualizar botella memoizado
   const updateBottle = useCallback(
     async (id: number, payload: Record<string, any>) => {
@@ -113,8 +126,9 @@ export function BottleClientProvider({ children }: { children: React.ReactNode }
       getPaginatedBottles,
       updateBottle,
       synchronizeBottles,
+      getSyncStatus, // incluido en el provider
     }),
-    [loading, error, lookupUpc, getPaginatedBottles, updateBottle, synchronizeBottles]
+    [loading, error, lookupUpc, getPaginatedBottles, updateBottle, synchronizeBottles, getSyncStatus]
   );
 
   return <BottleClientContext.Provider value={value}>{children}</BottleClientContext.Provider>;
