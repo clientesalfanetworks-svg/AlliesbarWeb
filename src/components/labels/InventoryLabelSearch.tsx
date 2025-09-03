@@ -1,10 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { FaSearch, FaFilter, FaSortAmountDown, FaSortAmountUpAlt } from 'react-icons/fa';
-// Define SortOption locally if not exported from the hook
-type SortOption = {
-  field: 'bottleName' | 'status' | 'salePrice' | 'stationId';
-  direction: 'asc' | 'desc';
-};
+import { type SortOption } from '@/hooks/useInventoryLabelManager'; // Importar el tipo desde el hook
 
 interface InventoryLabelSearchProps {
   searchTerm: string;
@@ -26,19 +22,41 @@ const InventoryLabelSearch: React.FC<InventoryLabelSearchProps> = ({
   setSortOption,
 }) => {
   const [showFilters, setShowFilters] = useState(false);
+  const [localSearchTerm, setLocalSearchTerm] = useState(searchTerm);
 
-  const handleSortChange = (field: string) => {
+  // Sincronizar el valor local con el prop
+  useEffect(() => {
+    setLocalSearchTerm(searchTerm);
+  }, [searchTerm]);
+
+  // Implementar debounce para la búsqueda
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (localSearchTerm !== searchTerm) {
+        setSearchTerm(localSearchTerm);
+      }
+    }, 500); // 500ms debounce
+
+    return () => clearTimeout(timer);
+  }, [localSearchTerm, searchTerm, setSearchTerm]);
+
+  const handleSortChange = (field: 'bottleName' | 'status' | 'salePrice' | 'stationId') => {
     if (sortOption.field === field) {
       setSortOption({
-        field: field as any,
+        field: field,
         direction: sortOption.direction === 'asc' ? 'desc' : 'asc'
       });
     } else {
       setSortOption({
-        field: field as any,
+        field: field,
         direction: 'asc'
       });
     }
+  };
+
+  const handleStatusChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    // Aplicar el filtro de estado inmediatamente
+    setStatusFilter(e.target.value);
   };
 
   return (
@@ -52,8 +70,8 @@ const InventoryLabelSearch: React.FC<InventoryLabelSearchProps> = ({
           type="text"
           className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-accent focus:border-accent block w-full pl-10 p-2.5"
           placeholder="Search by name, brand, barcode..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
+          value={localSearchTerm}
+          onChange={(e) => setLocalSearchTerm(e.target.value)}
         />
       </div>
       {/* Filter and sort buttons */}
@@ -68,10 +86,10 @@ const InventoryLabelSearch: React.FC<InventoryLabelSearchProps> = ({
         <div className="flex flex-wrap gap-2">
           <div className="text-sm text-gray-500 self-center mr-1">Sort by:</div>
           {[
-            { field: 'bottleName', label: 'Name' },
-            { field: 'status', label: 'Status' },
-            { field: 'salePrice', label: 'Sale Price' },
-            { field: 'stationId', label: 'Station' },
+            { field: 'bottleName' as const, label: 'Name' },
+            { field: 'status' as const, label: 'Status' },
+            { field: 'salePrice' as const, label: 'Sale Price' },
+            { field: 'stationId' as const, label: 'Station' },
           ].map((option) => (
             <button
               key={option.field}
@@ -104,7 +122,7 @@ const InventoryLabelSearch: React.FC<InventoryLabelSearchProps> = ({
               <select
                 className="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-accent focus:border-accent block w-full p-2.5"
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
+                onChange={handleStatusChange}
               >
                 <option value="">All statuses</option>
                 {statuses.map((status) => (

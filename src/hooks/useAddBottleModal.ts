@@ -1,7 +1,8 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { ReadingType } from '@/core/models/inventory';
 import { useBottleClient } from '@/context/BottleClientContext';
 import { useInventories } from '@/context/InventoryContext';
+import { useDebouncedCallback } from 'use-debounce'; // Asegúrate de tener esta dependencia instalada
 
 export function useAddBottleModal(open: boolean, onClose: () => void) {
   const { getPaginatedBottles, loading: clientLoading } = useBottleClient();
@@ -20,13 +21,14 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
   const [photoScannerOpen, setPhotoScannerOpen] = useState(false);
   const modalContentRef = useRef<HTMLDivElement>(null);
   const manualSectionRef = useRef<HTMLDivElement>(null);
+  const [searchLoading, setSearchLoading] = useState(false); // Nuevo estado para indicar búsqueda en progreso
 
-  // fetch bottles from BottleClient when modal opens (or on mount)
+  // Cargar la página inicial cuando se abre el modal
   useEffect(() => {
     let mounted = true;
     async function load() {
       try {
-        const resp = await getPaginatedBottles({ page: 1, limit: 1000 });
+        const resp = await getPaginatedBottles({ page: 1, limit: 50 });
         if (!mounted) return;
         setBottles(Array.isArray(resp.items) ? resp.items : []);
       } catch (err) {
@@ -37,17 +39,48 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
     return () => { mounted = false; };
   }, [getPaginatedBottles, open]);
 
-  // Filter bottles by id, name, or brand
-  const filteredBottles = searchTerm
-    ? bottles.filter(bottle => {
-        const idStr = bottle.id ? String(bottle.id).toLowerCase() : "";
-        return (
-          idStr.includes(searchTerm.toLowerCase()) ||
-          (bottle.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-          (bottle.brand || '').toLowerCase().includes(searchTerm.toLowerCase())
-        );
-      })
-    : bottles;
+  // Función debounced para buscar botellas en el servidor cuando el usuario escribe
+  const debouncedSearch = useDebouncedCallback(async (term: string) => {
+    if (!term || term.length < 2) return; // No buscar con términos muy cortos
+    
+    setSearchLoading(true);
+    try {
+      const response = await getPaginatedBottles({ 
+        search: term, 
+        page: 1, 
+        limit: 20 
+      });
+      
+      if (response && Array.isArray(response.items)) {
+        setBottles(response.items);
+      }
+    } catch (error) {
+      console.error("Error searching bottles:", error);
+    } finally {
+      setSearchLoading(false);
+    }
+  }, 300); // 300ms delay
+
+  // Efecto para buscar cuando cambia el término de búsqueda
+  useEffect(() => {
+    if (searchTerm && searchTerm.length >= 2) {
+      debouncedSearch(searchTerm);
+    }
+  }, [searchTerm, debouncedSearch]);
+
+  // Manejador para el cambio en el input de búsqueda
+  const handleSearchChange = useCallback((term: string) => {
+    setSearchTerm(term);
+    
+    // Si se borra la búsqueda, volver a cargar las botellas iniciales
+    if (!term || term.length < 2) {
+      getPaginatedBottles({ page: 1, limit: 50 })
+        .then(resp => setBottles(Array.isArray(resp.items) ? resp.items : []));
+    }
+  }, [getPaginatedBottles]);
+
+  // No necesitamos filteredBottles ya que ahora obtenemos los resultados filtrados del servidor
+  const filteredBottles = bottles;
 
   useEffect(() => {
     if (modalContentRef.current) {
@@ -55,8 +88,7 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
     }
   }, [currentStep]);
 
-  // Permitir cambiar de método aunque el QR esté abierto
-  // Si el usuario cierra el modal QR, volvemos a la selección de método (no forzamos modo manual)
+  // Reset al abrir el modal
   useEffect(() => {
     if (!open) return;
     setMode(null); // Siempre inicia sin modo seleccionado
@@ -68,7 +100,6 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
     setDetailsOpen(false);
   }, [open]);
 
-  // handleManualClick, handleQRClick, handlePhotoClick deben permitir cambiar de modo siempre
   const handleManualClick = () => {
     setMode('manual');
     setQrScannerOpen(false); // Cierra QR si estaba abierto
@@ -85,11 +116,9 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
     setQrScannerOpen(false); // Cierra QR si estaba abierto
   };
 
-  // handleBottleSelect: si selecciona una botella manualmente, no forzar el modo manual
   const handleBottleSelect = (id: string) => {
     setSelectedBottleId(id);
     setShowAlert(true);
-    // No cambiar el modo aquí
   };
 
   const handleNextStep = () => {
@@ -98,18 +127,20 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
       setDetailsOpen(true);
     }
   };
+
   const handlePreviousStep = () => {
     if (currentStep > 1) {
       setCurrentStep(currentStep - 1);
       setDetailsOpen(false);
-      // No cambiar el modo aquí, así el usuario puede volver a elegir cualquier método
     }
   };
+
   const handleDetailsNext = (data: any) => {
     setConfirmationData(data);
     setDetailsOpen(false);
     setCurrentStep(3);
   };
+
   const handleConfirmAndSave = async () => {
     if (confirmationData) {
       const result = await createInventory({
@@ -124,7 +155,6 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
         resetAndClose();
         return undefined;
       }
-      // Si el backend retorna un objeto con id directamente
       if ('id' in (result as any)) {
         setShowSuccess(true);
         setTimeout(() => {
@@ -133,7 +163,6 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
         }, 2000);
         return result;
       }
-      // Si el backend retorna un array de inventories
       if (
         'inventories' in (result as any) &&
         Array.isArray((result as any).inventories) &&
@@ -141,13 +170,13 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
         (result as any).inventories[0].id
       ) {
         setShowSuccess(true);
-        // NO hagas resetAndClose aquí, solo muestra el toast
-        return (result as any).inventories; // <-- retorna el array completo
+        return (result as any).inventories;
       }
     }
     resetAndClose();
     return undefined;
   };
+
   const resetAndClose = () => {
     setCurrentStep(1);
     setSelectedBottleId("");
@@ -168,14 +197,12 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
     setMode(null);
   };
 
-  // Cuando se escanea un QR, NO forzar el modo manual, solo seleccionar la botella y avanzar
   const handleQrScanResult = (bottleId: string) => {
     setQrScannerOpen(false);
     setSelectedBottleId(bottleId);
     setShowAlert(true);
     setCurrentStep(2);
     setDetailsOpen(true);
-    // No cambiar el modo aquí, así el usuario puede volver y elegir cualquier método
   };
 
   const handlePhotoScanResult = (bottleId: string) => {
@@ -190,7 +217,7 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
     mode,
     setMode,
     searchTerm,
-    setSearchTerm,
+    setSearchTerm: handleSearchChange, // Reemplazamos con la nueva función
     selectedBottleId,
     setSelectedBottleId,
     showAlert,
@@ -207,6 +234,7 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
     setDetailsOpen,
     manualSectionRef,
     filteredBottles,
+    searchLoading, // Nuevo estado exportado
     handleManualClick,
     handleQRClick,
     handlePhotoClick,

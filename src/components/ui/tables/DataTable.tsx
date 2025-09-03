@@ -31,19 +31,22 @@ export interface Column {
   className?: string;
 }
 
-interface DataTableProps {
-  data: any[];
+interface DataTableProps<T> {
+  data: T[];
   columns: Column[];
   pagination?: Pagination;
   loading?: boolean;
   error?: string;
   onPageChange?: (page: number) => void;
-  renderGridItem?: (item: any) => React.ReactNode;
-  onRowClick?: (item: any) => void;
+  renderGridItem?: (item: T) => React.ReactNode;
+  onRowClick?: (item: T) => void;
   emptyStateMessage?: string;
   searchPlaceholder?: string;
   actionColumn?: boolean;
   initialViewMode?: "grid" | "list";
+  viewMode?: "grid" | "list";
+  onViewModeChange?: (mode: "grid" | "list") => void;
+  showViewToggle?: boolean;
   summaryData?: {
     title: string;
     value: string | number;
@@ -51,12 +54,12 @@ interface DataTableProps {
   }[];
   actions?: {
     label: string;
-    onClick: (item: any) => void;
+    onClick: (item: T) => void;
     icon: IconType;
   }[];
 }
 
-export const DataTable: React.FC<DataTableProps> = ({
+export const DataTable = <T extends Record<string, any>>({
   data,
   columns,
   pagination,
@@ -67,12 +70,27 @@ export const DataTable: React.FC<DataTableProps> = ({
   onRowClick,
   emptyStateMessage = "No items found",
   actionColumn = true,
-  initialViewMode = "grid",
+  initialViewMode = "list",
+  viewMode: controlledViewMode,
+  onViewModeChange,
+  showViewToggle = true,
   summaryData,
   actions = [],
-}) => {
-  const [viewMode, setViewMode] = useState<"grid" | "list">(initialViewMode);
+}: DataTableProps<T>) => {
+  const isControlled = controlledViewMode !== undefined;
+  const [internalViewMode, setInternalViewMode] = useState(initialViewMode);
   const [searchTerm, setSearchTerm] = useState("");
+
+  const effectiveViewMode = isControlled ? controlledViewMode : internalViewMode;
+
+  const handleViewModeChange = (newMode: "grid" | "list") => {
+    if (!isControlled) {
+      setInternalViewMode(newMode);
+    }
+    if (onViewModeChange) {
+      onViewModeChange(newMode);
+    }
+  };
 
   // Filter data based on search term
   const filteredData = useMemo(() => {
@@ -572,9 +590,11 @@ export const DataTable: React.FC<DataTableProps> = ({
           </div>
         </div> */}
 
-        <div className="flex items-center space-x-2 bg-white rounded-lg border border-gray-200 p-1">
-          <ViewMode setViewType={setViewMode} viewType={viewMode} />
-        </div>
+        {showViewToggle && (
+          <div className="flex items-center space-x-2 bg-white rounded-lg border border-gray-200 p-1">
+            <ViewMode setViewType={handleViewModeChange} viewType={effectiveViewMode} />
+          </div>
+        )}
       </div>
 
       {/* Main content */}
@@ -596,7 +616,7 @@ export const DataTable: React.FC<DataTableProps> = ({
               : emptyStateMessage}
           </p>
         </div>
-      ) : viewMode === "grid" ? (
+      ) : effectiveViewMode === "grid" ? (
         renderGridView()
       ) : (
         renderListView()

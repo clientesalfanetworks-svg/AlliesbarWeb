@@ -1,112 +1,165 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useInventoryLabelContext } from '@/context/InventoryLabelContext';
+import { useInventories } from '@/context/InventoryContext';
 
 // Tipos de visualización reutilizables para inventario
 export type ViewType = 'grid' | 'table';
 
+// Definir el tipo SortOption igual que en InventoryLabelSearch
+export type SortOption = {
+  field: 'bottleName' | 'status' | 'salePrice' | 'stationId';
+  direction: 'asc' | 'desc';
+};
+
+// Definir los estados permitidos como constantes
+export const VALID_STATUSES = [
+  'NEW', 
+  'CHECK_OUT', // Corregido (antes era CHECKOUT)
+  'CHECK_IN',  // Añadido (faltaba)
+  'BROKEN', 
+  'COURTESY', 
+  'FINISHED'
+] as const;
+
+export type InventoryStatus = typeof VALID_STATUSES[number];
+
 export function useInventoryLabelManager() {
+  // Usamos el contexto de inventario en lugar del contexto de etiquetas
   const {
-    inventoryLabels,
-    fetchInventoryLabels,
-    isLoading,
+    inventories,
+    fetchPaginatedInventories,
+    currentFilters,
+    updateFilters,
+    loading: isLoading,
     error,
-  } = useInventoryLabelContext();
+    pagination,
+  } = useInventories();
 
   const [viewType, setViewType] = useState<ViewType>('grid');
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
-  // Default sort by barcode (or any valid field)
-  const [sortOption, setSortOption] = useState<any>({ field: 'barcode', direction: 'asc' });
-  const [currentPage, setCurrentPage] = useState(1);
+  const [statusFilter, setStatusFilter] = useState<string>('NEW'); // Por defecto filtrar por "NEW"
+  const [sortOption, setSortOption] = useState<SortOption>({ 
+    field: 'bottleName',
+    direction: 'desc' 
+  });
   const [itemsPerPage, setItemsPerPage] = useState(12);
 
-  // Fetch labels on mount (solo una vez)
+  // Agregar una función auxiliar para actualizar filtros y hacer la petición en un solo paso
+  const updateFiltersAndFetch = (newFilters: Record<string, any>) => {
+    const updatedFilters = {
+      ...currentFilters,
+      ...newFilters,
+    };
+    
+    updateFilters(newFilters);
+    
+    // Siempre hacer la petición cuando se actualiza algún filtro
+    fetchPaginatedInventories(updatedFilters);
+  };
+
+  // Cargar inventarios al montar el componente, con el filtro de status "NEW"
   useEffect(() => {
-    fetchInventoryLabels();
+    fetchPaginatedInventories({
+      ...currentFilters,
+      status: 'NEW',
+      limit: itemsPerPage,
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // <-- SOLO array vacío, no depende de fetchInventoryLabels
+  }, []);
 
-  // Filtering
-  const filteredLabels = useMemo(() => {
-    if (!inventoryLabels) return [];
-    return inventoryLabels.filter(label => {
-      if (!label || !label.inventory) return false;
-      const inv = label.inventory;
-      const search = searchTerm.toLowerCase();
-      // Search by barcode, salePrice (as string), or status
-      const matchesSearch =
-        (inv.barcode && inv.barcode.toLowerCase().includes(search)) ||
-        (inv.sale_price && inv.sale_price.toString().includes(search)) ||
-        (inv.status && inv.status.toLowerCase().includes(search));
-      const matchesStatus = !statusFilter || inv.status === statusFilter;
-      return matchesSearch && matchesStatus;
+  // Actualizar cuando cambia el itemsPerPage
+  useEffect(() => {
+    fetchPaginatedInventories({
+      ...currentFilters,
+      limit: itemsPerPage,
     });
-  }, [inventoryLabels, searchTerm, statusFilter]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [itemsPerPage]);
 
-  // Sorting
-  const sortedLabels = useMemo(() => {
-    if (!filteredLabels.length) return [];
-    return [...filteredLabels].sort((a, b) => {
-      if (!a.inventory || !b.inventory) return 0;
-      const invA = a.inventory;
-      const invB = b.inventory;
-      switch (sortOption.field) {
-        case 'barcode':
-          return sortOption.direction === 'asc'
-            ? (invA.barcode || '').localeCompare(invB.barcode || '')
-            : (invB.barcode || '').localeCompare(invA.barcode || '');
-        case 'status':
-          return sortOption.direction === 'asc'
-            ? (invA.status || '').localeCompare(invB.status || '')
-            : (invB.status || '').localeCompare(invA.status || '');
-        case 'salePrice':
-          return sortOption.direction === 'asc'
-            ? (invA.sale_price || 0) - (invB.sale_price || 0)
-            : (invB.sale_price || 0) - (invA.sale_price || 0);
-        case 'stationId':
-          return sortOption.direction === 'asc'
-            ? (invA.id_station || 0) - (invB.id_station || 0)
-            : (invB.id_station || 0) - (invA.id_station || 0);
-        default:
-          return 0;
-      }
+  // Manejar cambio en la búsqueda
+  const handleSearchChange = (term: string) => {
+    setSearchTerm(term);
+    updateFiltersAndFetch({ search: term, page: 1 });
+  };
+
+  // Manejar cambio en el filtro de estado
+  const handleStatusFilterChange = (status: string) => {
+    setStatusFilter(status);
+    updateFiltersAndFetch({ status: status || undefined, page: 1 });
+  };
+
+  // Modificar el manejador para aceptar el tipo correcto
+  const handleSortOptionChange = (option: SortOption) => {
+    setSortOption(option);
+    // Mapear los campos del SortOption a los nombres de campo que espera la API
+    const apiFieldMap: Record<string, string> = {
+      'bottleName': 'name',
+      'salePrice': 'price',
+      'stationId': 'station',
+      'status': 'status'
+    };
+    
+    const apiField = apiFieldMap[option.field] || option.field;
+    
+    updateFiltersAndFetch({ 
+      sortBy: `${apiField}-${option.direction}`, 
+      page: 1 
     });
-  }, [filteredLabels, sortOption]);
+  };
 
-  // Pagination
-  const totalPages = Math.max(1, Math.ceil(sortedLabels.length / itemsPerPage));
-  const paginatedLabels = useMemo(() => {
-    const start = (currentPage - 1) * itemsPerPage;
-    return sortedLabels.slice(start, start + itemsPerPage);
-  }, [sortedLabels, currentPage, itemsPerPage]);
+  // Manejar cambio de página
+  const setCurrentPage = (page: number) => {
+    updateFiltersAndFetch({ page });
+  };
 
-  // Statuses for filter dropdown
+  // Obtener la lista de estados válidos
   const statuses = useMemo(() => {
-    if (!inventoryLabels) return [];
-    return Array.from(new Set(inventoryLabels.map(l => l.inventory.status)));
-  }, [inventoryLabels]);
+    return VALID_STATUSES;
+  }, []);
+
+  // Transformar inventarios a formato de etiquetas para mantener compatibilidad con el componente
+  const labels = useMemo(() => {
+    return inventories.map(inventory => ({
+      id: inventory.id,
+      inventory: inventory,
+      QR: inventory.QRCode || '',
+    }));
+  }, [inventories]);
+
+  // Función para sincronizar inventarios (recargar los datos)
+  const synchronizeInventories = () => {
+    return fetchPaginatedInventories({
+      ...currentFilters,
+      page: 1,
+    });
+  };
+
+  // Página actual y total de páginas
+  const currentPage = pagination?.currentPage || 1;
+  const totalPages = pagination?.totalPages || 1;
 
   return {
     isLoading,
     error,
     viewType,
     setViewType,
-    labels: paginatedLabels,
-    filteredCount: filteredLabels.length,
-    totalCount: inventoryLabels ? inventoryLabels.length : 0,
-    refreshData: fetchInventoryLabels,
+    labels,
+    filteredCount: pagination?.totalItems || 0,
+    totalCount: pagination?.totalBottles || 0,
+    refreshData: synchronizeInventories,
     searchTerm,
-    setSearchTerm,
+    setSearchTerm: handleSearchChange,
     statusFilter,
-    setStatusFilter,
+    setStatusFilter: handleStatusFilterChange,
     statuses,
     sortOption,
-    setSortOption,
+    setSortOption: handleSortOptionChange,
     currentPage,
     setCurrentPage,
     totalPages,
     itemsPerPage,
-    setItemsPerPage,
-    synchronizeInventories: fetchInventoryLabels,
+    setItemsPerPage: (newItemsPerPage: number) => {
+      setItemsPerPage(newItemsPerPage);
+    },
+    synchronizeInventories,
   };
 }

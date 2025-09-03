@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { FaTimes, FaWineBottle, FaGlobe, FaCalendarAlt, FaBarcode, FaQrcode, FaTags, FaWarehouse } from 'react-icons/fa';
+import { FaTimes, FaWineBottle, FaGlobe, FaCalendarAlt, FaBarcode, FaQrcode, FaTags } from 'react-icons/fa';
 import type { LabelInventory } from '@/core/models/labelInventory';
 import ImageView from '../ui/ImageView';
 

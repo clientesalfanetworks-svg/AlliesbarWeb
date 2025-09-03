@@ -210,7 +210,7 @@ class LabelExportService {
         const styleElement = printWindow.document.createElement('style');
         styleElement.textContent = `
           @page {
-            size: 58mm auto !important;
+            size: 60mm 40mm auto !important;
             margin: 0 !important;
           }
           html, body {

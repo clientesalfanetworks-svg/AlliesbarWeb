@@ -234,7 +234,7 @@ function App() {
                   ]}
                 >
                   <LayeredProviders
-                    features={[Feature.INVENTORY_LABEL, Feature.INVENTORY]}
+                    features={[ Feature.INVENTORY]}
                   >
                     <LabelsInventory />
                   </LayeredProviders>
