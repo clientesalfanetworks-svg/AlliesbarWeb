@@ -274,14 +274,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                   ))}
                   {actionColumn && (
                     <td className="px-4 py-4 whitespace-nowrap text-right text-sm font-medium flex items-center justify-end space-x-2">
-                      {[{  // IMPORTANT!! SI ALGUNA VEZ SE NECESITA QUITAR EL VIEW POR DEFECTO, HACERLO AQUÍ
-                        label: "View Details",
-                        onClick: () => {
-                          // e.stopPropagation();
-                          onRowClick && onRowClick(item);
-                        },
-                        icon: IoMdEye
-                      }, ...actions,].map((action, index) => (
+                      {[ ...actions,].map((action, index) => (
                         <Tooltip key={index} text={action.label}>
                           <button
                             className="text-accent hover:text-accent-dark hover:cursor-pointer"

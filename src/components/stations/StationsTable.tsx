@@ -1,6 +1,5 @@
 import {
   FaEdit,
-  FaTrash,
   FaExclamationTriangle,
   FaChevronLeft,
   FaChevronRight,
@@ -13,6 +12,7 @@ import type { Station } from "@/core/models/station";
 import { IoMdSettings } from "react-icons/io";
 import { useState } from "react";
 import { useUser } from "@/hooks/useUser";
+import { MdOutlineDisabledByDefault } from "react-icons/md";
 
 interface StationsTableProps {
   stations: Station[];
@@ -108,7 +108,7 @@ export function StationsTable({
                 }}
                 className="w-full flex items-center px-4 py-3 text-sm text-red-600 hover:bg-red-50"
               >
-                <FaTrash className="mr-3" />
+                <MdOutlineDisabledByDefault  className="mr-3" />
                 Delete
               </button>
             </div>
@@ -181,13 +181,13 @@ export function StationsTable({
             hasPermision({
               action: "delete",
               resource: "station"
-            }) && (
+            }) && station._count?.inventories === 0 && (
               <button
                 className="text-red-600 hover:text-red-900 bg-red-100 hover:bg-red-200 p-2 rounded-lg transition-colors"
                 onClick={() => station.id !== undefined && onDelete(station.id)}
                 title="Delete"
               >
-                <FaTrash className="text-sm" />
+                <MdOutlineDisabledByDefault size={16} className="text-sm" />
               </button>
             )
           }

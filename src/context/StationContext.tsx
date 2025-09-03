@@ -1,14 +1,25 @@
 import type {
+  FilterStationDto,
   Station,
   StationCreate,
   StationUpdate,
 } from "@/core/models/station";
+import type { PaginationState } from "@/lib/utils/pagination.types";
 import { stationService } from "@/services/station";
-import React, { createContext } from "react";
+import React, { createContext, useRef, useState } from "react";
+
+export interface StationFilters extends FilterStationDto {
+  sortBy?: string;
+  page?: number;
+  limit?: number;
+}
 
 interface StationContextType {
   stations: Station[];
   currentStation: Station | null;
+  pagination: PaginationState;
+  successMessage: string | null;
+  currentFilter: StationFilters;
   isLoading: boolean;
   error: string | null;
   fetchStations: () => Promise<void>;
@@ -17,11 +28,12 @@ interface StationContextType {
   createStation: (stationData: StationCreate) => Promise<StationCreate>;
   updateStation: (
     id: number,
-    stationData: StationUpdate,
+    stationData: StationUpdate
   ) => Promise<StationUpdate>;
   updateStationStock: (id: number, settingsData: any) => Promise<any>;
-  deleteStation: (id: number) => Promise<void>;
+  changeStatus: (station: Station) => Promise<void>;
   clearError: () => void;
+  fetchPaginatedStations: (filters?: StationFilters) => Promise<void>;
 }
 
 const StationContext = createContext<StationContextType | undefined>(undefined);
@@ -29,12 +41,52 @@ const StationContext = createContext<StationContextType | undefined>(undefined);
 export const StationProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const [stations, setStations] = React.useState<Station[]>([]);
-  const [currentStation, setCurrentStation] = React.useState<Station | null>(
-    null,
-  );
+  const [stations, setStations] = useState<Station[]>([]);
+  const [currentStation, setCurrentStation] = useState<Station | null>(null);
+  const [pagination, setPagination] = useState<PaginationState>({
+    totalItems: 0,
+    itemsPerPage: 10,
+    currentPage: 1,
+    totalPages: 1,
+    hasNextPage: false,
+    hasPreviousPage: false,
+    totalBottles: 0,
+    available: 0,
+    checkout: 0,
+    others: 0,
+  });
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [currentFilters, setCurrentFilters] = useState<StationFilters>({
+    isActive: false,
+    search: "",
+    sortBy: "updatedAt-desc",
+    page: 1,
+    limit: 10,
+  });
   const [isLoading, setIsLoading] = React.useState<boolean>(false);
   const [error, setError] = React.useState<string | null>(null);
+
+  // Ref para controlar la última petición y evitar condiciones de carrera (last-wins)
+  const lastRequestIdRef = useRef(0);
+
+  // Función para actualizar filtros
+  const updateFilters = (newFilters: Partial<StationFilters>) => {
+    setCurrentFilters((prev) => ({
+      ...prev,
+      ...newFilters,
+      // Si cambian los filtros que no son de paginación, resetear a la página 1
+      page:
+        newFilters.isActive !== undefined || newFilters.sortBy !== undefined
+          ? 1
+          : newFilters.page || prev.page,
+    }));
+  };
+
+  // Función para limpiar mensajes
+  const clearMessages = () => {
+    setError(null);
+    setSuccessMessage(null);
+  };
 
   // Fetch all stations
   const fetchStations = async () => {
@@ -98,7 +150,7 @@ export const StationProvider: React.FC<{ children: React.ReactNode }> = ({
 
   // Create a new station
   const createStation = async (
-    stationData: StationCreate,
+    stationData: StationCreate
   ): Promise<StationCreate> => {
     try {
       const response = await stationService.createStation(stationData);
@@ -115,7 +167,7 @@ export const StationProvider: React.FC<{ children: React.ReactNode }> = ({
   // Update an existing station
   const updateStation = async (
     id: number,
-    stationData: StationUpdate,
+    stationData: StationUpdate
   ): Promise<StationUpdate> => {
     try {
       // Ensure id_user is included for Station type
@@ -126,8 +178,8 @@ export const StationProvider: React.FC<{ children: React.ReactNode }> = ({
       const response = await stationService.updateStation(id, stationToUpdate);
       setStations((prev) =>
         prev.map((station) =>
-          station.id === id ? { ...station, ...response } : station,
-        ),
+          station.id === id ? { ...station, ...response } : station
+        )
       );
 
       const updatedStation: StationUpdate = {
@@ -143,10 +195,12 @@ export const StationProvider: React.FC<{ children: React.ReactNode }> = ({
   };
 
   // Delete a station
-  const deleteStation = async (id: number): Promise<void> => {
+  const changeStatus = async (station: Station): Promise<void> => {
     try {
-      const response = await stationService.deleteStation(id);
-      setStations((prev) => prev.filter((station) => station.id !== id));
+      const response = await stationService.changeStatus(station.id!, {
+        is_active: !station.is_active,
+      });
+      fetchPaginatedStations(currentFilters);
       setCurrentStation(null);
       return response;
     } catch (error) {
@@ -154,6 +208,62 @@ export const StationProvider: React.FC<{ children: React.ReactNode }> = ({
       throw new Error("Error deleting station");
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  // Nueva función para obtener inventarios paginados (evita race conditions: solo la última respuesta aplica)
+  const fetchPaginatedStations = async (filters?: StationFilters) => {
+    // marcar request id (incremental)
+    const requestId = ++lastRequestIdRef.current;
+    // limpia mensajes globales siempre que empiece una petición "oficial"
+    clearMessages();
+
+    const filtersToUse = filters || currentFilters;
+
+    try {
+      // Preparar los parámetros del filtro para la API
+      const apiFilters: any = { ...filtersToUse };
+
+      // Manejar el ordenamiento
+      if (filtersToUse.sortBy) {
+        const [field, direction] = filtersToUse.sortBy.split("-");
+        apiFilters.orderBy = field;
+        apiFilters.orderDirection = direction;
+        delete apiFilters.sortBy;
+      }
+      // Filtrar parámetros vacíos/undefined/null antes de enviarlos
+      const cleanedFilters = Object.fromEntries(
+        Object.entries(apiFilters).filter(([, value]) => {
+          return value !== "" && value !== undefined && value !== null;
+        })
+      );
+
+      // indicar carga para la llamada actual
+      setIsLoading(true);
+      const response = await stationService.getInventories(cleanedFilters);
+
+      // Si entre el envío y la respuesta hubo otra llamada, descartamos esta respuesta
+      if (requestId !== lastRequestIdRef.current) {
+        return;
+      }
+
+      // Aplicar resultado y filtros globales
+      setStations(response.items as Station[]);
+      setPagination(response.pagination as PaginationState);
+      if (filters) {
+        setCurrentFilters(filters);
+      }
+    } catch (err) {
+      // Solo setear error si esta es la última respuesta
+      if (requestId === lastRequestIdRef.current) {
+        setError("Error fetching paginated inventories");
+        console.error("Error fetching paginated inventories:", err);
+      }
+    } finally {
+      // Solo la última llamada controla el estado loading
+      if (requestId === lastRequestIdRef.current) {
+        setIsLoading(false);
+      }
     }
   };
 
@@ -169,10 +279,14 @@ export const StationProvider: React.FC<{ children: React.ReactNode }> = ({
     fetchStationById,
     createStation,
     updateStation,
-    deleteStation,
+    changeStatus,
     clearError,
     fetchBottleSettingsById,
     updateStationStock,
+    currentFilter: currentFilters,
+    pagination,
+    successMessage,
+    fetchPaginatedStations,
   };
 
   return (
