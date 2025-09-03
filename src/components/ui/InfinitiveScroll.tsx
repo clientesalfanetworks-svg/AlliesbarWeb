@@ -29,19 +29,8 @@ export function InfiniteScroll({
     const { scrollTop, scrollHeight, clientHeight } = containerRef.current;
     const isNearBottom = scrollHeight - scrollTop - clientHeight <= threshold;
 
-    console.log('📊 Scroll stats:', {
-      scrollTop: Math.round(scrollTop),
-      scrollHeight,
-      clientHeight,
-      distanceFromBottom: Math.round(scrollHeight - scrollTop - clientHeight),
-      threshold,
-      isNearBottom,
-      hasMore,
-      loading
-    });
 
     if (isNearBottom) {
-      console.log('🔽 Triggering load more...');
       isLoadingRef.current = true;
       onLoadMore();
     }
@@ -74,7 +63,6 @@ export function InfiniteScroll({
     // Check if we need to load more on mount (if content doesn't fill container)
     setTimeout(() => {
       if (container.scrollHeight <= container.clientHeight && hasMore && !loading) {
-        console.log('🔍 Content doesn\'t fill container, auto-loading...');
         onLoadMore();
       }
     }, 100);
