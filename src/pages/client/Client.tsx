@@ -5,7 +5,7 @@ import { CreateClientForm } from "@/components/client/CreateClientForm";
 import ClientDetailsModal from "@/components/client/ClientDetailModal";
 import { ResourceFilters } from "@/components/ui/filters/ResourceFilters";
 import { FaEdit, FaInfoCircle, FaUserTie } from "react-icons/fa";
-import { ConfirmModal } from "@/components/ui/ConfirmModa";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Toast } from "@/components/ui/Toast";
 
 export default function ClientPage() {

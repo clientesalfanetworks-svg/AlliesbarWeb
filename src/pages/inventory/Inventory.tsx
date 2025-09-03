@@ -14,6 +14,7 @@ import Header from "@/components/ui/Header";
 import type { FilterConfig } from "@/components/ui/HeaderFilter";
 import HeaderFilters from "@/components/ui/HeaderFilter";
 import { useUser } from "@/hooks/useUser";
+import { IoMdEye } from "react-icons/io";
 
 export default function Inventory() {
   const { stations, fetchStations } = useStations();
@@ -411,6 +412,7 @@ export default function Inventory() {
               }}
               loading={loading}
               applyOnChange={false}
+            
             />
           }
         />
@@ -429,6 +431,16 @@ export default function Inventory() {
           // searchPlaceholder="Quick search..."
           initialViewMode="list"
           summaryData={summaryData}
+          actions={[
+            { 
+                        label: "View Details",
+                        onClick: (item) => {
+                           setCurrentInventory(item);
+                          setIsDetailsModalOpen(true);
+                        },
+                        icon: IoMdEye
+                      },
+          ]}
         />
 
         {/* --- MODALS PARA AGREGAR INVENTARIO --- */}

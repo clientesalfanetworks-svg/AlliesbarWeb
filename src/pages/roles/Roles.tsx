@@ -4,16 +4,33 @@ import { Toast } from "@/components/ui/Toast";
 import { DataTable } from "@/components/ui/tables/DataTable";
 import Header from "@/components/ui/Header";
 import { useRoles } from "@/context/RoleContext";
-import { type Role, type Permission, getScopeColor, RoleScope } from "@/core/models/role";
+import {
+  type Role,
+  type Permission,
+  getScopeColor,
+  RoleScope,
+} from "@/core/models/role";
 import type { FilterConfig } from "@/components/ui/HeaderFilter";
 import HeaderFilters from "@/components/ui/HeaderFilter";
 import RoleDetailsModal from "@/components/roles/RolesModal";
 import { getScopeIcon } from "@/lib/utils/role";
 import { useUser } from "@/hooks/useUser";
+import { IoMdEye } from "react-icons/io";
 
 export default function Roles() {
-  const { roles, fetchRoles, loading, error, clearMessages, successMessage, createRole, updateRole, currentFilters,
-    updateFilters, fetchPaginatedRoles } = useRoles();
+  const {
+    roles,
+    fetchRoles,
+    loading,
+    error,
+    clearMessages,
+    successMessage,
+    createRole,
+    updateRole,
+    currentFilters,
+    updateFilters,
+    fetchPaginatedRoles,
+  } = useRoles();
 
   const { hasPermision } = useUser();
 
@@ -22,21 +39,13 @@ export default function Roles() {
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
   const [currentRole, setCurrentRole] = useState<Role | null>(null);
 
-
   useEffect(() => {
     fetchPaginatedRoles();
   }, []);
 
-
   useEffect(() => {
     fetchPaginatedRoles();
-  }, [
-    currentFilters.page,
-    currentFilters.limit,
-    currentFilters.search,
-  ]);
-
-
+  }, [currentFilters.page, currentFilters.limit, currentFilters.search]);
 
   const applyFilters = () => {
     fetchPaginatedRoles();
@@ -52,7 +61,6 @@ export default function Roles() {
     });
     fetchPaginatedRoles();
   };
-
 
   const handleFiltersChange = (newFilters: any) => {
     // Reset page to 1 when filters change
@@ -72,7 +80,7 @@ export default function Roles() {
 
   // Componente para mostrar permisos de forma compacta
   const PermissionsBadge = ({ permissions }: { permissions: Permission[] }) => {
-    const activePermissions = permissions.filter(p => p.isActive);
+    const activePermissions = permissions.filter((p) => p.isActive);
     const groupedPermissions = groupPermissionsByResource(activePermissions);
     const resourceCount = Object.keys(groupedPermissions).length;
 
@@ -86,15 +94,17 @@ export default function Roles() {
 
     return (
       <div className="flex flex-wrap gap-1">
-        {Object.entries(groupedPermissions).slice(0, 3).map(([resource, perms]) => (
-          <span
-            key={resource}
-            className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-accent-100 text-accent-800 border border-accent-200"
-            title={`${resource}: ${perms.map(p => p.action).join(', ')}`}
-          >
-            {resource} ({perms.length})
-          </span>
-        ))}
+        {Object.entries(groupedPermissions)
+          .slice(0, 3)
+          .map(([resource, perms]) => (
+            <span
+              key={resource}
+              className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-accent-100 text-accent-800 border border-accent-200"
+              title={`${resource}: ${perms.map((p) => p.action).join(", ")}`}
+            >
+              {resource} ({perms.length})
+            </span>
+          ))}
         {resourceCount > 3 && (
           <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600">
             +{resourceCount - 3} more
@@ -115,7 +125,11 @@ export default function Roles() {
       }}
     >
       {/* Header con scope */}
-      <div className={`px-6 py-4 border-b ${getScopeColor(role.scope)} border-opacity-50`}>
+      <div
+        className={`px-6 py-4 border-b ${getScopeColor(
+          role.scope
+        )} border-opacity-50`}
+      >
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2">
             {getScopeIcon(role.scope)}
@@ -125,7 +139,11 @@ export default function Roles() {
           </div>
           <div className="flex items-center space-x-2">
             <span className="text-sm text-gray-600">#{role.id}</span>
-            <div className={`w-3 h-3 rounded-full ${role.isActive ? 'bg-green-500' : 'bg-gray-400'}`} />
+            <div
+              className={`w-3 h-3 rounded-full ${
+                role.isActive ? "bg-green-500" : "bg-gray-400"
+              }`}
+            />
           </div>
         </div>
       </div>
@@ -146,9 +164,11 @@ export default function Roles() {
         {/* Estadísticas de permisos */}
         <div className="mb-4">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-sm font-medium text-gray-700">Permissions</span>
+            <span className="text-sm font-medium text-gray-700">
+              Permissions
+            </span>
             <span className="text-sm font-bold text-accent">
-              {role.permissions.filter(p => p.isActive).length} active
+              {role.permissions.filter((p) => p.isActive).length} active
             </span>
           </div>
           <PermissionsBadge permissions={role.permissions} />
@@ -157,8 +177,12 @@ export default function Roles() {
         {/* Footer con fechas */}
         <div className="pt-4 border-t border-gray-100">
           <div className="flex justify-between items-center text-xs text-gray-500">
-            <span>Created: {new Date(role.createdAt).toLocaleDateString()}</span>
-            <span>Updated: {new Date(role.updatedAt).toLocaleDateString()}</span>
+            <span>
+              Created: {new Date(role.createdAt).toLocaleDateString()}
+            </span>
+            <span>
+              Updated: {new Date(role.updatedAt).toLocaleDateString()}
+            </span>
           </div>
         </div>
       </div>
@@ -222,7 +246,11 @@ export default function Roles() {
       key: "scope",
       title: "Scope",
       render: (role: Role) => (
-        <span className={`px-3 py-1 rounded-full text-sm font-medium border ${getScopeColor(role.scope)}`}>
+        <span
+          className={`px-3 py-1 rounded-full text-sm font-medium border ${getScopeColor(
+            role.scope
+          )}`}
+        >
           {role.scope}
         </span>
       ),
@@ -234,7 +262,8 @@ export default function Roles() {
         <div className="space-y-1">
           <PermissionsBadge permissions={role.permissions} />
           <div className="text-xs text-gray-500">
-            {role.permissions.filter(p => p.isActive).length} of {role.permissions.length} active
+            {role.permissions.filter((p) => p.isActive).length} of{" "}
+            {role.permissions.length} active
           </div>
         </div>
       ),
@@ -243,11 +272,14 @@ export default function Roles() {
       key: "isActive",
       title: "Status",
       render: (role: Role) => (
-        <span className={`px-3 py-1 rounded-full text-sm font-medium ${role.isActive
-          ? 'bg-green-100 text-green-800 border border-green-200'
-          : 'bg-gray-100 text-gray-800 border border-gray-200'
-          }`}>
-          {role.isActive ? 'Active' : 'Inactive'}
+        <span
+          className={`px-3 py-1 rounded-full text-sm font-medium ${
+            role.isActive
+              ? "bg-green-100 text-green-800 border border-green-200"
+              : "bg-gray-100 text-gray-800 border border-gray-200"
+          }`}
+        >
+          {role.isActive ? "Active" : "Inactive"}
         </span>
       ),
     },
@@ -256,8 +288,12 @@ export default function Roles() {
       title: "Created",
       render: (role: Role) => (
         <div className="text-sm">
-          <div className="text-gray-900">{new Date(role.createdAt).toLocaleDateString()}</div>
-          <div className="text-gray-500">{new Date(role.createdAt).toLocaleTimeString()}</div>
+          <div className="text-gray-900">
+            {new Date(role.createdAt).toLocaleDateString()}
+          </div>
+          <div className="text-gray-500">
+            {new Date(role.createdAt).toLocaleTimeString()}
+          </div>
         </div>
       ),
     },
@@ -290,14 +326,12 @@ export default function Roles() {
     },
   ];
 
-
-
   const handleRoleCreate = async (data: Partial<Role>) => {
     const formattedData = {
       name: data.name || "",
       description: data.description || "",
       scope: data.scope || "GLOBAL",
-      permissions: data.permissions?.map(p => ({ id: p.id })),
+      permissions: data.permissions?.map((p) => ({ id: p.id })),
     };
 
     try {
@@ -317,25 +351,36 @@ export default function Roles() {
     },
     {
       title: "Active Roles",
-      value: roles.filter(role => role.isActive).length,
+      value: roles.filter((role) => role.isActive).length,
       color: "text-green-600",
     },
     {
       title: "Global Roles",
-      value: roles.filter(role => role.scope === "GLOBAL").length,
+      value: roles.filter((role) => role.scope === "GLOBAL").length,
       color: "text-red-600",
     },
     {
       title: "Total Permissions",
-      value: roles.reduce((total, role) => total + role.permissions.filter(p => p.isActive).length, 0),
+      value: roles.reduce(
+        (total, role) =>
+          total + role.permissions.filter((p) => p.isActive).length,
+        0
+      ),
       color: "text-blue-600",
     },
   ];
 
   const handleRoleUpdate = async (updatedRole: Partial<Role>) => {
     setIsEditModalOpen(true);
-    const addPermissions = (updatedRole.permissions || []).filter(p => p.isActive && !currentRole?.permissions.some(cp => cp.id === p.id)).map(p => ({ id: p.id }));
-    const removePermissions = (currentRole?.permissions || []).filter(cp => !updatedRole.permissions?.some(p => p.id === cp.id)).map(p => ({ id: p.id }));
+    const addPermissions = (updatedRole.permissions || [])
+      .filter(
+        (p) =>
+          p.isActive && !currentRole?.permissions.some((cp) => cp.id === p.id)
+      )
+      .map((p) => ({ id: p.id }));
+    const removePermissions = (currentRole?.permissions || [])
+      .filter((cp) => !updatedRole.permissions?.some((p) => p.id === cp.id))
+      .map((p) => ({ id: p.id }));
     const formattedData = {
       name: updatedRole.name || currentRole?.name || "",
       description: updatedRole.description || currentRole?.description || "",
@@ -348,9 +393,7 @@ export default function Roles() {
       await updateRole(currentRole?.id, formattedData);
 
       fetchRoles();
-
     }
-
   };
 
   return (
@@ -358,19 +401,20 @@ export default function Roles() {
       <div className="max-w-7xl mx-auto">
         <Header
           title="Roles & Permissions"
-
-          buttons={[
-            hasPermision({ action: "create", resource: "role" }) && (
-              <button
-                key="Roles"
-                onClick={() => setIsAddModalOpen(true)}
-                className="bg-accent hover:bg-accent-dark text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors"
-              >
-                <FaPlus />
-                <span>Add Rol</span>
-              </button>
-            )
-          ].filter(Boolean) as React.ReactElement[]}
+          buttons={
+            [
+              hasPermision({ action: "create", resource: "role" }) && (
+                <button
+                  key="Roles"
+                  onClick={() => setIsAddModalOpen(true)}
+                  className="bg-accent hover:bg-accent-dark text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors"
+                >
+                  <FaPlus />
+                  <span>Add Rol</span>
+                </button>
+              ),
+            ].filter(Boolean) as React.ReactElement[]
+          }
           filters={
             <HeaderFilters
               filters={currentFilters}
@@ -404,14 +448,21 @@ export default function Roles() {
           emptyStateMessage="No roles found. Create your first role to get started."
           actions={[
             {
+              label: "View Details",
+              onClick: (item) => {
+                setCurrentRole(item);
+                setIsDetailsModalOpen(true);
+              },
+              icon: IoMdEye,
+            },
+            {
               label: "Edit Role",
               onClick: (r) => {
-
                 setCurrentRole(r);
                 setIsEditModalOpen(true);
               },
-              icon: FaRegEdit
-            }
+              icon: FaRegEdit,
+            },
           ]}
         />
 
@@ -431,19 +482,17 @@ export default function Roles() {
           />
         )}
 
-        {
-          isEditModalOpen && currentRole && (
-            <RoleDetailsModal
-              role={currentRole}
-              onClose={() => {
-                setIsEditModalOpen(false);
-                setIsDetailsModalOpen(false);
-              }}
-              mode="edit"
-              onSave={handleRoleUpdate}
-            />
-          )
-        }
+        {isEditModalOpen && currentRole && (
+          <RoleDetailsModal
+            role={currentRole}
+            onClose={() => {
+              setIsEditModalOpen(false);
+              setIsDetailsModalOpen(false);
+            }}
+            mode="edit"
+            onSave={handleRoleUpdate}
+          />
+        )}
 
         {/* Toasts */}
         {error && (
