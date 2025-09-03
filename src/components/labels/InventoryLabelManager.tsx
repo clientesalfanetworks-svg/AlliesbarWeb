@@ -88,7 +88,7 @@ const InventoryLabelManager: React.FC = () => {
           <div className="flex-shrink-0 mr-3">
             {item.QR ? (
               // tamaño visual 40px; canvas renderiza a DPR para máxima nitidez
-              <QRCanvas src={item.QR} size={50} className=" bg-white" />
+              <QRCanvas src={item.QR} size={40} className=" bg-white" />
             ) : (
               <div className="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center">
                 <FaWineBottle className="text-gray-400" />

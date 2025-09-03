@@ -4,13 +4,14 @@ import BottleLabelHeader from "./BottleLabelHeader";
 import BottleLabelSearch from "./BottleLabelSearch";
 import BottleLabelDetailModal from "./BottleLabelDetailModal";
 import ExportLabelsButton from "./ExportLabelsButton";
-import { FaBarcode, FaSync, FaEye, FaEdit, FaSpinner } from "react-icons/fa";
+import { FaBarcode, FaSync, FaEye, FaEdit, FaSpinner, FaPrint } from "react-icons/fa";
 import type { BottleLabel } from "@/core/models/labelBottle";
 import Loader from "../ui/Loader";
 import UpcLookupModal from "./UpcLookupModal";
 import { Toast } from "../ui/Toast";
 import DataTable from "@/components/ui/tables/DataTable";
 import EditBottleForm from "@/components/bottles/EditBottleForm";
+import { labelExportService } from "@/services/labelExportService";
 
 const BottleLabelManager: React.FC = () => {
   const manager = useBottleLabelManager();
@@ -142,6 +143,18 @@ const BottleLabelManager: React.FC = () => {
           <button
             onClick={(e) => {
               e.stopPropagation();
+              // print single label
+              try { labelExportService.printLabels([item]); } catch (err) { console.error(err); }
+            }}
+            className="text-green-600 hover:text-green-700 p-1.5"
+            title="Print label"
+            aria-label="Print label"
+          >
+            <FaPrint />
+          </button>
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
               setEditBottle(item);
               setIsEditModalOpen(true);
             }}
@@ -150,6 +163,7 @@ const BottleLabelManager: React.FC = () => {
           >
             <FaEdit />
           </button>
+          
         </div>
       ),
     },
@@ -216,6 +230,17 @@ const BottleLabelManager: React.FC = () => {
               aria-label="Edit bottle"
             >
               <FaEdit />
+            </button>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                try { labelExportService.printLabels([item]); } catch (err) { console.error(err); }
+              }}
+              className="flex items-center justify-center bg-white border hover:bg-green-50 text-green-600 rounded-lg p-2 text-sm transition-colors"
+              aria-label="Print label"
+              title="Print label"
+            >
+              <FaPrint />
             </button>
             <button
               onClick={(e) => {
