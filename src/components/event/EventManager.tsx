@@ -12,10 +12,13 @@ import { Toast } from "../ui/Toast";
 import DataTable from "@/components/ui/tables/DataTable";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import EventGridItem from "./EventGridItem";
+import ImageView from "@/components/ui/ImageView";
+import { useUserData } from "@/hooks/useUserData";
 
 const EventManager: React.FC = () => {
   const manager = useEventManager();
-  
+  const { getLogo } = useUserData();
+
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [toastType, setToastType] = useState<"success" | "error">("success");
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
@@ -129,8 +132,16 @@ const EventManager: React.FC = () => {
       title: "Event",
       render: (item: Event) => (
         <div className="flex items-center">
-          <div className="h-10 w-10 rounded-md bg-accent bg-opacity-10 flex items-center justify-center">
-            <FaCalendarAlt className="text-accent" />
+          <div className="h-10 w-10 rounded-md bg-accent bg-opacity-10 flex items-center justify-center overflow-hidden">
+            {getLogo() ? (
+              <ImageView
+                src={getLogo() as string}
+                alt={item.type || "Event"}
+                className="h-10 w-10 object-cover rounded-md"
+              />
+            ) : (
+              <FaCalendarAlt className="text-accent" />
+            )}
           </div>
           <div className="ml-3">
             <div className="text-sm font-medium text-gray-900">
