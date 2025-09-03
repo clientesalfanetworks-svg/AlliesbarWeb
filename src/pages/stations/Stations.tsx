@@ -6,9 +6,24 @@ import { StationModal } from "@/components/stations/StationModal";
 import { StationSettingsModal } from "@/components/stations/StationSettingsModal";
 import type { Station } from "@/core/models/station";
 import Header from "@/components/ui/Header";
-import { FaPlus } from "react-icons/fa";
+import {
+  FaBoxes,
+  FaCalendarAlt,
+  FaClock,
+  FaEdit,
+  FaEllipsisV,
+  FaPlus,
+  FaRegEdit,
+} from "react-icons/fa";
 import HeaderFilters from "@/components/ui/HeaderFilter";
 import { useUser } from "@/hooks/useUser";
+import DataTable from "@/components/ui/tables/DataTable";
+import { IoMdSettings } from "react-icons/io";
+import {
+  MdOutlineChangeCircle,
+  MdOutlineDisabledByDefault,
+} from "react-icons/md";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
 
 export default function Stations() {
   const { hasPermision } = useUser();
@@ -22,6 +37,10 @@ export default function Stations() {
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [confirmStatus, setConfirmStatus] = useState<{
+    station: Station;
+    nextStatus: string;
+  } | null>(null);
 
   const {
     stations,
@@ -30,20 +49,24 @@ export default function Stations() {
     fetchStations,
     createStation,
     updateStation,
-    deleteStation,
+    changeStatus,
     clearError,
+    pagination,
+    currentFilter,
+    successMessage,
+    fetchPaginatedStations,
   } = useStations();
 
   // Filter stations by search term
   const filteredStations = searchTerm
     ? stations.filter(
-      (station) =>
-        station.type?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        station.shedule?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        station.days_attention
-          ?.toLowerCase()
-          .includes(searchTerm.toLowerCase()),
-    )
+        (station) =>
+          station.type?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          station.shedule?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          station.days_attention
+            ?.toLowerCase()
+            .includes(searchTerm.toLowerCase())
+      )
     : stations;
 
   // Pagination logic
@@ -51,11 +74,15 @@ export default function Stations() {
   const totalPages = Math.ceil(totalItems / itemsPerPage);
   const currentStations = filteredStations.slice(
     (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage,
+    currentPage * itemsPerPage
   );
 
   useEffect(() => {
-    fetchStations();
+    fetchPaginatedStations({
+      ...currentFilter,
+      page: currentPage,
+      limit: itemsPerPage,
+    });
   }, []);
 
   useEffect(() => {
@@ -147,23 +174,28 @@ export default function Stations() {
     }
   };
 
-  const handleDeleteStation = async (stationId: number) => {
-    if (window.confirm("Are you sure you want to delete this station?")) {
-      try {
-        await deleteStation(stationId);
-        setToastMessage({
-          type: "success",
-          message: "Station deleted successfully",
-        });
-        // Adjust page if needed
-        if (currentStations.length === 1 && currentPage > 1) {
-          setCurrentPage(currentPage - 1);
-        }
-        setTimeout(() => setToastMessage(null), 5000);
-      } catch (error) {
-        // Error handled by context
+  const handleConfirmStatus = async (station: Station) => {
+    try {
+      await changeStatus(station);
+      setToastMessage({
+        type: "success",
+        message: station.is_active
+          ? "Station deactivated successfully"
+          : "Station activated successfully",
+      });
+      // Adjust page if needed
+      if (currentStations.length === 1 && currentPage > 1) {
+        setCurrentPage(currentPage - 1);
       }
+      setTimeout(() => setToastMessage(null), 5000);
+    } catch (error) {
+      // Error handled by context
     }
+  };
+
+  const handleDisableEnableStation = (station: Station) => {
+    const nextStatus = station.is_active ? "INACTIVE" : "ACTIVE";
+    setConfirmStatus({ station, nextStatus });
   };
 
   const handleSettinsStation = async (station: Station) => {
@@ -180,28 +212,148 @@ export default function Stations() {
     setCurrentPage(page);
   };
 
+  const columns = [
+    {
+      key: "type",
+      title: "Type",
+      width: "60px",
+    },
+    {
+      key: "shedule",
+      title: "Schedule",
+    },
+    {
+      key: "days_attention",
+      title: "Days of Attention",
+    },
+    {
+      key: "is_active",
+      title: "Status",
+      render: (station: any) => (
+        <div>
+          {station.is_active ? (
+            <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+              Active
+            </span>
+          ) : (
+            <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">
+              Inactive
+            </span>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: "_count.inventories",
+      title: "Stock",
+    },
+  ];
+
+  const actions = [
+    {
+      label: "Edit station",
+      onClick: (station: Station) => {
+        handleEditStation(station);
+      },
+      icon: FaRegEdit,
+    },
+    {
+      label: "Settings",
+      onClick: (station: Station) => {
+        handleSettinsStation(station);
+      },
+      icon: IoMdSettings,
+    },
+    {
+      label: "Change status",
+      onClick: (station: Station) => {
+        handleDisableEnableStation(station!);
+      },
+      icon: MdOutlineChangeCircle,
+    },
+  ];
+
+  const renderGridItem = (station: Station) => (
+    <div className="bg-white rounded-lg border border-gray-200 p-4 shadow-sm hover:shadow-md transition-shadow">
+      <div className="flex justify-between items-start mb-3">
+        <div className="flex-1">
+          <h3 className="font-semibold text-gray-900 text-lg mb-1">
+            {station.type}
+          </h3>
+          <div className="flex items-center text-sm text-gray-600 mb-2">
+            <FaBoxes className="mr-2 text-xs" />
+            <span>{station._count?.inventories ?? 0} items in stock</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <div className="flex items-center text-sm text-gray-600">
+          <FaClock className="mr-2 text-xs flex-shrink-0" />
+          <span className="truncate">{station.shedule}</span>
+        </div>
+        <div className="flex items-center text-sm text-gray-600">
+          <FaCalendarAlt className="mr-2 text-xs flex-shrink-0" />
+          <span className="truncate">{station.days_attention}</span>
+        </div>
+      </div>
+      <div className="flex flex-col sm:flex-row right-0 mt-4 bg-white border border-gray-200 rounded-lg shadow-lg z-10 min-w-[140px]">
+        <button
+          onClick={() => {
+            handleEditStation(station);
+          }}
+          className="w-full flex items-center px-2 py-3 text-sm text-gray-700 hover:bg-gray-50 border-b border-gray-100"
+        >
+          <FaEdit className="mr-3 text-[#092360]" />
+          Edit
+        </button>
+        <button
+          onClick={() => {
+            handleSettinsStation(station);
+          }}
+          className="w-full flex items-center px-2 py-3 text-sm text-gray-700 hover:bg-gray-50 border-b border-gray-100"
+        >
+          <IoMdSettings className="mr-3 text-orange-500" />
+          Settings
+        </button>
+        <button
+          onClick={() => {
+            if (station.id !== undefined) {
+              handleDisableEnableStation(station);
+            }
+          }}
+          className="w-full flex items-center px-2 py-3 text-sm text-red-600 hover:bg-red-50"
+        >
+          <MdOutlineDisabledByDefault className="mr-3" />
+          Delete
+        </button>
+      </div>
+    </div>
+  );
+
   return (
     <div className="p-4 bg-gray-50 min-h-screen">
       <div className="container mx-auto max-w-7xl">
-
         <Header
           title="Station Management"
-          buttons={[
-            hasPermision({ action: "create", resource: "station" }) && (
-              <button
-                key="Add Station"
-                onClick={handleOpenAddModal}
-                className="bg-accent hover:bg-accent-dark text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors"
-              >
-                <FaPlus />
-                <span>Add Station</span>
-              </button>
-            )
-          ].filter(Boolean) as React.ReactElement[]}
+          buttons={
+            [
+              hasPermision({ action: "create", resource: "station" }) && (
+                <button
+                  key="Add Station"
+                  onClick={handleOpenAddModal}
+                  className="bg-accent hover:bg-accent-dark text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors"
+                >
+                  <FaPlus />
+                  <span>Add Station</span>
+                </button>
+              ),
+            ].filter(Boolean) as React.ReactElement[]
+          }
           filters={
             <HeaderFilters
               filters={{
-                search: searchTerm
+                search: searchTerm,
               }}
               onFiltersChange={(e) => {
                 handleSearch(e.search!);
@@ -211,9 +363,10 @@ export default function Stations() {
                 key: "search",
               }}
               filterConfigs={[]}
-            />}
+            />
+          }
         />
-        <StationsTable
+        {/* <StationsTable
           stations={currentStations}
           currentPage={currentPage}
           totalPages={totalPages}
@@ -224,6 +377,18 @@ export default function Stations() {
           onEdit={handleEditStation}
           onDelete={handleDeleteStation}
           onSettings={handleSettinsStation}
+        /> */}
+
+        <DataTable
+          data={stations}
+          columns={columns}
+          pagination={pagination}
+          loading={isLoading}
+          error={error || undefined}
+          onPageChange={handlePageChange}
+          initialViewMode="list"
+          actions={actions}
+          renderGridItem={renderGridItem}
         />
         {isAddModalOpen && (
           <StationModal
@@ -234,7 +399,7 @@ export default function Stations() {
         )}
         {isSettingsModalOpen && (
           <StationSettingsModal
-            onSave={() => { }}
+            onSave={() => {}}
             onClose={() => {
               setIsSettingsModalOpen(false);
             }}
@@ -246,6 +411,21 @@ export default function Stations() {
             type={toastMessage.type}
             message={toastMessage.message}
             onClose={() => setToastMessage(null)}
+          />
+        )}
+
+        {confirmStatus && (
+          <ConfirmModal
+            message={
+              confirmStatus.nextStatus === "ACTIVE"
+                ? "Do you want to activate this client?"
+                : "Do you want to deactivate this client?"
+            }
+            onConfirm={() => {
+              handleConfirmStatus(confirmStatus.station);
+              setConfirmStatus(null);
+            }}
+            onCancel={() => setConfirmStatus(null)}
           />
         )}
       </div>

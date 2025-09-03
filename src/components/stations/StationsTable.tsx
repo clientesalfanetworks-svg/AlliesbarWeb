@@ -1,6 +1,5 @@
 import {
   FaEdit,
-  FaTrash,
   FaExclamationTriangle,
   FaChevronLeft,
   FaChevronRight,
@@ -182,7 +181,7 @@ export function StationsTable({
             hasPermision({
               action: "delete",
               resource: "station"
-            }) && (
+            }) && station._count?.inventories === 0 && (
               <button
                 className="text-red-600 hover:text-red-900 bg-red-100 hover:bg-red-200 p-2 rounded-lg transition-colors"
                 onClick={() => station.id !== undefined && onDelete(station.id)}

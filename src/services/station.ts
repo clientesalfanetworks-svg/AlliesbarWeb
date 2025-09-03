@@ -1,5 +1,6 @@
-import type { Station, StationCreate } from "@/core/models/station";
+import type { FilterStationDto, Station, StationCreate } from "@/core/models/station";
 import api from "./config/apiConfig";
+import { paginationService, type PaginatedResponse, type PaginationParams } from "./paginationService";
 
 class StationSrvice {
   async createStation(stationData: StationCreate): Promise<StationCreate> {
@@ -42,9 +43,9 @@ class StationSrvice {
     }
   }
 
-  async deleteStation(id: number): Promise<void> {
+  async changeStatus(id:number, {is_active}: {is_active:boolean}): Promise<void> {
     try {
-      await api.delete(`/station/${id}`);
+      await api.patch(`/station/${id}`,  { is_active } );
     } catch (error) {
       console.error(`Error deleting station with ID ${id}:`, error);
       throw error;
@@ -70,5 +71,23 @@ class StationSrvice {
       throw error;
     }
   }
+
+  
+    async getInventories<T>(
+      filters?: FilterStationDto & PaginationParams,
+    ): Promise<PaginatedResponse<T>> {
+      try {
+        return await paginationService.fetchPaginatedData<T>(
+          "/station/paginated",
+          filters || {},
+        );
+      } catch (error) {
+        console.error("Error fetching paginated inventories:", error);
+        throw error;
+      }
+    }
+
+
+  
 }
 export const stationService = new StationSrvice();
