@@ -420,12 +420,6 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
           permissions: [],
         },
         {
-          name: "Alerts",
-          path: "/alerts",
-          icon: FaBell,
-          permissions: [],
-        },
-        {
           name: "Settings",
           path: "/settings",
           icon: FaCog,

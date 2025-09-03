@@ -42,15 +42,14 @@ function App() {
               </LayeredProviders>
             }
           />
-            <Route
-                path="/forgotPassword"
-
-                element={
-                    <LayeredProviders features={[Feature.AUTH]} >
-                        <ForgotPassword />
-                    </LayeredProviders>
-                }
-            />
+          <Route
+            path="/forgotPassword"
+            element={
+              <LayeredProviders features={[Feature.AUTH]}>
+                <ForgotPassword />
+              </LayeredProviders>
+            }
+          />
         </Route>
         <Route element={<ProtectedRoute />}>
           <Route
@@ -233,9 +232,7 @@ function App() {
                     { action: "delete", resource: "inventory" },
                   ]}
                 >
-                  <LayeredProviders
-                    features={[ Feature.INVENTORY]}
-                  >
+                  <LayeredProviders features={[Feature.INVENTORY]}>
                     <LabelsInventory />
                   </LayeredProviders>
                 </RoleProtectedRoute>
@@ -245,7 +242,9 @@ function App() {
               path="/events"
               element={
                 <RoleProtectedRoute allowedPermissions={[]}>
-                  <Events />
+                  <LayeredProviders features={[Feature.EVENT]}>
+                    <Events />
+                  </LayeredProviders>
                 </RoleProtectedRoute>
               }
             />

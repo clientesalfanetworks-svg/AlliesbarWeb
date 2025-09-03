@@ -39,6 +39,13 @@ export function useUserData() {
     return 'U';
   };
 
+  const getLogo = () => {
+    if (userData?.clientLogo) {
+      return userData.clientLogo;
+    }
+    return null;
+  }
+
   // Obtener nombre para mostrar
   const getDisplayName = () => {
     if (userData?.name) {
@@ -54,5 +61,6 @@ export function useUserData() {
     handleViewProfile,
     getInitial,
     getDisplayName,
+    getLogo
   };
 }
