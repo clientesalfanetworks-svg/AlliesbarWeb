@@ -1,7 +1,9 @@
+
 import type { BottleStock } from "@/components/stations/StationSettingsModal";
 import { useStations } from "@/context/StationContext";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useMemo } from "react";
 import { useInfiniteScroll } from "./useInfiniteScroll";
+import { useDebounce } from "./useDebounce";
 
 interface Props {
   stationId: number;
@@ -17,21 +19,21 @@ const useStationSettings = ({ stationId, onClose, onSave }: Props) => {
   const [searchTerm, setSearchTerm] = useState("");
   const { fetchBottleSettingsById, updateStationStock } = useStations();
 
+  // Debounce del término de búsqueda
+  const debouncedSearchTerm = useDebounce(searchTerm, 300);
+
   // Función para fetch con paginación
   const fetchBottleData = useCallback(
     async (page: number, limit: number) => {
       const response = await fetchBottleSettingsById(stationId, page, limit);
 
       return {
-        items: response.data || response.items || response, // adaptarse a diferentes formatos de respuesta
+        items: response.items || [],
         pagination: response.pagination || {
           currentPage: page,
-          totalPages: Math.ceil(
-            (response.total || response.length || 0) / limit
-          ),
-          hasNextPage:
-            page < Math.ceil((response.total || response.length || 0) / limit),
-          totalItems: response.total || response.length || 0,
+          totalPages: Math.ceil((response.pagination?.totalItems || 0) / limit),
+          hasNextPage: response.pagination?.hasNextPage || false,
+          totalItems: response.pagination?.totalItems || 0,
         },
       };
     },
@@ -57,25 +59,31 @@ const useStationSettings = ({ stationId, onClose, onSave }: Props) => {
     }
   }, [stationId, reset]);
 
-  const filteredBottles = stockItems.filter((setting: any) => {
-    return setting.bottleClient.name
-      .toLowerCase()
-      .includes(searchTerm.toLowerCase());
-  });
+  // Filtrado optimizado con useMemo y debounce
+  const filteredBottles = useMemo(() => {
+    if (!debouncedSearchTerm.trim()) {
+      return stockItems;
+    }
+
+    const searchLower = debouncedSearchTerm.toLowerCase();
+    return stockItems.filter((setting: any) => {
+      return setting.bottleClient?.name?.toLowerCase().includes(searchLower);
+    });
+  }, [stockItems, debouncedSearchTerm]);
 
   // Función para obtener el valor efectivo (local o original)
-  const getEffectiveMinStock = (bottle: any) => {
+  const getEffectiveMinStock = useCallback((bottle: any) => {
     return localStockChanges[bottle.id] ?? bottle.min_stock;
-  };
+  }, [localStockChanges]);
 
-  const handleStockChange = (bottleStockId: number, minStock: number) => {
+  const handleStockChange = useCallback((bottleStockId: number, minStock: number) => {
     setLocalStockChanges((prev) => ({
       ...prev,
       [bottleStockId]: minStock,
     }));
-  };
+  }, []);
 
-  const handleSubmit = async () => {
+  const handleSubmit = useCallback(async () => {
     try {
       // Convertir cambios locales a formato de API
       const changedSettings = Object.entries(localStockChanges)
@@ -97,15 +105,19 @@ const useStationSettings = ({ stationId, onClose, onSave }: Props) => {
       await updateStationStock(stationId!, { data: changedSettings });
       onSave(changedSettings);
 
-      // Actualizar los stockItems localmente para reflejar los cambios guardados
-      // NO limpiar localStockChanges hasta que se refresquen los datos del servidor
+      // Limpiar cambios locales después de guardar exitosamente
+      setLocalStockChanges({});
 
-      // Opcional: Mostrar mensaje de éxito
       console.log("Changes saved successfully");
     } catch (error) {
       console.error("Error updating stock:", error);
     }
-  };
+  }, [localStockChanges, stockItems, stationId, updateStationStock, onSave]);
+
+  // Memoizar el valor de hasChanges
+  const hasChanges = useMemo(() => {
+    return Object.keys(localStockChanges).length > 0;
+  }, [localStockChanges]);
 
   return {
     searchTerm,
@@ -117,7 +129,8 @@ const useStationSettings = ({ stationId, onClose, onSave }: Props) => {
     hasMore,
     loadMore,
     getEffectiveMinStock,
-    hasChanges: Object.keys(localStockChanges).length > 0,
+    hasChanges,
   };
 };
+
 export default useStationSettings;
