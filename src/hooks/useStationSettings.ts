@@ -21,7 +21,7 @@ const useStationSettings = ({ stationId, onClose, onSave }: Props) => {
   const fetchBottleData = useCallback(
     async (page: number, limit: number) => {
       const response = await fetchBottleSettingsById(stationId, page, limit);
-    
+
       return {
         items: response.data || response.items || response, // adaptarse a diferentes formatos de respuesta
         pagination: response.pagination || {
@@ -46,7 +46,7 @@ const useStationSettings = ({ stationId, onClose, onSave }: Props) => {
     reset,
   } = useInfiniteScroll({
     fetchData: fetchBottleData,
-    limit: 2,
+    limit: 30,
   });
 
   // Reset cuando cambie la estación
