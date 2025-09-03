@@ -324,8 +324,8 @@ export default function Stations() {
           }}
           className="w-full flex items-center px-2 py-3 text-sm text-red-600 hover:bg-red-50"
         >
-          <MdOutlineDisabledByDefault className="mr-3" />
-          Delete
+          <MdOutlineChangeCircle className="mr-3" />
+          {station.is_active ? "Disable": "Active"}
         </button>
       </div>
     </div>
