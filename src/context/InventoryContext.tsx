@@ -168,6 +168,7 @@ export function InventoriesProvider({
     } catch (err) {
       setError("Error checking in inventory");
       console.error("Error checking in inventory:", err);
+      return undefined;
     } finally {
       setLoading(false);
     }
@@ -260,7 +261,13 @@ export function InventoriesProvider({
     }
   };
 
-  const restoreInventory = async (inventoryId: number, data: any) => {
+  const restoreInventory = async (
+    inventoryId: number, 
+    data: { 
+      reading_type?: "MANUAL" | "AUTOMATIC"; 
+      levelDetected?: number;
+    }
+  ) => {
     setLoading(true);
     clearMessages();
     try {
@@ -272,10 +279,11 @@ export function InventoriesProvider({
     } catch (err) {
       setError("Error restoring inventory");
       console.error("Error restoring inventory:", err);
+      return undefined;
     } finally {
       setLoading(false);
     }
-  }
+  };
 
   // Nueva función para obtener inventarios paginados (evita race conditions: solo la última respuesta aplica)
   const fetchPaginatedInventories = async (filters?: InventoryFilters) => {
@@ -359,12 +367,11 @@ export function InventoriesProvider({
     currentFilters,
     updateFilters,
     getInventoryActions,
-    inventoryActions,
     restoreInventory
   };
 
   return (
-    <InventoryContext.Provider value={value}>
+    <InventoryContext.Provider value={value as unknown as InventoryContextType}>
       {children}
     </InventoryContext.Provider>
   );

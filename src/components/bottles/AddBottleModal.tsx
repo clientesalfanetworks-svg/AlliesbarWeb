@@ -7,6 +7,7 @@ import {
   FaWineBottle,
   FaQrcode,
   FaCamera,
+  FaSpinner,
 } from "react-icons/fa";
 import AddBottleDetailsModal from "../inventory/AddBottleDetailsModal";
 import { Toast } from "@/components/ui/Toast";
@@ -61,6 +62,7 @@ export function AddBottleModal({
     photoScannerOpen,
     handlePhotoScanResult,
     handlePhotoScannerClose,
+    searchLoading,
   } = useAddBottleModal(open, onClose);
   // NUEVO: Estado para controlar el modal de impresión y los IDs de inventario recién creados
   const [printModalOpen, setPrintModalOpen] = React.useState(false);
@@ -270,7 +272,11 @@ export function AddBottleModal({
                       </label>
                       <div className="relative mb-2">
                         <span className="absolute left-3 top-2.5 text-gray-400">
-                          <FaSearch />
+                          {searchLoading ? (
+                            <FaSpinner className="animate-spin" />
+                          ) : (
+                            <FaSearch />
+                          )}
                         </span>
                         <input
                           type="text"
@@ -280,16 +286,28 @@ export function AddBottleModal({
                           className="pl-9 pr-3 py-2 border border-gray-300 rounded-md w-full focus:outline-none focus:ring-2 focus:ring-navy-700"
                         />
                       </div>
+
                       <div className="max-h-40 overflow-y-auto border border-gray-200 rounded-md">
-                        {filteredBottles.length === 0 ? (
+                        {searchLoading ? (
+                          <div className="flex justify-center items-center py-4 text-gray-400">
+                            <FaSpinner className="animate-spin mr-2" />
+                            Searching bottles...
+                          </div>
+                        ) : filteredBottles.length === 0 ? (
                           <div className="p-2 text-gray-400 text-sm">
-                            No bottles found
+                            {searchTerm.length > 0
+                              ? "No bottles found for your search"
+                              : "Type to search for bottles"}
                           </div>
                         ) : (
                           filteredBottles.map((bottle) => (
                             <button
                               key={bottle.id}
-                              className={`w-full text-left px-3 py-2 hover:bg-navy-50 ${selectedBottleId === String(bottle.id) ? "bg-amber-100 font-bold" : ""}`}
+                              className={`w-full text-left px-3 py-2 hover:bg-navy-50 ${
+                                selectedBottleId === String(bottle.id)
+                                  ? "bg-amber-100 font-bold"
+                                  : ""
+                              }`}
                               onClick={() =>
                                 handleBottleSelect(String(bottle.id) || "")
                               }
@@ -308,6 +326,7 @@ export function AddBottleModal({
                           ))
                         )}
                       </div>
+
                       {showAlert && selectedBottleId && (
                         <div className="mt-2 p-2 bg-green-100 text-green-800 rounded text-sm font-medium">
                           Bottle selected!

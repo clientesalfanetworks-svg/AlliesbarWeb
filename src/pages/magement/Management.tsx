@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import {  useState } from "react";
 import { FaExclamationTriangle, FaSpinner } from "react-icons/fa";
 import QRScanner from "@/components/ui/QrScanner";
 import { useInventories } from "@/context/InventoryContext";

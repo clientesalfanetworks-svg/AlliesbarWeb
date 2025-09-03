@@ -64,7 +64,7 @@ class InventoryLabelExportService {
             @media print {
               body { margin: 0; padding: 0; width: 58mm; }
               .labels-wrapper { display: block; width: 58mm; }
-              @page { size: 58mm auto; margin: 0; }
+              @page { size: 60mm 40mm; margin: 0; }
               .label-container { page-break-after: always; page-break-inside: avoid; height: auto; }
             }
             html, body { font-family: Arial, sans-serif; margin: 0; padding: 0; color: #000; width: 58mm; max-width: 58mm; }
