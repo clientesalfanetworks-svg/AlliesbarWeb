@@ -21,15 +21,15 @@ class StationSrvice {
     }
   }
 
-  // async getStations(): Promise<Station[]> {
-  //   try {
-  //     const response = await api.get("/station");
-  //     return response.data;
-  //   } catch (error) {
-  //     console.error("Error fetching stations:", error);
-  //     throw error;
-  //   }
-  // }
+  async getAllStations(): Promise<Station[]> {
+    try {
+      const response = await api.get("/station");
+      return response.data;
+    } catch (error) {
+      console.error("Error fetching stations:", error);
+      throw error;
+    }
+  }
 
   async getStationById(id: number): Promise<Station> {
     try {

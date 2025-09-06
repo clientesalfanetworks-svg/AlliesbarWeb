@@ -98,7 +98,7 @@ export const StationProvider: React.FC<{ children: React.ReactNode }> = ({
     setError(null);
     try {
       // Simulate fetching data
-      const response = await stationService.getStations(currentFilters);
+      const response = await stationService.getAllStations();
       setStations(response as unknown as Station[]);
     } catch (err) {
       setError("Error fetching stations");
