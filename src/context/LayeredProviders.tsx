@@ -12,6 +12,7 @@ import { PqrProvider } from "./PqrContext";
 import { RolesProvider } from "./RoleContext";
 import { ClientProvider } from "./ClientContext";
 import { EventsProvider } from "./EventContext";
+import { ConfigurationProvider } from "./ConfigurationContext";
 
 export enum Feature {
   SENSOR = "sensor",
@@ -27,6 +28,7 @@ export enum Feature {
   ROLE = "role",
   CLIENT = "client",
   EVENT = "event",
+  CONFIGURATION = "configuration",
 }
 
 type FeatureType = Feature;
@@ -94,6 +96,9 @@ export function LayeredProviders({
       case Feature.ROLE:
         content = <RolesProvider>{content}</RolesProvider>;
         break;
+      case Feature.CONFIGURATION:
+        content = <ConfigurationProvider>{content}</ConfigurationProvider>;
+        break;  
       default:
         console.error(`¡Feature desconocida: ${feature}!`);
         break;

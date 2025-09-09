@@ -57,6 +57,8 @@ interface DataTableProps<T> {
     onClick: (item: T) => void;
     icon: IconType;
   }[];
+  // NEW: allow callers to disable DataTable's default "view" button (keeps default true)
+  showDefaultViewButton?: boolean;
 }
 
 export const DataTable = <T extends Record<string, any>>({
@@ -76,6 +78,7 @@ export const DataTable = <T extends Record<string, any>>({
   showViewToggle = true,
   summaryData,
   actions = [],
+  showDefaultViewButton = true, // default true => backward compatible
 }: DataTableProps<T>) => {
   const isControlled = controlledViewMode !== undefined;
   const [internalViewMode, setInternalViewMode] = useState(initialViewMode);
@@ -223,17 +226,18 @@ export const DataTable = <T extends Record<string, any>>({
 
               {/* Action buttons */}
               <div className="mt-4 flex justify-end">
-                <button
-                  className="flex items-center space-x-1 bg-accent hover:bg-accent-dark text-white rounded-lg px-3 py-2 text-sm transition-colors"
-
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onRowClick && onRowClick(item);
-                  }}
-                  aria-label="View details"
-                >
-                  <FaEye />
-                </button>
+                {showDefaultViewButton && onRowClick && (
+                  <button
+                    className="flex items-center space-x-1 bg-accent hover:bg-accent-dark text-white rounded-lg px-3 py-2 text-sm transition-colors"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onRowClick && onRowClick(item);
+                    }}
+                    aria-label="View details"
+                  >
+                    <FaEye />
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -292,20 +296,33 @@ export const DataTable = <T extends Record<string, any>>({
                   ))}
                   {actionColumn && (
                     <td className="px-4 py-4 whitespace-nowrap text-right text-sm font-medium flex items-center justify-end space-x-2">
-                      {[ ...actions,].map((action, index) => (
-                        <Tooltip key={index} text={action.label}>
-                          <button
-                            className="text-accent hover:text-accent-dark hover:cursor-pointer"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              action.onClick(item);
-                            }}
-                          >
-                            <action.icon className="text-xl" aria-label={action.label} />
-                          </button>
-                        </Tooltip>
-                      ))}
+                      {(() => {
+                        const providedActions = actions || [];
+                        // detect if caller already provided a "view" action (by label or icon)
+                        const hasViewAction = providedActions.some(a =>
+                          (a.label && a.label.toLowerCase().includes("view")) || a.icon === IoMdEye
+                        );
 
+                        const defaultView = showDefaultViewButton && onRowClick
+                          ? [{ label: "View Details", onClick: (it: any) => onRowClick && onRowClick(it), icon: IoMdEye }]
+                          : [];
+
+                        const effectiveActions = hasViewAction ? providedActions : [...defaultView, ...providedActions];
+
+                        return effectiveActions.map((action, index) => (
+                          <Tooltip key={index} text={action.label}>
+                            <button
+                              className="text-accent hover:text-accent-dark hover:cursor-pointer"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                action.onClick(item);
+                              }}
+                            >
+                              <action.icon className="text-xl" aria-label={action.label} />
+                            </button>
+                          </Tooltip>
+                        ));
+                      })()}
                     </td>
                   )}
                 </tr>

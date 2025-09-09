@@ -338,7 +338,9 @@ function App() {
               path="/settings"
               element={
                 <RoleProtectedRoute allowedPermissions={[]}>
-                  <Settings />
+                  <LayeredProviders features={[Feature.CONFIGURATION]}>
+                    <Settings />
+                  </LayeredProviders>
                 </RoleProtectedRoute>
               }
             />
