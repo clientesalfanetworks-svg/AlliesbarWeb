@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { useStations } from "@/context/StationContext";
 import { Toast } from "@/components/ui/Toast";
-import { StationsTable } from "@/components/stations/StationsTable";
 import { StationModal } from "@/components/stations/StationModal";
 import { StationSettingsModal } from "@/components/stations/StationSettingsModal";
 import type { Station } from "@/core/models/station";
@@ -11,7 +10,6 @@ import {
   FaCalendarAlt,
   FaClock,
   FaEdit,
-  FaEllipsisV,
   FaPlus,
   FaRegEdit,
 } from "react-icons/fa";
@@ -21,7 +19,6 @@ import DataTable from "@/components/ui/tables/DataTable";
 import { IoMdSettings } from "react-icons/io";
 import {
   MdOutlineChangeCircle,
-  MdOutlineDisabledByDefault,
 } from "react-icons/md";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 

@@ -24,7 +24,11 @@ interface StationContextType {
   error: string | null;
   fetchStations: () => Promise<void>;
   fetchStationById: (id: number) => Promise<void>;
-  fetchBottleSettingsById: (id: number) => Promise<any>;
+  fetchBottleSettingsById: (
+    id: number,
+    page: number,
+    limit: number
+  ) => Promise<any>;
   createStation: (stationData: StationCreate) => Promise<StationCreate>;
   updateStation: (
     id: number,
@@ -94,8 +98,8 @@ export const StationProvider: React.FC<{ children: React.ReactNode }> = ({
     setError(null);
     try {
       // Simulate fetching data
-      const response = await stationService.getStations();
-      setStations(response);
+      const response = await stationService.getAllStations();
+      setStations(response as unknown as Station[]);
     } catch (err) {
       setError("Error fetching stations");
       console.error(err);
@@ -119,11 +123,19 @@ export const StationProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   };
 
-  const fetchBottleSettingsById = async (id: number) => {
+  const fetchBottleSettingsById = async (
+    id: number,
+    page: number,
+    limit: number
+  ) => {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await stationService.fetchSettingsBottleById(id);
+      const response = await stationService.fetchSettingsBottleById(
+        id,
+        page,
+        limit
+      );
       return response;
     } catch (err) {
       setError(`Error fetch bottle settings with station ID: ${id}`);
@@ -240,7 +252,7 @@ export const StationProvider: React.FC<{ children: React.ReactNode }> = ({
 
       // indicar carga para la llamada actual
       setIsLoading(true);
-      const response = await stationService.getInventories(cleanedFilters);
+      const response = await stationService.getStations(currentFilters);
 
       // Si entre el envío y la respuesta hubo otra llamada, descartamos esta respuesta
       if (requestId !== lastRequestIdRef.current) {
