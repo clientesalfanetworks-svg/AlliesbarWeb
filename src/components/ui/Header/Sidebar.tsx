@@ -18,6 +18,7 @@ import {
   FaChartPie,
   FaChevronDown,
   FaQrcode,
+  FaTruckLoading,
 } from "react-icons/fa";
 import type { IconType } from "react-icons";
 import { useUser } from "@/hooks/useUser";
@@ -409,6 +410,12 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
           path: "/users",
           icon: FaUsers,
           permissions: [{ action: "read", resource: "user" }],
+        },
+        {
+          name: "Suppliers",
+          path: "/suppliers",
+          icon: FaTruckLoading,
+          permissions: [],
         },
         {
           name: "Stations",

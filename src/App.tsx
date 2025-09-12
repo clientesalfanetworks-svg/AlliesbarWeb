@@ -24,6 +24,7 @@ import Pqr from "./pages/pqrs/Pqr";
 import Roles from "./pages/roles/Roles";
 import ForgotPassword from "@/pages/auth/ForgotPassword.tsx";
 import Client from "./pages/client/Client";
+import Suppliers from "./pages/suppliers/Suppliers";
 
 function App() {
   const { user } = useUser();
@@ -248,6 +249,19 @@ function App() {
                 </RoleProtectedRoute>
               }
             />
+
+            <Route
+            path="/suppliers"
+            element={
+              <RoleProtectedRoute
+                allowedPermissions={[]}
+              >
+                <LayeredProviders features={[Feature.SUPPLIERS]}>
+                  <Suppliers />
+                </LayeredProviders>
+              </RoleProtectedRoute>
+            }
+          />
             <Route
               path="/users"
               element={

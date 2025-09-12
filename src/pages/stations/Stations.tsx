@@ -43,14 +43,12 @@ export default function Stations() {
     stations,
     isLoading,
     error,
-    fetchStations,
     createStation,
     updateStation,
     changeStatus,
     clearError,
     pagination,
     currentFilter,
-    successMessage,
     fetchPaginatedStations,
   } = useStations();
 
