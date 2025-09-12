@@ -102,6 +102,7 @@ function App() {
                       Feature.STATION,
                       Feature.INVENTORY_LABEL,
                       Feature.BOTTLES_CLIENT,
+                      Feature.SUPPLIERS
                     ]}
                   >
                     <Inventory />
