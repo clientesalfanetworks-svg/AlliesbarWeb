@@ -20,7 +20,7 @@ interface BottlesCatalogContextType {
     limit?: number;
     activatePaginated?: boolean;
     filters?: Record<string, any>;
-  }) => Promise<void>;
+  }) => Promise<any>;
   pagination: any | null;
   createBottle: (user: Omit<Bottle, "id">) => Promise<Bottle>;
   updateBottle: (id: number, data: UpdateBottlePayload) => Promise<any>;
@@ -116,6 +116,7 @@ export function BottlesCatalogProvider({
 
         setBottles(items);
         setPagination(data?.pagination ?? null);
+        return data;
       } catch (err: any) {
         console.error("Error fetching bottles:", err);
         setError(err?.message || "Error fetching bottles");
@@ -147,7 +148,8 @@ export function BottlesCatalogProvider({
       activatePaginated?: boolean;
       filters?: Record<string, any>;
     }) => {
-      await fetchBottles(options);
+      const data =  await fetchBottles(options);
+      return data;
     },
     [fetchBottles]
   );
