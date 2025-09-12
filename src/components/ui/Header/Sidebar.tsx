@@ -340,7 +340,10 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
           name: "Dashboard",
           path: "/dashboard",
           icon: FaHome,
-          permissions: []
+          permissions: [
+            {action: "read", resource: "dashboard", isSuperAdmin: true}, 
+            {action: "read", resource: "dashboard", isSuperAdmin: false}
+          ]
         },
         {
           name: "Inventory",

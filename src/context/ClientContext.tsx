@@ -122,6 +122,7 @@ export function ClientProvider({ children }: { children: React.ReactNode }) {
       setClients(response.items || []);
       setPagination(response.pagination || {});
       if (filters) setCurrentFilters(filters);
+      return response;
     } catch (err) {
       if (requestId === lastRequestIdRef.current) {
         setError("Error al obtener clientes paginados");

@@ -113,7 +113,7 @@ function App() {
               element={
                 <RoleProtectedRoute allowedPermissions={[]}>
                   <LayeredProviders
-                    features={[Feature.INVENTORY, Feature.NOTIFICATION]}
+                    features={[Feature.INVENTORY, Feature.NOTIFICATION, Feature.PQR,Feature.CLIENT, Feature.CATALOG]}
                   >
                     <Dashboard />
                   </LayeredProviders>
