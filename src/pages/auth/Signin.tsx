@@ -228,7 +228,7 @@ export default function Signin() {
           {!isAdminMode && (
             <p className="text-sm text-gray-500 mt-4 text-center">
               Need help?{" "}
-              <a href="#" className="text-navy-700 hover:underline">
+              <a href="https://smart.alliesbar.com/contact " className="text-navy-700 hover:underline">
                 Contact the administrator
               </a>
             </p>
