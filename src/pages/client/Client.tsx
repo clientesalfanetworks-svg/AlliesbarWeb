@@ -42,10 +42,15 @@ export default function ClientPage() {
     currentFilters.limit,
     currentFilters.sortBy,
     currentFilters.search,
+    currentFilters.name,     // Add these filter dependencies
+    currentFilters.email,    // Add these filter dependencies
+    currentFilters.city,     // Add these filter dependencies
+    currentFilters.status,   // Add these filter dependencies
   ]);
 
   // Handle filter changes
   const handleFilterChange = (newFilters: any) => {
+    // Reset page to 1 when filters change
     updateFilters({ ...currentFilters, ...newFilters, page: 1 });
   };
 
@@ -178,20 +183,23 @@ export default function ClientPage() {
   ];
 
   const filterFields = [
-    { key: "name", label: "Name" },
-    { key: "email", label: "Email" },
-    { key: "city", label: "City" },
+    { key: "name", label: "Name",},
+    { key: "email", label: "Email", },
+    { key: "city", label: "City",},
     {
       key: "status",
-      label: "Status",
-      type: "select",
+      label: "Status", 
+      type: "select" as const,
       options: [
-        { value: "", label: "All" },
+        { value: "", label: "All Status" },
         { value: "ACTIVE", label: "Active" },
         { value: "INACTIVE", label: "Inactive" },
       ],
     },
-    { key: "search", label: "Search", placeholder: "Search..." },
+    { 
+      key: "search", 
+      label: "Global Search", 
+    },
   ];
 
   return (

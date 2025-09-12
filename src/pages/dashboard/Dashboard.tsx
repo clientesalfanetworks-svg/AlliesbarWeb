@@ -473,7 +473,7 @@ export default function Dashboard() {
                 </div>
               </a>
               
-              <a href="/bottles" className="bg-white p-4 rounded-lg shadow-md border border-gray-100 hover:border-purple-300 transition flex items-center">
+              <a href="/catalog" className="bg-white p-4 rounded-lg shadow-md border border-gray-100 hover:border-purple-300 transition flex items-center">
                 <div className="bg-purple-100 p-3 rounded-full mr-4">
                   <FaWineBottle className="text-purple-500" size={20} />
                 </div>
