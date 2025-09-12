@@ -3,8 +3,57 @@ import { ReadingType } from '@/core/models/inventory';
 import { useBottleClient } from '@/context/BottleClientContext';
 import { useInventories } from '@/context/InventoryContext';
 import { useDebouncedCallback } from 'use-debounce'; // Asegúrate de tener esta dependencia instalada
+import { useSuppliers } from '@/context/SupplierContext';
 
 export function useAddBottleModal(open: boolean, onClose: () => void) {
+  // --- Supplier & Invoice states moved here ---
+  const {
+    suppliers,
+    loading: suppliersLoading,
+    fetchPaginatedSuppliers,
+  } = useSuppliers();
+
+  const [selectedSupplierId, setSelectedSupplierId] = useState<string>("");
+  const [invoiceNumber, setInvoiceNumber] = useState<string>("");
+  const [supplierSearchTerm, setSupplierSearchTerm] = useState<string>("");
+  const [showSupplierAlert, setShowSupplierAlert] = useState(false);
+
+  const filteredSuppliers = ReactLikeSlice(suppliers);
+
+  // small helper to avoid adding React import here - implement slice inline
+  function ReactLikeSlice(list: any[]) {
+    return Array.isArray(list) ? list.slice(0, 20) : [];
+  }
+
+  // Debounced supplier search
+  useEffect(() => {
+    const term = supplierSearchTerm.trim();
+    const handler = setTimeout(() => {
+      if (term.length === 0) {
+        fetchPaginatedSuppliers({ search: "", page: 1, limit: 10 });
+      } else {
+        fetchPaginatedSuppliers({ search: term, page: 1, limit: 20 });
+      }
+    }, 300);
+    return () => clearTimeout(handler);
+  }, [supplierSearchTerm, fetchPaginatedSuppliers]);
+
+  // initial fetch suppliers when modal opens
+  useEffect(() => {
+    if (open) {
+      fetchPaginatedSuppliers();
+    }
+  }, [open, fetchPaginatedSuppliers]);
+
+  const handleSupplierSelect = (supplierId: string) => {
+    setSelectedSupplierId(supplierId);
+    setShowSupplierAlert(true);
+    setTimeout(() => setShowSupplierAlert(false), 2000);
+  };
+
+  const canProceedToBottleSelection = !!selectedSupplierId && !!invoiceNumber.trim();
+  // --- end supplier/invoice moved code ---
+
   const { getPaginatedBottles, loading: clientLoading } = useBottleClient();
   const { createInventory, loading: invLoading } = useInventories();
   const [bottles, setBottles] = useState<any[]>([]);
@@ -42,15 +91,15 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
   // Función debounced para buscar botellas en el servidor cuando el usuario escribe
   const debouncedSearch = useDebouncedCallback(async (term: string) => {
     if (!term || term.length < 2) return; // No buscar con términos muy cortos
-    
+
     setSearchLoading(true);
     try {
-      const response = await getPaginatedBottles({ 
-        search: term, 
-        page: 1, 
-        limit: 20 
+      const response = await getPaginatedBottles({
+        search: term,
+        page: 1,
+        limit: 20
       });
-      
+
       if (response && Array.isArray(response.items)) {
         setBottles(response.items);
       }
@@ -71,7 +120,7 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
   // Manejador para el cambio en el input de búsqueda
   const handleSearchChange = useCallback((term: string) => {
     setSearchTerm(term);
-    
+
     // Si se borra la búsqueda, volver a cargar las botellas iniciales
     if (!term || term.length < 2) {
       getPaginatedBottles({ page: 1, limit: 50 })
@@ -150,6 +199,9 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
         sale_price: Number(confirmationData.sale_price),
         cost: Number(confirmationData.cost),
         reading_type: ReadingType.MANUAL,
+        ...(confirmationData.invoice_number && { invoice_number: confirmationData.invoice_number }),
+        ...(confirmationData.id_supplier && { id_supplier: Number(confirmationData.id_supplier) }),
+
       });
       if (typeof result !== 'object' || result === null) {
         resetAndClose();
@@ -213,6 +265,20 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
     setDetailsOpen(true);
   };
 
+  // Nueva función para guardar inventario desde datos específicos
+  const saveInventoryFromData = async (data: any) => {
+    return await createInventory({
+      id_bottle: Number(data.id_bottle),
+      id_station: Number(data.id_station),
+      quantity: Number(data.quantity),
+      sale_price: Number(data.sale_price),
+      cost: Number(data.cost),
+      reading_type: ReadingType.MANUAL,
+      ...(data.invoice_number && { invoice_number: data.invoice_number }),
+      ...(data.id_supplier && { id_supplier: Number(data.id_supplier) }),
+    });
+  };
+
   return {
     mode,
     setMode,
@@ -235,6 +301,20 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
     manualSectionRef,
     filteredBottles,
     searchLoading, // Nuevo estado exportado
+    // supplier/invoice exports
+    suppliers,
+    suppliersLoading,
+    fetchPaginatedSuppliers,
+    filteredSuppliers,
+    selectedSupplierId,
+    setSelectedSupplierId,
+    invoiceNumber,
+    setInvoiceNumber,
+    supplierSearchTerm,
+    setSupplierSearchTerm,
+    showSupplierAlert,
+    handleSupplierSelect,
+    canProceedToBottleSelection,
     handleManualClick,
     handleQRClick,
     handlePhotoClick,
@@ -251,5 +331,6 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
     photoScannerOpen,
     handlePhotoScanResult,
     handlePhotoScannerClose,
+    saveInventoryFromData, // Nueva función
   };
 }

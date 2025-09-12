@@ -15,6 +15,7 @@ export interface Inventory {
   cost: number;
   current_cost: number;
   id_station: number;
+  invoice_number?: string;
   createdAt?: string;
   updatedAt?: string;
   bottle?: {
@@ -69,6 +70,8 @@ export interface createInventory {
   quantity: number;
   sale_price: number;
   cost: number;
+  invoice_number?: string;
+  id_supplier?: number;
 }
 
 export enum InventoryStatus {
