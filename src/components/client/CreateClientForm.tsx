@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { COUNTRIES } from "@/data/countries";
 import { Select } from "@/components/ui/Select";
 import { FaUserTie, FaImage } from "react-icons/fa";
+import ImageView from "@/components/ui/ImageView";
 
 export interface CreateClientFormProps {
   open: boolean;
@@ -80,7 +81,10 @@ export const CreateClientForm: React.FC<CreateClientFormProps> = ({
 
   useEffect(() => {
     reset(getInitialFormData(initialData));
-  }, [initialData, open, reset]);
+    if (!logoFile) {
+      setLogoPreview(initialData?.logo || null);
+    }
+  }, [initialData, open, reset, logoFile]);
 
   if (!open) return null;
 
@@ -90,8 +94,24 @@ export const CreateClientForm: React.FC<CreateClientFormProps> = ({
         {/* Improved Header */}
         <div className="bg-navy-700 text-white p-6 rounded-t-lg flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-white/20 rounded-lg">
-              <FaUserTie className="text-2xl" />
+            <div className="p-2 bg-white/20 rounded-lg flex items-center justify-center">
+              {logoFile ? (
+                // local file preview (blob URL)
+                <img
+                  src={logoPreview!}
+                  alt="Logo"
+                  className="w-10 h-10 rounded-lg object-cover"
+                />
+              ) : logoPreview ? (
+                // server image path -> let ImageView fetch it (calls API)
+                <ImageView
+                  src={logoPreview}
+                  alt="Logo"
+                  className="w-10 h-10 rounded-lg object-cover"
+                />
+              ) : (
+                <FaUserTie className="text-2xl" />
+              )}
             </div>
             <div>
               <h2 className="text-2xl font-bold">
@@ -129,15 +149,17 @@ export const CreateClientForm: React.FC<CreateClientFormProps> = ({
               error={getFieldState("name", formState).error}
               value={watch("name")}
             />
-            <FloatingInput
-              id={`email-${open ? "modal" : "form"}`}
-              label="Email"
-              registration={register("email", { required: true })}
-              required
-              error={getFieldState("email", formState).error}
-              type="email"
-              value={watch("email")}
-            />
+            {!initialData && (
+              <FloatingInput
+                id={`email-${open ? "modal" : "form"}`}
+                label="Email"
+                registration={register("email", { required: true })}
+                required
+                error={getFieldState("email", formState).error}
+                type="email"
+                value={watch("email")}
+              />
+            )}
             <Select
               name="country_code"
               value={watch("country_code")}
@@ -169,11 +191,19 @@ export const CreateClientForm: React.FC<CreateClientFormProps> = ({
                 onClick={() => document.getElementById("logo-upload")?.click()}
               >
                 {logoPreview ? (
-                  <img
-                    src={logoPreview}
-                    alt="Logo preview"
-                    className="w-24 h-24 object-cover rounded-xl mb-2"
-                  />
+                  logoFile ? (
+                    <img
+                      src={logoPreview}
+                      alt="Logo preview"
+                      className="w-24 h-24 object-cover rounded-xl mb-2"
+                    />
+                  ) : (
+                    <ImageView
+                      src={logoPreview}
+                      alt="Logo preview"
+                      className="w-24 h-24 object-cover rounded-xl mb-2"
+                    />
+                  )
                 ) : (
                   <div className="flex flex-col items-center">
                     <FaImage className="text-4xl text-accent mb-2" />
