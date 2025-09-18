@@ -257,12 +257,44 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
     setDetailsOpen(true);
   };
 
-  const handlePhotoScanResult = (bottleId: string) => {
+  const handlePhotoScanResult = async (barcode: string) => {
+    // cerrar scanner y volver a modo neutral
     setPhotoScannerOpen(false);
-    setSelectedBottleId(bottleId);
-    setShowAlert(true);
-    setCurrentStep(2);
-    setDetailsOpen(true);
+    setMode(null);
+
+    if (!barcode) return;
+
+    setSearchLoading(true);
+    try {
+      // Buscar usando el endpoint paginado de client-bottle por barcode
+      const resp = await getPaginatedBottles({
+        barcode: barcode,
+        activatePaginated: false,
+        page: 1,
+        limit: 20,
+      });
+
+      const items = Array.isArray(resp.items) ? resp.items : [];
+
+      if (items.length > 0) {
+        const found = items[0];
+        // seleccionar la primera coincidencia y abrir detalles (igual que QR)
+        setSelectedBottleId(String(found.id));
+        setShowAlert(true);
+        setCurrentStep(2);
+        setDetailsOpen(true);
+      } else {
+        // sin resultados — indicar brevemente al usuario
+        setShowAlert(true);
+        setTimeout(() => setShowAlert(false), 2000);
+      }
+    } catch (err) {
+      console.error("Error searching bottle by UPC:", err);
+      setShowAlert(true);
+      setTimeout(() => setShowAlert(false), 2000);
+    } finally {
+      setSearchLoading(false);
+    }
   };
 
   // Nueva función para guardar inventario desde datos específicos

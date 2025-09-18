@@ -10,7 +10,6 @@ import AddBottleDetailsModal from "../inventory/AddBottleDetailsModal";
 import { Toast } from "@/components/ui/Toast";
 import { useAddBottleModal } from "@/hooks/useAddBottleModal";
 import QrScannerModal from "@/components/ui/QrScanner";
-import PhotoQrScannerModal from "@/components/ui/PhotoQrScannerModal";
 import { inventoryLabelExportService } from "@/services/inventoryLabelExportService";
 import { inventoryLabelService } from "@/services/inventoryLabelService";
 import SupplierSection from "./SupplierSection";
@@ -18,6 +17,7 @@ import BottleMethodButtons from "./BottleMethodButtons";
 import ManualBottleSearch from "./ManualBottleSearch";
 import PrintLabelsModal from "./PrintLabelsModal";
 import PendingLoadsModal from "./PendingLoadsModal";
+import UpcScanner from "../labels/UpcScannerModal";
 
 interface AddBottleModalProps {
   open: boolean;
@@ -355,7 +355,7 @@ export function AddBottleModal({
         onResult={handleQrScanResult}
       />
       {/* Photo QR Scanner Modal */}
-      <PhotoQrScannerModal
+      <UpcScanner
         open={photoScannerOpen}
         onClose={handlePhotoScannerClose}
         onResult={handlePhotoScanResult}

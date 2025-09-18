@@ -39,6 +39,10 @@ export interface Inventory {
     id_user: number;
     global_id: number;
   };
+  supplier:{
+    id: number;
+    name:string;
+  },
   station?: {
     id: number;
     type: string;
@@ -61,6 +65,7 @@ export interface FilterInventoryDto {
   discharge_date_end?: string;
   search?: string;
   activatePaginated?: boolean;
+  invoice_number?: string;
 }
 
 export interface createInventory {
