@@ -140,9 +140,9 @@ export default function Dashboard() {
     });
 
     setStatusDistribution([
-      { name: "Buen nivel", value: good, color: COLORS.good },
-      { name: "Nivel bajo", value: low, color: COLORS.low },
-      { name: "Nivel crítico", value: critical, color: COLORS.critical },
+      { name: "Good level", value: good, color: COLORS.good },
+      { name: "Low level", value: low, color: COLORS.low },
+      { name: "Critical level", value: critical, color: COLORS.critical },
     ]);
 
     // Datos para el gráfico de niveles de botellas
@@ -334,7 +334,7 @@ export default function Dashboard() {
         const respTotal = (resp as any)?.pagination?.totalItems;
         pqrsTotal = String(respTotal || 0);
       } catch (e) {
-        console.error("Error loading PQRs:", e);
+        console.error("Error loading Registratition request:", e);
       }
 
       // Clients
@@ -431,7 +431,7 @@ export default function Dashboard() {
             />
             
             <SummaryCard
-              title="Total PQRs"
+              title="Total Registratition request"
               value={adminStats.totalPqrs}
               subtitle="Support requests"
               icon={<FaBoxOpen className="text-emerald-500" size={20} />}
@@ -468,7 +468,7 @@ export default function Dashboard() {
                   <FaBoxOpen className="text-emerald-500" size={20} />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-gray-800">Manage PQRs</h3>
+                  <h3 className="font-semibold text-gray-800">Manage Registratition request</h3>
                   <p className="text-sm text-gray-500">Review support requests</p>
                 </div>
               </a>

@@ -50,7 +50,7 @@ export function PqrProvider({ children }: { children: React.ReactNode }) {
       const data = await service.getPqrData();
       setPqrs(data);
     } catch (err: any) {
-      setError("Error fetching PQR data");
+      setError("Error fetching Registratition request data");
     } finally {
       setLoading(false);
     }
@@ -66,7 +66,7 @@ export function PqrProvider({ children }: { children: React.ReactNode }) {
       setPqrs(data.items);
       return data;
     } catch (err: any) {
-      setError("Error fetching paginated PQRs");
+      setError("Error fetching paginated Registratition request");
       throw err;
     } finally {
       setLoading(false);
@@ -81,7 +81,7 @@ export function PqrProvider({ children }: { children: React.ReactNode }) {
       setCurrentPqr(data);
       return data;
     } catch (err: any) {
-      setError("Error fetching PQR by ID");
+      setError("Error fetching Registratition request by ID");
       throw err;
     } finally {
       setLoading(false);
@@ -93,10 +93,10 @@ export function PqrProvider({ children }: { children: React.ReactNode }) {
     clearMessages();
     try {
       const result = await service.createPqr(data);
-      setSuccessMessage("PQR creado correctamente");
+      setSuccessMessage("Registratition request creado correctamente");
       return result;
     } catch (err: any) {
-      setError("Error creando PQR");
+      setError("Error creando Registratition request");
       throw err;
     } finally {
       setLoading(false);
@@ -108,11 +108,11 @@ export function PqrProvider({ children }: { children: React.ReactNode }) {
     clearMessages();
     try {
       const result = await service.updatePqr(id, data);
-      setSuccessMessage("PQR actualizado correctamente");
+      setSuccessMessage("Registratition request actualizado correctamente");
       await fetchPqrs();
       return result;
     } catch (err: any) {
-      setError("Error actualizando PQR");
+      setError("Error actualizando Registratition request");
       throw err;
     } finally {
       setLoading(false);
@@ -124,10 +124,10 @@ export function PqrProvider({ children }: { children: React.ReactNode }) {
     clearMessages();
     try {
       await service.deletePqr(id);
-      setSuccessMessage("PQR eliminado correctamente");
+      setSuccessMessage("Registratition request eliminado correctamente");
       await fetchPqrs();
     } catch (err: any) {
-      setError("Error eliminando PQR");
+      setError("Error eliminando Registratition request");
       throw err;
     } finally {
       setLoading(false);
