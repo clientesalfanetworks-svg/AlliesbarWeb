@@ -7,6 +7,7 @@ import autoTable from 'jspdf-autotable';
 export enum ReportType {
   INVENTORY = "inventory",
   INCOMING = "incoming",
+  INVOICE = "invoice",
 }
 
 export type ExportFormat = "pdf" | "excel";
@@ -26,7 +27,7 @@ export function useReportExport() {
   const [isExporting, setIsExporting] = useState(false);
   const [exportFormat, setExportFormat] = useState<ExportFormat>("pdf");
   const [dateRange, setDateRange] = useState<{ start?: Date; end?: Date }>({});
-  
+
   // Estado para controlar la inicialización y evitar llamadas múltiples
   const [isInitialized, setIsInitialized] = useState(false);
   const [isLoadingData, setIsLoadingData] = useState(true);
@@ -69,10 +70,10 @@ export function useReportExport() {
   // Función controlada para cambiar el tipo de reporte
   const handleReportChange = async (reportType: ReportType) => {
     if (!isInitialized || isLoadingData) return;
-    
+
     setSelectedReport(reportType);
     setIsLoadingData(true);
-    
+
     try {
       let filters: {
         activatePaginated: boolean;
@@ -80,6 +81,7 @@ export function useReportExport() {
         limit: number;
         discharge_date?: string;
         discharge_date_end?: string;
+        invoice_number?: string;
       } = {
         activatePaginated: false,
         page: 1,
@@ -101,6 +103,20 @@ export function useReportExport() {
         };
       }
 
+      // For invoice report: only fetch if there is an invoice_number in currentFilters
+      if (reportType === ReportType.INVOICE) {
+        const invoice = (currentFilters && (currentFilters as any).invoice_number) || undefined;
+        if (!invoice) {
+          // nothing to fetch until user provides invoice number via filters
+          setIsLoadingData(false);
+          return;
+        }
+        filters = {
+          ...filters,
+          invoice_number: invoice,
+        };
+      }
+
       // Una sola llamada por cambio de reporte, sin modificar filtros globales
       await fetchPaginatedInventories(filters);
     } catch (error) {
@@ -113,10 +129,10 @@ export function useReportExport() {
   // Función controlada para cambiar el rango de fechas
   const handleDateRangeChange = async (start?: Date, end?: Date) => {
     if (!isInitialized || isLoadingData || selectedReport !== ReportType.INCOMING) return;
-    
+
     setDateRange({ start, end });
     setIsLoadingData(true);
-    
+
     try {
       const startDateStr = start ? start.toISOString().split("T")[0] : undefined;
       const endDateStr = end ? end.toISOString().split("T")[0] : undefined;
@@ -141,7 +157,7 @@ export function useReportExport() {
   // Función controlada para cambiar filtros de búsqueda y estado
   const handleFilterChange = async (filterUpdates: any) => {
     if (!isInitialized || isLoadingData) return;
-    
+
     setIsLoadingData(true);
     try {
       const newFilters = {
@@ -185,6 +201,21 @@ export function useReportExport() {
             : "N/A",
         }));
         reportTitle = "General Inventory Report";
+      } else if (selectedReport === ReportType.INVOICE) {
+        dataToExport = inventories.map((item) => ({
+          ID: item.id,
+          Bottle: item.bottle?.name || "N/A",
+          Brand: item.bottle?.brand || "N/A",
+          supplier: item.supplier.name || "N/A",
+          "Invoice #": item.invoice_number || "N/A",
+          "Date Added": item.createdAt ? new Date(item.createdAt).toLocaleDateString() : "N/A",
+          "User Registered": item.user?.name || "N/A",
+          "Sale Price": `$${item.sale_price || 0}`,
+          "Current Cost": `$${item.current_cost || 0}`,
+          Cost: `$${item.cost || 0}`,
+        }));
+        const invoiceLabel = (currentFilters && (currentFilters as any).invoice_number) || (inventories[0] && (inventories[0].invoice_number));
+        reportTitle = invoiceLabel ? `Invoice ${invoiceLabel} Report` : "Invoice Report";
       } else {
         // ReportType.INCOMING
         dataToExport = inventories.map((item) => ({

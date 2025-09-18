@@ -19,6 +19,13 @@ export const ReportFilters: React.FC<ReportFiltersProps> = ({
   onDateRangeChange,
   isLoading
 }) => {
+  const [invoiceInput, setInvoiceInput] = React.useState<string>(currentFilters?.invoice_number || "");
+
+  // keep local input in sync if currentFilters updates externally
+  React.useEffect(() => {
+    setInvoiceInput(currentFilters?.invoice_number || "");
+  }, [currentFilters?.invoice_number]);
+
   return (
     <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 mb-4 w-full min-w-0">
       <h2 className="text-lg font-medium text-gray-700 mb-4">Report Filters</h2>
@@ -54,6 +61,39 @@ export const ReportFilters: React.FC<ReportFiltersProps> = ({
               onChange={(e) => onFilterChange({ search: e.target.value || undefined })}
               disabled={isLoading}
             />
+          </div>
+        </div>
+      ) : reportType === ReportType.INVOICE ? (
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Invoice Number</label>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                className="flex-1 bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-accent focus:border-accent block w-full p-2.5"
+                placeholder="Enter invoice number (e.g. F12345)"
+                value={invoiceInput}
+                onChange={(e) => setInvoiceInput(e.target.value)}
+                disabled={isLoading}
+              />
+              <button
+                className="bg-accent text-white px-3 py-2 rounded-lg text-sm disabled:opacity-70"
+                onClick={() => onFilterChange({ invoice_number: invoiceInput ? invoiceInput.trim() : undefined })}
+                disabled={isLoading || invoiceInput.trim() === ""}
+              >
+                Search
+              </button>
+              <button
+                className="flex items-center px-3 py-2 text-sm text-gray-600 hover:text-gray-800"
+                onClick={() => {
+                  setInvoiceInput("");
+                  onFilterChange({ invoice_number: undefined });
+                }}
+                disabled={isLoading}
+              >
+                <FaTimes />
+              </button>
+            </div>
           </div>
         </div>
       ) : (
