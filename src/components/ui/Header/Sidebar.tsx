@@ -418,7 +418,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
           permissions: [],
         },
         {
-          name: "Stations",
+          name: "Outlets",
           path: "/stations",
           icon: FaServer,
           permissions: [{ action: "read", resource: "station" }],

@@ -157,7 +157,7 @@ const InventoryFilters: React.FC<InventoryFiltersProps> = ({
               <option value={InventoryStatus.CHECK_OUT}>Checked Out</option>
               <option value={InventoryStatus.BROKEN}>Broken</option>
               <option value={InventoryStatus.COURTESY}>Courtesy</option>
-              <option value={InventoryStatus.FINISHED}>Finished</option>
+              <option value={InventoryStatus.FINISHED}>Removed</option>
             </select>
           </div>
 

@@ -330,7 +330,7 @@ export default function Stations() {
     <div className="p-4 bg-gray-50 min-h-screen">
       <div className="container mx-auto max-w-7xl">
         <Header
-          title="Station Management"
+          title="Outlet Management"
           buttons={
             [
               hasPermision({ action: "create", resource: "station" }) && (
@@ -340,7 +340,7 @@ export default function Stations() {
                   className="bg-accent hover:bg-accent-dark text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors"
                 >
                   <FaPlus />
-                  <span>Add Station</span>
+                  <span>Add Outlet</span>
                 </button>
               ),
             ].filter(Boolean) as React.ReactElement[]
@@ -354,7 +354,7 @@ export default function Stations() {
                 handleSearch(e.search!);
               }}
               searchConfig={{
-                placeholder: "Search stations...",
+                placeholder: "Search outlets...",
                 key: "search",
               }}
               filterConfigs={[]}

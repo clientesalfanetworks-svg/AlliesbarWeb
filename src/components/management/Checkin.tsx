@@ -21,7 +21,7 @@ interface CheckinFlowProps {
   step: number;
   setStep: (step: number) => void;
   onSetActionType?: (actionType: "checkin" | "broken" | "restore") => void;
-  actionType?: "checkin" | "broken" | null;
+  actionType?: "checkin" | "broken" | "restore" | null;
 }
 
 export default function CheckinFlow({
@@ -33,7 +33,7 @@ export default function CheckinFlow({
   onSetActionType,
   actionType,
 }: CheckinFlowProps) {
-  const { checkinInventory, brokenInventory, loading, restoreInventory } = useInventories();
+  const { checkinInventory, brokenInventory, restoreInventory } = useInventories();
   const { hasPermision } = useUser();
   const {
     captureMode,
@@ -44,7 +44,6 @@ export default function CheckinFlow({
     capturePhoto,
     stopCamera,
     isDetectingBottle,
-    cameraError,
     liquidLevel,
     videoRef,
     canvasRef,
@@ -113,7 +112,7 @@ export default function CheckinFlow({
             setLoadingRestoreBroken(true);
 
             await restoreInventory(inventory.id, {
-                readingType: readingMode,
+                reading_type: readingMode,
                 levelDetected: level || 0,
             });
 
@@ -130,7 +129,7 @@ export default function CheckinFlow({
     };
 
 
-    const handleCheckin = async () => {
+  const handleCheckin = async () => {
     try {
       onSetActionType?.("checkin");
       setLoadingCheckin(true);
@@ -143,7 +142,7 @@ export default function CheckinFlow({
       setStep(5); // Ir al step de éxito
       setTimeout(() => {
         onSuccess();
-        setCapturedImage(false);
+        setCapturedImage(null);
       }, 2000);
     } catch (error) {
       console.error("Checkin failed:", error);
@@ -164,7 +163,7 @@ export default function CheckinFlow({
       setStep(5); // Ir al step de éxito
         setTimeout(() => {
             onSuccess();
-            setCapturedImage(false);
+            setCapturedImage(null);
         }, 2000);
     } catch (error) {
         console.error("Finish failed:", error);
@@ -184,8 +183,8 @@ export default function CheckinFlow({
    * Guide coordinates: top-12%, left-22%, right-22%, bottom-12%
    */
   const cropVideoFrame = (
-    videoRef: React.RefObject<HTMLVideoElement>,
-    canvasRef: React.RefObject<HTMLCanvasElement>,
+    videoRef: React.RefObject<HTMLVideoElement | null>,
+    canvasRef: React.RefObject<HTMLCanvasElement | null>,
     fileName: string = "cropped-photo.jpg",
   ): Promise<File | null> => {
     return new Promise((resolve) => {
@@ -194,8 +193,8 @@ export default function CheckinFlow({
         return;
       }
 
-      const video = videoRef.current;
-      const canvas = canvasRef.current;
+      const video = videoRef.current as HTMLVideoElement;
+      const canvas = canvasRef.current as HTMLCanvasElement;
       const ctx = canvas.getContext("2d");
 
       if (!ctx) {
@@ -470,9 +469,9 @@ export default function CheckinFlow({
         </h3>
         <div className="space-y-2">
           <div className="">
-            {inventory.bottle.photo && !imageError ? (
+            {inventory.bottle?.photo && !imageError ? (
               <img
-                src={inventory.bottle.photo}
+                src={inventory.bottle?.photo}
                 alt={inventory.bottle?.name || "Bottle"}
                 className="mx-auto max-h-40 object-contain"
                 onError={() => setImageError(true)}
@@ -504,7 +503,7 @@ export default function CheckinFlow({
           <div className="flex justify-between">
             <span className="text-blue-700">Station:</span>
             <span className="font-medium text-blue-900">
-              {inventory.station.type || "N/A"}
+              {inventory.station?.type || "N/A"}
             </span>
           </div>
         </div>
@@ -564,10 +563,10 @@ export default function CheckinFlow({
                         {loadingFinished ? (
                             <>
                                 <FaSpinner className="animate-spin mr-2" />
-                                Processing Finished...
+                                Processing Removed...
                             </>
                         ) : (
-                            "Finished"
+                            "Removed"
                         )}
                     </Button>
                 </>

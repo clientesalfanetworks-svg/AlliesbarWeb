@@ -244,7 +244,7 @@ export default function Inventory() {
     },
     {
       key: "station.type",
-      title: "Station",
+      title: "Outlet",
     },
     {
       key: "sale_price",
@@ -331,8 +331,8 @@ export default function Inventory() {
     {
       key: "id_station",
       type: "select",
-      label: "Station",
-      placeholder: "All stations",
+      label: "Outlet",
+      placeholder: "All Outlet",
       options: stations.map((station) => ({
         value: station.id!,
         label: station.type,
