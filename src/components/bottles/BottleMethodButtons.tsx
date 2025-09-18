@@ -1,4 +1,5 @@
-import { FaQrcode, FaCamera, FaKeyboard } from "react-icons/fa";
+import { FaQrcode, FaKeyboard } from "react-icons/fa";
+import { IoBarcode } from "react-icons/io5";
 
 interface Props {
   mode: string | null;
@@ -39,9 +40,9 @@ export default function BottleMethodButtons({
         onClick={handlePhotoClick}
         disabled={!canProceedToBottleSelection}
       >
-        <FaCamera className="text-xl" />
+        <IoBarcode className="text-xl" />
         <div className="text-left">
-          <div className="font-semibold">Capture by Photo</div>
+          <div className="font-semibold">Capture by Barcode</div>
           <div className="text-xs text-white/80">Take a photo of the barcode</div>
         </div>
       </button>
