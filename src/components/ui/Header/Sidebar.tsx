@@ -19,6 +19,7 @@ import {
   FaChevronDown,
   FaQrcode,
   FaTruckLoading,
+  FaExternalLinkAlt,
 } from "react-icons/fa";
 import type { IconType } from "react-icons";
 import { useUser } from "@/hooks/useUser";
@@ -502,6 +503,21 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
             msOverflowStyle: "none",
           }}
         >
+          {/* Superadmin external link */}
+          {isSuperAdmin && (
+            <div className="mb-4">
+              <a
+                href="https://www.smart.alliesbar.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white transition"
+                onClick={onClose}
+              >
+                <FaExternalLinkAlt className="mr-3" />
+                <span className="font-medium">Smart AlliesBar</span>
+              </a>
+            </div>
+          )}
           {filteredSections.map((section, index) => (
             <MenuSectionComponent
               key={index}

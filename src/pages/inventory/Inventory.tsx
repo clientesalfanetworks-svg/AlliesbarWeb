@@ -15,6 +15,8 @@ import HeaderFilters from "@/components/ui/HeaderFilter";
 import { useUser } from "@/hooks/useUser";
 import { IoMdEye } from "react-icons/io";
 import ImageView from "@/components/ui/ImageView";
+import { RiFileExcel2Fill } from "react-icons/ri";
+import { useCsvTemplate } from "@/hooks/useCsvTemplate";
 
 export default function Inventory() {
   const { stations, fetchStations } = useStations();
@@ -338,6 +340,8 @@ export default function Inventory() {
     updateFilters({ ...newFilters, page: 1 });
   };
 
+  const downloadTemplate = useCsvTemplate();
+
   return (
     <div className="bg-gray-50 min-h-screen p-4 sm:p-6">
       <div className="max-w-7xl mx-auto">
@@ -353,6 +357,18 @@ export default function Inventory() {
                 <FaSyncAlt className="mr-2" />
                 Refresh
               </button>,
+
+              <button
+                key="download-template"
+                onClick={() => downloadTemplate()}
+                title="Download CSV template"
+                className="bg-green-600 hover:bg-accent-dark text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors"
+              >
+                {/* icon reuse */}
+                <RiFileExcel2Fill className="mr-2" />
+                Template
+              </button>,
+
               hasPermision({ action: "create", resource: "inventory" }) && (
                 <button
                   key="add-bottle"
