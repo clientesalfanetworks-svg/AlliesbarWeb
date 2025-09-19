@@ -38,7 +38,7 @@ const bottleCreateSchema = z.object({
   category: z.string().min(1, "Category is required"),
   color: z.string().min(1, "Color is required"),
   milliliters: z.number().min(1, "Volume must be greater than 0"),
-  height: z.number().min(0.1, "Height must be greater than 0"),
+  height: z.number().min(0, "Height must be greater than 0"),
   countryOfOrigin: z.string(),
   manufacture: z.string(),
   cost: z.number().min(0, "Cost cannot be negative"),
@@ -81,16 +81,26 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({
     visible: false,
   });
 
-  const validateCountry = (countryCode: string | undefined) => {
-    // Si el país existe en la lista de COUNTRIES, úsalo
-    if (
-      countryCode &&
-      COUNTRIES.some((country) => country.value === countryCode)
-    ) {
-      return countryCode;
+  const validateCountry = (countryCode: any) => {
+    // acepta string o objeto { value, label }
+    if (!countryCode) return "US";
+    if (typeof countryCode === "string") {
+      return COUNTRIES.some((c) => c.value === countryCode)
+        ? countryCode
+        : "US";
     }
-    // Si no, usa US como valor predeterminado
+    if (typeof countryCode === "object" && "value" in countryCode) {
+      const v = countryCode.value;
+      return COUNTRIES.some((c) => c.value === v) ? v : "US";
+    }
     return "US";
+  };
+
+  const parseContainer = (v: any) => {
+    if (v === undefined || v === null) return "BOTTLE";
+    if (typeof v === "string") return v;
+    if (typeof v === "object" && "value" in v) return String(v.value);
+    return String(v);
   };
 
   const defaultValues = {
@@ -100,14 +110,14 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({
     category: initialValues?.category ?? "WHISKEY",
     color: initialValues?.color ?? "BLACK",
     milliliters: initialValues?.milliliters,
-    height: initialValues?.height,
-    countryOfOrigin: validateCountry(initialValues?.countryOfOrigin) ?? "US",
-    manufacture: initialValues?.manufacture ?? "US",
+    height: initialValues?.height ?? 0.1,
+    countryOfOrigin: validateCountry(initialValues?.countryOfOrigin),
+    manufacture: validateCountry(initialValues?.manufacture),
     barcode: initialValues?.barcode ?? "",
     photo: initialValues?.photo ?? "",
     cost: initialValues?.cost ?? 0,
     retailPrice: initialValues?.retailPrice ?? 0,
-    container: initialValues?.container ?? "BOTTLE",
+    container: parseContainer(initialValues?.container) ?? "BOTTLE",
     QRCode: initialValues?.QRCode ?? "",
     productionDate:
       initialValues?.productionDate ?? new Date().toISOString().split("T")[0],
@@ -119,6 +129,20 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({
     defaultValues,
   });
 
+  // Resetear formulario y estado cuando se cierre el modal
+  useEffect(() => {
+    if (!isOpen) {
+      // reset a los valores por defecto (recalcula defaultValues basados en initialValues/undefined)
+      form.reset(defaultValues);
+      form.clearErrors();
+      setImagePreview(null);
+      setSelectedFile(null);
+      const fileInput = document.getElementById("photo") as HTMLInputElement | null;
+      if (fileInput) fileInput.value = "";
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
+
   useEffect(() => {
     if (initialValues) {
       form.reset({
@@ -128,14 +152,14 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({
         category: initialValues.category ?? "WHISKEY",
         color: initialValues.color ?? "BLACK",
         milliliters: initialValues.milliliters,
-        height: initialValues.height,
-        countryOfOrigin: initialValues.countryOfOrigin ?? "US",
-        manufacture: initialValues.manufacture ?? "US",
+        height: initialValues.height ?? 0.1,
+        countryOfOrigin: validateCountry(initialValues.countryOfOrigin),
+        manufacture: validateCountry(initialValues.manufacture),
         barcode: initialValues.barcode ?? "",
         photo: initialValues.photo ?? "",
         cost: initialValues.cost ?? 0,
         retailPrice: initialValues.retailPrice ?? 0,
-        container: initialValues.container ?? "BOTTLE",
+        container: parseContainer(initialValues.container) ?? "BOTTLE",
         QRCode: initialValues.QRCode ?? "",
         productionDate: initialValues.productionDate
           ? initialValues.productionDate.split("T")[0]
@@ -203,22 +227,18 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({
     try {
       if (editMode) {
         // En edición, no requiere foto ni ningún campo
-        const payload: BottleFormData = { ...defaultValues, ...data };
+        const payload: any = { ...defaultValues, ...data };
+        // si hay un archivo nuevo, enviar el File (no base64) para que el servicio lo adjunte como multipart/form-data
         if (selectedFile) {
-          // Convert File to base64 string
-          const toBase64 = (file: File) =>
-            new Promise<string>((resolve, reject) => {
-              const reader = new FileReader();
-              reader.readAsDataURL(file);
-              reader.onload = () => resolve(reader.result as string);
-              reader.onerror = error => reject(error);
-            });
-          payload.photo = await toBase64(selectedFile);
+          payload.photo = selectedFile;
         }
         if (typeof initialValues?.id === "number") {
-          await updateBottle(initialValues.id, payload);
-        } else if (typeof initialValues?.id === "string" && !isNaN(Number(initialValues.id))) {
-          await updateBottle(Number(initialValues.id), payload);
+          await updateBottle(initialValues.id, payload as any);
+        } else if (
+          typeof initialValues?.id === "string" &&
+          !isNaN(Number(initialValues.id))
+        ) {
+          await updateBottle(Number(initialValues.id), payload as any);
         } else {
           throw new Error("Invalid bottle ID for update.");
         }

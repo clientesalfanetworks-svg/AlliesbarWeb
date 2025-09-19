@@ -1,14 +1,21 @@
 import { useEffect, useState, useCallback } from "react";
 import { useBottlesCatalog } from "@/context/BottlesCatalogProvider";
-import { FaPlus, FaWineBottle, FaSync, FaFileImport, FaEye, FaEdit } from "react-icons/fa";
-import { MdLocalBar } from "react-icons/md";
+import {
+  FaPlus,
+  FaWineBottle,
+  FaSync,
+  FaFileImport,
+  FaEye,
+  FaEdit,
+} from "react-icons/fa";
 import CreateBottleForm from "@/components/bottles/CreateBottleForm";
 import ImportCsvModal from "@/components/bottles/ImportCsvModal";
 import BottleCard from "@/components/ui/BottleCard";
 import DataTable from "@/components/ui/tables/DataTable";
-import BottleFilters from "@/components/bottles/BottleFilters"; 
+import BottleFilters from "@/components/bottles/BottleFilters";
 import BottleDetailModal from "@/components/bottles/BottleDetails";
 import { Toast } from "@/components/ui/Toast";
+import ImageView from "@/components/ui/ImageView";
 
 const Catalog = () => {
   const {
@@ -18,23 +25,30 @@ const Catalog = () => {
     successMessage,
     refreshData,
     clearMessages,
-    pagination
+    pagination,
   } = useBottlesCatalog();
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [filters, setFilters] = useState<Record<string, any> | undefined>(undefined);
+  const [filters, setFilters] = useState<Record<string, any> | undefined>(
+    undefined
+  );
   const [selectedBottle, setSelectedBottle] = useState<any | null>(null);
   const [editBottle, setEditBottle] = useState<any | null>(null);
-  const [toast, setToast] = useState<{ message: string; type?: string } | null>(null);
+  const [toast, setToast] = useState<{ message: string; type?: string } | null>(
+    null
+  );
 
   // refresh page 1 with current filters
-  const reloadPage = useCallback(async (page = 1, limit?: number) => {
-    setIsRefreshing(true);
-    await refreshData({ page, limit, filters, activatePaginated: true });
-    setIsRefreshing(false);
-  }, [refreshData, filters]);
+  const reloadPage = useCallback(
+    async (page = 1, limit?: number) => {
+      setIsRefreshing(true);
+      await refreshData({ page, limit, filters, activatePaginated: true });
+      setIsRefreshing(false);
+    },
+    [refreshData, filters]
+  );
 
   useEffect(() => {
     // initial load - server handles pagination
@@ -56,12 +70,21 @@ const Catalog = () => {
   // when filters are applied from CatalogFilters
   const handleApplyFilters = async (appliedFilters: Record<string, any>) => {
     setFilters(appliedFilters);
-    await refreshData({ page: 1, limit: pagination?.itemsPerPage ?? 20, filters: appliedFilters, activatePaginated: true });
+    await refreshData({
+      page: 1,
+      limit: pagination?.itemsPerPage ?? 20,
+      filters: appliedFilters,
+      activatePaginated: true,
+    });
   };
 
   const handleResetFilters = async () => {
     setFilters(undefined);
-    await refreshData({ page: 1, limit: pagination?.itemsPerPage ?? 20, activatePaginated: true });
+    await refreshData({
+      page: 1,
+      limit: pagination?.itemsPerPage ?? 20,
+      activatePaginated: true,
+    });
   };
 
   // DataTable summary
@@ -104,29 +127,13 @@ const Catalog = () => {
       render: (item: any) => (
         <div className="flex items-center">
           <div className="flex-shrink-0 h-10 w-10">
-            {item.photo ? (
-              <img
-                src={item.photo}
-                alt={item.name}
-                className="h-10 w-10 rounded-full object-cover border border-gray-200"
-                onError={(e) => {
-                  const target = e.target as HTMLImageElement;
-                  target.style.display = "none";
-                  const placeholder = target.nextElementSibling as HTMLElement;
-                  if (placeholder) {
-                    placeholder.style.display = "flex";
-                  }
-                }}
-              />
-            ) : null}
-            <div
-              className={`h-10 w-10 rounded-full bg-gradient-to-br from-blue-100 to-blue-200 flex items-center justify-center ${
-                item.photo ? "hidden" : "flex"
-              }`}
-              style={{ display: item.photo ? "none" : "flex" }}
-            >
-              <MdLocalBar className="text-blue-600 text-lg" />
-            </div>
+            <ImageView
+              key={`catalog-table-${item.id}-${item.photo}`}
+              src={item.photo ?? null}
+              alt={item.name ?? "Bottle"}
+              className="h-10 w-10 rounded-full object-cover border border-gray-200"
+              isBottle
+            />
           </div>
           <div className="ml-4">
             <div className="text-sm font-medium text-gray-900">
@@ -143,21 +150,27 @@ const Catalog = () => {
       key: "category",
       title: "Category",
       render: (item: any) => (
-        <span className="px-2 py-1 rounded bg-green-100 text-green-800 text-xs font-bold uppercase">{item.category}</span>
+        <span className="px-2 py-1 rounded bg-green-100 text-green-800 text-xs font-bold uppercase">
+          {item.category}
+        </span>
       ),
     },
     {
       key: "type",
       title: "Type",
       render: (item: any) => (
-        <span className="px-2 py-1 rounded bg-purple-100 text-purple-800 text-xs font-bold uppercase">{item.type}</span>
+        <span className="px-2 py-1 rounded bg-purple-100 text-purple-800 text-xs font-bold uppercase">
+          {item.type}
+        </span>
       ),
     },
     {
       key: "barcode",
       title: "Barcode",
       render: (item: any) => (
-        <span className="text-gray-500 text-xs">{item.barcode || <span className="italic text-gray-400">N/A</span>}</span>
+        <span className="text-gray-500 text-xs">
+          {item.barcode || <span className="italic text-gray-400">N/A</span>}
+        </span>
       ),
     },
     {
@@ -191,7 +204,6 @@ const Catalog = () => {
     setIsCreateModalOpen(true);
   };
 
-
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
@@ -199,7 +211,9 @@ const Catalog = () => {
           <div className="mb-6 sm:mb-8 flex items-center justify-between">
             <div className="flex items-center space-x-3">
               <FaWineBottle className="text-primary-600 text-2xl" />
-              <h1 className="text-2xl font-bold text-gray-800">Bottle Catalog</h1>
+              <h1 className="text-2xl font-bold text-gray-800">
+                Bottle Catalog
+              </h1>
             </div>
 
             <div className="flex items-center gap-3">
@@ -231,7 +245,11 @@ const Catalog = () => {
           </div>
 
           <div className="mb-4">
-            <BottleFilters onApply={handleApplyFilters} onReset={handleResetFilters} initialFilters={filters} />
+            <BottleFilters
+              onApply={handleApplyFilters}
+              onReset={handleResetFilters}
+              initialFilters={filters}
+            />
           </div>
 
           {error && (
@@ -262,7 +280,10 @@ const Catalog = () => {
           setEditBottle(null);
         }}
         onSuccess={() => {
-          setToast({ message: "¡Botella actualizada con éxito!", type: "success" });
+          setToast({
+            message: "¡Botella actualizada con éxito!",
+            type: "success",
+          });
           setIsCreateModalOpen(false);
           setEditBottle(null);
           reloadPage(); // Opcional: refresca la tabla
@@ -270,7 +291,10 @@ const Catalog = () => {
         initialValues={editBottle}
         editMode={!!editBottle}
       />
-      <ImportCsvModal isOpen={isImportModalOpen} onClose={() => setIsImportModalOpen(false)} />
+      <ImportCsvModal
+        isOpen={isImportModalOpen}
+        onClose={() => setIsImportModalOpen(false)}
+      />
       <BottleDetailModal
         isOpen={!!selectedBottle}
         onClose={() => setSelectedBottle(null)}
