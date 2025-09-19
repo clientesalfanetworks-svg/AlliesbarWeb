@@ -16,6 +16,8 @@ import BottleFilters from "@/components/bottles/BottleFilters";
 import BottleDetailModal from "@/components/bottles/BottleDetails";
 import { Toast } from "@/components/ui/Toast";
 import ImageView from "@/components/ui/ImageView";
+import { RiFileExcel2Fill } from "react-icons/ri";
+import { useCsvTemplate } from "@/hooks/useCsvTemplate";
 
 const Catalog = () => {
   const {
@@ -49,6 +51,8 @@ const Catalog = () => {
     },
     [refreshData, filters]
   );
+
+  const downloadTemplate = useCsvTemplate();
 
   useEffect(() => {
     // initial load - server handles pagination
@@ -225,7 +229,17 @@ const Catalog = () => {
                 <FaSync className={`${isRefreshing ? "animate-spin" : ""}`} />
                 <span>Refresh</span>
               </button>
-
+              <button
+                key="download-template"
+                onClick={() => downloadTemplate()}
+                title="Download CSV template"
+                className="bg-green-600 hover:bg-accent-dark text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors"
+              >
+                {/* icon reuse */}
+                <RiFileExcel2Fill className="mr-2" />
+                Template
+              </button>
+              ,
               <button
                 onClick={() => setIsImportModalOpen(true)}
                 className="flex items-center space-x-2 px-3 py-2 rounded-md bg-white border border-gray-200 hover:bg-gray-50 text-sm"
@@ -233,7 +247,6 @@ const Catalog = () => {
                 <FaFileImport />
                 <span>Import CSV</span>
               </button>
-
               <button
                 onClick={() => setIsCreateModalOpen(true)}
                 className="flex items-center space-x-2 px-3 py-2 rounded-md bg-accent text-white hover:bg-accent-dark text-sm"
