@@ -102,7 +102,7 @@ function App() {
                       Feature.STATION,
                       Feature.INVENTORY_LABEL,
                       Feature.BOTTLES_CLIENT,
-                      Feature.SUPPLIERS
+                      Feature.SUPPLIERS,
                     ]}
                   >
                     <Inventory />
@@ -115,7 +115,13 @@ function App() {
               element={
                 <RoleProtectedRoute allowedPermissions={[]}>
                   <LayeredProviders
-                    features={[Feature.INVENTORY, Feature.NOTIFICATION, Feature.PQR,Feature.CLIENT, Feature.CATALOG]}
+                    features={[
+                      Feature.INVENTORY,
+                      Feature.NOTIFICATION,
+                      Feature.PQR,
+                      Feature.CLIENT,
+                      Feature.CATALOG,
+                    ]}
                   >
                     <Dashboard />
                   </LayeredProviders>
@@ -252,17 +258,15 @@ function App() {
             />
 
             <Route
-            path="/suppliers"
-            element={
-              <RoleProtectedRoute
-                allowedPermissions={[]}
-              >
-                <LayeredProviders features={[Feature.SUPPLIERS]}>
-                  <Suppliers />
-                </LayeredProviders>
-              </RoleProtectedRoute>
-            }
-          />
+              path="/suppliers"
+              element={
+                <RoleProtectedRoute allowedPermissions={[]}>
+                  <LayeredProviders features={[Feature.SUPPLIERS]}>
+                    <Suppliers />
+                  </LayeredProviders>
+                </RoleProtectedRoute>
+              }
+            />
             <Route
               path="/users"
               element={
@@ -325,7 +329,14 @@ function App() {
                     ]
                   }
                 >
-                  <LayeredProviders features={[Feature.INVENTORY]}>
+                  <LayeredProviders
+                    features={[
+                      Feature.INVENTORY,
+                      Feature.CLIENT,
+                      Feature.CATALOG,
+                      Feature.PQR,
+                    ]}
+                  >
                     <Exports />
                   </LayeredProviders>
                 </RoleProtectedRoute>

@@ -1,6 +1,7 @@
 import React from 'react';
-import { useReportExport } from '@/hooks/useReportsExports';
+import { useReportExport,ReportType } from '@/hooks/useReportsExports';
 import Loader from '@/components/ui/Loader';
+import { useUser } from '@/hooks/useUser';
 import {
   ReportTypeSelector,
   ReportFilters,
@@ -8,8 +9,14 @@ import {
   ReportSummary,
   ReportPreview
 } from '@/components/exports';
+import { ClientsPreview } from '@/components/exports/ClientsPreview';
+import { CatalogPreview } from '@/components/exports/CatalogPreview';
+import { PqrPreview } from '@/components/exports/PqrPreview';
 
 const LabelsExportPage: React.FC = () => {
+  const { user } = useUser();
+  const isSuperAdmin = user?.isSuperAdmin;
+
   const {
     loading,
     isExporting,
@@ -36,10 +43,13 @@ const LabelsExportPage: React.FC = () => {
     <div className="bg-white rounded-lg shadow-md p-2 sm:p-4 w-full">
       <header className="mb-2 sm:mb-4">
         <h1 className="text-lg sm:text-xl font-bold text-gray-800 mb-1">
-          Export Inventory Reports
+          Export Reports
         </h1>
         <p className="text-xs sm:text-sm text-gray-500">
-          Generate inventory reports for tracking bottles and costs.
+          {isSuperAdmin 
+            ? "Generate administrative reports for clients, PQR, and catalog management." 
+            : "Generate inventory reports for tracking bottles and costs."
+          }
         </p>
       </header>
 
@@ -50,6 +60,8 @@ const LabelsExportPage: React.FC = () => {
               selectedReport={selectedReport}
               onReportChange={setSelectedReport}
               isLoading={loading}
+              isSuperAdmin={isSuperAdmin}
+              userClientId={user?.clientId}
             />
 
             <ReportFilters
@@ -59,6 +71,8 @@ const LabelsExportPage: React.FC = () => {
               onFilterChange={handleFilterChange}
               onDateRangeChange={handleDateRangeChange}
               isLoading={loading}
+              isSuperAdmin={isSuperAdmin}
+              userClientId={user?.clientId}
             />
 
             <ExportFormatSelector
@@ -84,10 +98,15 @@ const LabelsExportPage: React.FC = () => {
       </div>
 
       <div className="w-full overflow-x-auto">
-        <ReportPreview
-          inventories={inventories}
-          selectedReport={selectedReport}
-        />
+        {selectedReport === ReportType.CLIENT ? (
+          <ClientsPreview items={inventories} />
+        ) : selectedReport === ReportType.CATALOG ? (
+          <CatalogPreview items={inventories} />
+        ) : selectedReport === ReportType.PQR ? (
+          <PqrPreview items={inventories} />
+        ) : (
+          <ReportPreview inventories={inventories} selectedReport={selectedReport} />
+        )}
       </div>
     </div>
   );
