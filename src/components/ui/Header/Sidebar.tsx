@@ -449,19 +449,25 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
     {
       title: "Reports",
       icon: FaChartPie,
-      permissions: [],
+      permissions: [
+            {action: "read", resource: "dashboard", isSuperAdmin: true}, 
+            {action: "read", resource: "dashboard", isSuperAdmin: false}],
       items: [
         {
           name: "Exports",
           path: "/exports",
           icon: FaFileExport,
-          permissions: [],
+          permissions: [
+            {action: "read", resource: "dashboard", isSuperAdmin: true}, 
+            {action: "read", resource: "dashboard", isSuperAdmin: false}],
         },
         {
           name: "Analytics",
           path: "/analytics",
           icon: FaChartBar,
-          permissions: [],
+          permissions: [
+            {action: "read", resource: "dashboard", isSuperAdmin: true}, 
+            {action: "read", resource: "dashboard", isSuperAdmin: false}],
         },
       ],
     },
