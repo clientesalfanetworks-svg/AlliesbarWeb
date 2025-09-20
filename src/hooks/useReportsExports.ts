@@ -31,7 +31,6 @@ export function useReportExport() {
     fetchPaginatedInventories,
     inventories,
     pagination: inventoryPagination,
-    currentFilters: inventoryFilters,
   } = useInventories();
 
   const {
@@ -279,14 +278,15 @@ export function useReportExport() {
     console.log(`[reports] Filter change:`, filterUpdates);
     
     // Actualizar filtros aplicados
-    setAppliedFilters(prev => {
-      const newFilters = { ...prev };
-      Object.keys(filterUpdates).forEach(key => {
-        if (filterUpdates[key] === undefined || filterUpdates[key] === null || filterUpdates[key] === '') {
-          delete newFilters[key];
-        } else {
-          newFilters[key] = filterUpdates[key];
-        }
+    setAppliedFilters((prev: Record<string, any>) => {
+      const newFilters: Record<string, any> = { ...prev };
+      Object.keys(filterUpdates as Record<string, any>).forEach((key: string) => {
+      const value = (filterUpdates as Record<string, any>)[key];
+      if (value === undefined || value === null || value === '') {
+        delete newFilters[key];
+      } else {
+        newFilters[key] = value;
+      }
       });
       return newFilters;
     });
@@ -460,31 +460,6 @@ export function useReportExport() {
 
   // Usar error del reporte o del contexto correspondiente
   const error = reportError || inventoryError;
-
-  // Función para obtener botellas con filtros
-  const fetchBottles = async (filters: FilterClientBottle) => {
-    try {
-      // Construir parámetros de URL
-      const params = new URLSearchParams();
-      
-      // Agregar parámetros de paginación
-      if (filters.page) params.append('page', filters.page.toString());
-      if (filters.limit) params.append('limit', filters.limit.toString());
-      if (filters.activatePaginated !== undefined) params.append('activatePaginated', filters.activatePaginated.toString());
-      
-      // Agregar los filtros específicos para bottles/catalog
-      if (filters.category) params.append('category', filters.category);
-      if (filters.brand) params.append('brand', filters.brand);
-      if (filters.search) params.append('search', filters.search);
-      
-      // Realizar la llamada con todos los parámetros
-      const response = await api.get(`/bottle/paginated?${params.toString()}`);
-      return response.data;
-    } catch (error) {
-      console.error('Error fetching bottles:', error);
-      throw error;
-    }
-  };
 
   return {
     loading,
