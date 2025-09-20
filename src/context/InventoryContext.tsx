@@ -82,6 +82,8 @@ export function InventoriesProvider({
     available: 0,
     checkout: 0,
     others: 0,
+    totalValue: 0,
+    currentCost: 0,
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

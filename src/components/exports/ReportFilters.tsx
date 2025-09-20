@@ -54,7 +54,10 @@ export const ReportFilters: React.FC<ReportFiltersProps> = ({
         return `Type: ${bottleTypes[value] || value}`;
       case "status":
         if (reportType === ReportType.PQR) {
-          return `Status: ${PqrStatus[value] || value}`;
+          // Safely index PqrStatus using a typed key to avoid 'any' indexing errors
+          const statusKey = value as keyof typeof PqrStatus;
+          const statusLabel = PqrStatus[statusKey] ?? value;
+          return `Status: ${statusLabel}`;
         }
         return `Status: ${value}`;
       default:
