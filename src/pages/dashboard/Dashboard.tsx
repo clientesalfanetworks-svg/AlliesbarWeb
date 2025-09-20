@@ -34,6 +34,24 @@ const COLORS = {
   secondary: "#82ca9d",
 };
 
+// Simple full-screen / container loader used while dashboard data loads
+const PageLoader: React.FC<{ message?: string }> = ({ message = "Loading dashboard..." }) => (
+  <div className="absolute inset-0 z-50 flex items-center justify-center bg-white/60 backdrop-blur-sm">
+    <div className="flex flex-col items-center">
+      <svg
+        className="animate-spin h-12 w-12 text-indigo-500"
+        xmlns="http://www.w3.org/2000/svg"
+        fill="none"
+        viewBox="0 0 24 24"
+      >
+        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+      </svg>
+      <div className="mt-3 text-sm text-slate-700">{message}</div>
+    </div>
+  </div>
+);
+
 export default function Dashboard() {
   const { user, loading: userLoading } = useUser();
   const pqrCtx = usePqr();
@@ -178,7 +196,6 @@ export default function Dashboard() {
         formattedDate = `Today, ${date
           .getHours()
           .toString()
-
           .padStart(2, "0")}:${date.getMinutes().toString().padStart(2, "0")} ${
           date.getHours() >= 12 ? "PM" : "AM"
         }`;
@@ -186,7 +203,6 @@ export default function Dashboard() {
         formattedDate = `${date.toLocaleDateString()}, ${date
           .getHours()
           .toString()
-
           .padStart(2, "0")}:${date.getMinutes().toString().padStart(2, "0")} ${
           date.getHours() >= 12 ? "PM" : "AM"
         }`;
@@ -202,7 +218,8 @@ export default function Dashboard() {
       };
     });
 
-    setRecentActivity(activities);
+    // Keep only the most recent 10 items
+    setRecentActivity(activities.slice(0, 10));
   };
 
   // Calculate bottle levels grouped by type/ID
@@ -343,7 +360,9 @@ export default function Dashboard() {
   // Renderizado condicional basado en el rol del usuario
   if (user?.isSuperAdmin) {
     return (
-      <div className="bg-gray-50 min-h-screen p-4 sm:p-6">
+      <div className="relative bg-gray-50 min-h-screen p-4 sm:p-6">
+        {/* show loader overlay while user/inventories/admin data is loading */}
+        {(loading || userLoading || isLoadingAdminData) && <PageLoader message="Loading dashboard..." />}
         <div className="max-w-7xl mx-auto">
           <div className="flex justify-between items-center mb-6">
             <div>
@@ -461,7 +480,9 @@ export default function Dashboard() {
 
   // Dashboard normal para usuarios no superAdmin
   return (
-    <div className="bg-gray-50 min-h-screen p-4 sm:p-6">
+    <div className="relative bg-gray-50 min-h-screen p-4 sm:p-6">
+      {/* show loader overlay while user/inventories/admin data is loading */}
+      {(loading || userLoading || isLoadingAdminData) && <PageLoader message="Loading dashboard..." />}
       <div className="max-w-7xl mx-auto">
         {/* Contenido existente para usuarios normales */}
         <div className="mb-6">
@@ -532,7 +553,7 @@ export default function Dashboard() {
                         cx="50%"
                         cy="50%"
                         // numeric radiuses work more reliably on small containers
-                        innerRadius={42}
+                        innerRadius={32}
                         outerRadius={84}
                         dataKey="value"
                         // small percent label inside slices
@@ -618,7 +639,7 @@ export default function Dashboard() {
             <span className="w-6 h-6 bg-indigo-500 rounded-full mr-2 flex items-center justify-center">
               <span className="text-white text-xs font-bold">⚡</span>
             </span>
-            Actividad Reciente
+            Recent Activity
           </h2>
           <ActivityCard
             title="Activity Timeline"
