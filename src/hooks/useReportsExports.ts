@@ -31,7 +31,6 @@ export function useReportExport() {
     fetchPaginatedInventories,
     inventories,
     pagination: inventoryPagination,
-    currentFilters: inventoryFilters,
   } = useInventories();
 
   const {
@@ -71,6 +70,8 @@ export function useReportExport() {
   });
   const [reportLoading, setReportLoading] = useState(false);
   const [reportError, setReportError] = useState<string | null>(null);
+  // Estado para trackear filtros aplicados
+  const [appliedFilters, setAppliedFilters] = useState<any>({});
 
   // Control de inicialización
   const [isInitialized, setIsInitialized] = useState(false);
@@ -177,9 +178,8 @@ export function useReportExport() {
           await refreshCatalog({
             activatePaginated: false,
             page: 1,
-            limit: 50000, // Usar un límite más alto
-            // Pasar filters como parámetro separado si el contexto lo espera así
-            ...baseFilters,
+            limit: 50000,
+            filters: baseFilters, // Los filtros deben ir dentro de 'filters'
           });
           break;
       }
@@ -198,8 +198,7 @@ export function useReportExport() {
               activatePaginated: false,
               page: 1,
               limit: 100000,
-              getAllData: true,
-              forceReload: true,
+              filters: baseFilters, // Incluir filtros también en el retry
             });
           }
         }
@@ -243,6 +242,9 @@ export function useReportExport() {
 
     console.log(`[reports] Changing to report: ${reportType}`);
     setSelectedReport(reportType);
+    // Limpiar filtros al cambiar de reporte
+    setAppliedFilters({});
+    setDateRange({});
 
     const filters: any = {};
     if (reportType === ReportType.INCOMING && dateRange.start) {
@@ -274,6 +276,21 @@ export function useReportExport() {
     if (!isInitialized || reportLoading) return;
 
     console.log(`[reports] Filter change:`, filterUpdates);
+    
+    // Actualizar filtros aplicados
+    setAppliedFilters((prev: Record<string, any>) => {
+      const newFilters: Record<string, any> = { ...prev };
+      Object.keys(filterUpdates as Record<string, any>).forEach((key: string) => {
+      const value = (filterUpdates as Record<string, any>)[key];
+      if (value === undefined || value === null || value === '') {
+        delete newFilters[key];
+      } else {
+        newFilters[key] = value;
+      }
+      });
+      return newFilters;
+    });
+    
     await loadReportData(selectedReport, filterUpdates);
   }, [isInitialized, reportLoading, selectedReport, loadReportData]);
 
@@ -458,7 +475,7 @@ export function useReportExport() {
     handleDateRangeChange,
     handleFilterChange,
     handleExport,
-    currentFilters: inventoryFilters || {},
+    currentFilters: appliedFilters,
     getDateRangeLabel,
   };
 }

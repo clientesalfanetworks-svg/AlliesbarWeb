@@ -9,4 +9,6 @@ export interface PaginationState {
   available: number;
   checkout: number;
   others: number;
+  totalValue?: number;
+  currentCost?: number;
 }

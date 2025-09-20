@@ -122,9 +122,9 @@ export const ReportTypeSelector: React.FC<ReportTypeSelectorProps> = ({
             >
               <FaQuestionCircle className="text-xl mr-3" />
               <div className="text-left">
-                <h3 className="font-medium">PQR Report</h3>
+                <h3 className="font-medium">Registratition request Report</h3>
                 <p className="text-sm opacity-80">
-                  PQR / issue reports and related inventory
+                  Registratition request / issue reports and related inventory
                 </p>
               </div>
             </button>
