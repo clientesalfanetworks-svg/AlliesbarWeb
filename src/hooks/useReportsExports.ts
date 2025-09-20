@@ -71,6 +71,8 @@ export function useReportExport() {
   });
   const [reportLoading, setReportLoading] = useState(false);
   const [reportError, setReportError] = useState<string | null>(null);
+  // Estado para trackear filtros aplicados
+  const [appliedFilters, setAppliedFilters] = useState<any>({});
 
   // Control de inicialización
   const [isInitialized, setIsInitialized] = useState(false);
@@ -177,9 +179,8 @@ export function useReportExport() {
           await refreshCatalog({
             activatePaginated: false,
             page: 1,
-            limit: 50000, // Usar un límite más alto
-            // Pasar filters como parámetro separado si el contexto lo espera así
-            ...baseFilters,
+            limit: 50000,
+            filters: baseFilters, // Los filtros deben ir dentro de 'filters'
           });
           break;
       }
@@ -198,8 +199,7 @@ export function useReportExport() {
               activatePaginated: false,
               page: 1,
               limit: 100000,
-              getAllData: true,
-              forceReload: true,
+              filters: baseFilters, // Incluir filtros también en el retry
             });
           }
         }
@@ -243,6 +243,9 @@ export function useReportExport() {
 
     console.log(`[reports] Changing to report: ${reportType}`);
     setSelectedReport(reportType);
+    // Limpiar filtros al cambiar de reporte
+    setAppliedFilters({});
+    setDateRange({});
 
     const filters: any = {};
     if (reportType === ReportType.INCOMING && dateRange.start) {
@@ -274,6 +277,20 @@ export function useReportExport() {
     if (!isInitialized || reportLoading) return;
 
     console.log(`[reports] Filter change:`, filterUpdates);
+    
+    // Actualizar filtros aplicados
+    setAppliedFilters(prev => {
+      const newFilters = { ...prev };
+      Object.keys(filterUpdates).forEach(key => {
+        if (filterUpdates[key] === undefined || filterUpdates[key] === null || filterUpdates[key] === '') {
+          delete newFilters[key];
+        } else {
+          newFilters[key] = filterUpdates[key];
+        }
+      });
+      return newFilters;
+    });
+    
     await loadReportData(selectedReport, filterUpdates);
   }, [isInitialized, reportLoading, selectedReport, loadReportData]);
 
@@ -444,6 +461,31 @@ export function useReportExport() {
   // Usar error del reporte o del contexto correspondiente
   const error = reportError || inventoryError;
 
+  // Función para obtener botellas con filtros
+  const fetchBottles = async (filters: FilterClientBottle) => {
+    try {
+      // Construir parámetros de URL
+      const params = new URLSearchParams();
+      
+      // Agregar parámetros de paginación
+      if (filters.page) params.append('page', filters.page.toString());
+      if (filters.limit) params.append('limit', filters.limit.toString());
+      if (filters.activatePaginated !== undefined) params.append('activatePaginated', filters.activatePaginated.toString());
+      
+      // Agregar los filtros específicos para bottles/catalog
+      if (filters.category) params.append('category', filters.category);
+      if (filters.brand) params.append('brand', filters.brand);
+      if (filters.search) params.append('search', filters.search);
+      
+      // Realizar la llamada con todos los parámetros
+      const response = await api.get(`/bottle/paginated?${params.toString()}`);
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching bottles:', error);
+      throw error;
+    }
+  };
+
   return {
     loading,
     isExporting,
@@ -458,7 +500,7 @@ export function useReportExport() {
     handleDateRangeChange,
     handleFilterChange,
     handleExport,
-    currentFilters: inventoryFilters || {},
+    currentFilters: appliedFilters,
     getDateRangeLabel,
   };
 }
