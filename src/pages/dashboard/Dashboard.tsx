@@ -10,23 +10,19 @@ import {
   FaDollarSign,
   FaWineBottle,
   FaChartLine,
+  FaSyncAlt,
 } from "react-icons/fa";
 import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
   Tooltip,
-  Legend,
   ResponsiveContainer,
   PieChart,
   Pie,
   Cell,
-  AreaChart,
-  Area,
 } from "recharts";
 import { useUser } from "@/hooks/useUser";
+import { useBottlesCatalog } from "@/context/BottlesCatalogProvider";
+import { useClients } from "@/context/ClientContext";
+import { usePqr } from "@/context/PqrContext";
 
 // Constantes para colores
 const COLORS = {
@@ -38,8 +34,39 @@ const COLORS = {
   secondary: "#82ca9d",
 };
 
+// Simple full-screen / container loader used while dashboard data loads
+const PageLoader: React.FC<{ message?: string }> = ({ message = "Loading dashboard..." }) => (
+  <div className="absolute inset-0 z-50 flex items-center justify-center bg-white/60 backdrop-blur-sm">
+    <div className="flex flex-col items-center">
+      <svg
+        className="animate-spin h-12 w-12 text-indigo-500"
+        xmlns="http://www.w3.org/2000/svg"
+        fill="none"
+        viewBox="0 0 24 24"
+      >
+        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+      </svg>
+      <div className="mt-3 text-sm text-slate-700">{message}</div>
+    </div>
+  </div>
+);
+
 export default function Dashboard() {
   const { user, loading: userLoading } = useUser();
+  const pqrCtx = usePqr();
+  const clientsCtx = useClients();
+  const bottlesCtx = useBottlesCatalog();
+
+  // Estado para datos de admin
+  const [adminStats, setAdminStats] = useState({
+    totalClients: "—",
+    activeClients: "—",
+    totalPqrs: "—",
+    totalBottles: "—",
+  });
+
+  const [isLoadingAdminData, setIsLoadingAdminData] = useState(false);
 
   const {
     inventories,
@@ -49,12 +76,9 @@ export default function Dashboard() {
     updateFilters,
   } = useInventories();
 
-  const [totalValue, setTotalValue] = useState(0);
-  const [currentCost, setCurrentCost] = useState(0);
   const [recentActivity, setRecentActivity] = useState<any[]>([]);
   const [bottleLevels, setBottleLevels] = useState<Record<string, any>>({});
   const [statusDistribution, setStatusDistribution] = useState<any[]>([]);
-  const [bottleLevelsData, setBottleLevelsData] = useState<any[]>([]);
 
   useEffect(() => {
     if (userLoading) {
@@ -63,19 +87,17 @@ export default function Dashboard() {
 
     if (user !== null && !user.isSuperAdmin) {
       updateFilters({
-        sortBy: "updatedAt-desc",
         limit: 10,
         page: 1,
+        activatePaginated: false,
       });
-      fetchPaginatedInventories();
+      fetchPaginatedInventories({activatePaginated: false});
     } else if (user !== null && user.isSuperAdmin) {
       // Para super admin, limpiar los datos del dashboard
-      setTotalValue(0);
-      setCurrentCost(0);
+
       setRecentActivity([]);
       setBottleLevels({});
       setStatusDistribution([]);
-      setBottleLevelsData([]);
     }
   }, [user, userLoading]);
 
@@ -88,20 +110,23 @@ export default function Dashboard() {
       prepareChartData();
     } else if (user?.isSuperAdmin) {
       // Si es super admin, asegurar que no hay datos mostrados
-      setTotalValue(0);
-      setCurrentCost(0);
       setRecentActivity([]);
       setBottleLevels({});
       setStatusDistribution([]);
-      setBottleLevelsData([]);
     }
   }, [inventories, user, userLoading]);
 
   useEffect(() => {
-  if (Object.keys(bottleLevels).length > 0 && user && !user.isSuperAdmin) {
-    prepareChartData();
-  }
-}, [bottleLevels, user]);
+    if (Object.keys(bottleLevels).length > 0 && user && !user.isSuperAdmin) {
+      prepareChartData();
+    }
+  }, [bottleLevels, user]);
+
+  useEffect(() => {
+    if (!userLoading && user?.isSuperAdmin) {
+      loadAdminDashboardData();
+    }
+  }, [userLoading, user?.isSuperAdmin]);
 
   // Preparar datos para gráficas
   const prepareChartData = () => {
@@ -117,22 +142,11 @@ export default function Dashboard() {
     });
 
     setStatusDistribution([
-      { name: "Buen nivel", value: good, color: COLORS.good },
-      { name: "Nivel bajo", value: low, color: COLORS.low },
-      { name: "Nivel crítico", value: critical, color: COLORS.critical },
+      { name: "Good level", value: good, color: COLORS.good },
+      { name: "Low level", value: low, color: COLORS.low },
+      { name: "Critical level", value: critical, color: COLORS.critical },
     ]);
 
-    // Datos para el gráfico de niveles de botellas
-    const bottleData = Object.keys(bottleLevels)
-      .slice(0, 5)
-      .map((name) => ({
-        name: name.length > 15 ? name.substring(0, 15) + "..." : name,
-        remaining: bottleLevels[name].remaining,
-        capacity: bottleLevels[name].totalCapacity,
-        percentage: bottleLevels[name].percentage,
-      }));
-
-    setBottleLevelsData(bottleData);
   };
 
   // Calculate both total value and current cost based on remaining liquid
@@ -153,9 +167,6 @@ export default function Dashboard() {
 
       current += remainingValue;
     });
-
-    setTotalValue(total);
-    setCurrentCost(current);
   };
 
   // Generate recent activity based on loaded data (which is already sorted)
@@ -185,16 +196,16 @@ export default function Dashboard() {
         formattedDate = `Today, ${date
           .getHours()
           .toString()
-
-          .padStart(2, "0")}:${date.getMinutes().toString().padStart(2, "0")} ${date.getHours() >= 12 ? "PM" : "AM"
-          }`;
+          .padStart(2, "0")}:${date.getMinutes().toString().padStart(2, "0")} ${
+          date.getHours() >= 12 ? "PM" : "AM"
+        }`;
       } else {
         formattedDate = `${date.toLocaleDateString()}, ${date
           .getHours()
           .toString()
-
-          .padStart(2, "0")}:${date.getMinutes().toString().padStart(2, "0")} ${date.getHours() >= 12 ? "PM" : "AM"
-          }`;
+          .padStart(2, "0")}:${date.getMinutes().toString().padStart(2, "0")} ${
+          date.getHours() >= 12 ? "PM" : "AM"
+        }`;
       }
 
       return {
@@ -207,7 +218,8 @@ export default function Dashboard() {
       };
     });
 
-    setRecentActivity(activities);
+    // Keep only the most recent 10 items
+    setRecentActivity(activities.slice(0, 10));
   };
 
   // Calculate bottle levels grouped by type/ID
@@ -295,9 +307,184 @@ export default function Dashboard() {
   const formatCurrency = (value: number) =>
     `$${Math.round(value).toLocaleString()}`;
 
+  // Función para cargar datos del dashboard admin
+  const loadAdminDashboardData = async () => {
+    if (!user?.isSuperAdmin) return;
+
+    setIsLoadingAdminData(true);
+    
+    try {
+      // PQRs
+      let pqrsTotal = "—";
+      try {
+        const resp = await pqrCtx.fetchPaginatedPqrs?.({ page: 1, limit: 1 });
+        const respTotal = (resp as any)?.pagination?.totalItems;
+        pqrsTotal = String(respTotal || 0);
+      } catch (e) {
+        console.error("Error loading Registratition request:", e);
+      }
+
+      // Clients
+      let clientsTotal = "—";
+      try {
+        const resp = await clientsCtx.fetchPaginatedClients?.({ page: 1, limit: 1 });
+        const respTotal = (resp as any)?.pagination?.totalItems;
+        clientsTotal = String(respTotal|| 0);
+      } catch (e) {
+        console.error("Error loading clients:", e);
+      }
+
+      // Bottles
+      let bottlesTotal = "—";
+      try {
+        const resp = await bottlesCtx.refreshData?.({ page: 1, limit: 1 });
+        const respTotal = (resp as any)?.pagination?.totalItems;
+        bottlesTotal = String(respTotal || 0);
+      } catch (e) {
+        console.error("Error loading bottles:", e);
+      }
+
+      setAdminStats({
+        totalClients: clientsTotal,
+        activeClients: clientsTotal, // same value for now
+        totalPqrs: pqrsTotal,
+        totalBottles: bottlesTotal,
+      });
+    } catch (err) {
+      console.error("General error:", err);
+    } finally {
+      setIsLoadingAdminData(false);
+    }
+  };
+
+  // Renderizado condicional basado en el rol del usuario
+  if (user?.isSuperAdmin) {
+    return (
+      <div className="relative bg-gray-50 min-h-screen p-4 sm:p-6">
+        {/* show loader overlay while user/inventories/admin data is loading */}
+        {(loading || userLoading || isLoadingAdminData) && <PageLoader message="Loading dashboard..." />}
+        <div className="max-w-7xl mx-auto">
+          <div className="flex justify-between items-center mb-6">
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">
+                Admin Dashboard
+              </h1>
+              <p className="text-gray-600">
+                System overview
+              </p>
+            </div>
+            <button 
+              onClick={loadAdminDashboardData}
+              disabled={isLoadingAdminData}
+              className={`px-4 py-2 rounded-md text-white transition flex items-center justify-center space-x-2
+                ${isLoadingAdminData 
+                  ? "bg-gray-400 cursor-not-allowed" 
+                  : "bg-navy hover:brightness-90"
+                }`}
+            >
+              {isLoadingAdminData ? (
+                <span className="flex items-center">
+                  <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                  <span>Refreshing...</span>
+                </span>
+              ) : (
+                <span className="flex items-center">
+                  <FaSyncAlt className="mr-2" />
+                  <span>Refresh data</span>
+                </span>
+              )}
+            </button>
+          </div>
+
+          {isLoadingAdminData && (
+            <div className="mb-4 bg-blue-50 text-blue-700 p-3 rounded-md flex items-center">
+              <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              Loading system data...
+            </div>
+          )}
+
+          {/* Admin Summary Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+            <SummaryCard
+              title="Total Clients"
+              value={adminStats.totalClients}
+              subtitle="Registered clients in the system"
+              icon={<FaChartLine className="text-indigo-500" size={20} />}
+              className="bg-gradient-to-br from-indigo-50 to-indigo-100 border-indigo-200"
+            />
+            
+            <SummaryCard
+              title="Total Registratition request"
+              value={adminStats.totalPqrs}
+              subtitle="Support requests"
+              icon={<FaBoxOpen className="text-emerald-500" size={20} />}
+              className="bg-gradient-to-br from-emerald-50 to-emerald-100 border-emerald-200"
+            />
+            
+            <SummaryCard
+              title="Total Bottles"
+              value={adminStats.totalBottles}
+              subtitle="Bottles in catalog"
+              icon={<FaWineBottle className="text-purple-500" size={20} />}
+              className="bg-gradient-to-br from-purple-50 to-purple-100 border-purple-200"
+            />
+          </div>
+
+          {/* Quick Access */}
+          <div className="mb-8">
+            <h2 className="text-xl font-bold text-gray-800 mb-4">
+              Quick Access
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <a href="/client" className="bg-white p-4 rounded-lg shadow-md border border-gray-100 hover:border-indigo-300 transition flex items-center">
+                <div className="bg-indigo-100 p-3 rounded-full mr-4">
+                  <FaChartLine className="text-indigo-500" size={20} />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-gray-800">Manage Clients</h3>
+                  <p className="text-sm text-gray-500">Manage users and companies</p>
+                </div>
+              </a>
+              
+              <a href="/pqr" className="bg-white p-4 rounded-lg shadow-md border border-gray-100 hover:border-emerald-300 transition flex items-center">
+                <div className="bg-emerald-100 p-3 rounded-full mr-4">
+                  <FaBoxOpen className="text-emerald-500" size={20} />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-gray-800">Manage Registratition request</h3>
+                  <p className="text-sm text-gray-500">Review support requests</p>
+                </div>
+              </a>
+              
+              <a href="/catalog" className="bg-white p-4 rounded-lg shadow-md border border-gray-100 hover:border-purple-300 transition flex items-center">
+                <div className="bg-purple-100 p-3 rounded-full mr-4">
+                  <FaWineBottle className="text-purple-500" size={20} />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-gray-800">Manage Bottles</h3>
+                  <p className="text-sm text-gray-500">Manage product catalog</p>
+                </div>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Dashboard normal para usuarios no superAdmin
   return (
-    <div className="bg-gray-50 min-h-screen p-4 sm:p-6">
+    <div className="relative bg-gray-50 min-h-screen p-4 sm:p-6">
+      {/* show loader overlay while user/inventories/admin data is loading */}
+      {(loading || userLoading || isLoadingAdminData) && <PageLoader message="Loading dashboard..." />}
       <div className="max-w-7xl mx-auto">
+        {/* Contenido existente para usuarios normales */}
         <div className="mb-6">
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">
             Inventory Dashboard
@@ -329,7 +516,7 @@ export default function Dashboard() {
 
           <SummaryCard
             title="Total Value"
-            value={formatCurrency(totalValue)}
+            value={formatCurrency(pagination.totalValue || 0)}
             subtitle="Original inventory value"
             icon={<FaChartLine className="text-indigo-500" size={20} />}
             className="bg-gradient-to-br from-indigo-50 to-indigo-100 border-indigo-200"
@@ -337,9 +524,9 @@ export default function Dashboard() {
 
           <SummaryCard
             title="Current Cost"
-            value={formatCurrency(currentCost)}
+            value={formatCurrency(pagination.currentCost || 0)}
             subtitle={`${Math.round(
-              (currentCost / totalValue) * 100 || 0
+              ((pagination.currentCost || 0) / (pagination.totalValue || 0)) * 100 || 0
             )}% of original value`}
             icon={<FaDollarSign className="text-emerald-500" size={20} />}
             className="bg-gradient-to-br from-emerald-50 to-emerald-100 border-emerald-200"
@@ -349,126 +536,77 @@ export default function Dashboard() {
         {/* Gráficas */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
           {/* Gráfico 1: Distribución de inventario por estado */}
-          <div className="bg-white p-4 rounded-lg shadow-md border border-gray-100">
+          <div className="bg-white p-4 rounded-lg shadow-md border border-gray-100  overflow-visible">
             <h3 className="text-lg font-semibold mb-4 text-gray-800">
               Inventory Status
             </h3>
-            <div className="h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={statusDistribution}
-                    cx="50%"
-                    cy="50%"
-                    labelLine={false}
-                    outerRadius={80}
-                    fill="#8884d8"
-                    dataKey="value"
-                    label={({ name, percent }) =>
-                      percent && percent > 0
-                        ? `${name}: ${(percent * 100).toFixed(0)}%`
-                        : ""
-                    }
-                  >
-                    {statusDistribution.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    formatter={(value) => [`${value} botellas`, "Cantidad"]}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-
-          {/* Gráfico 2: Valor original vs Valor actual */}
-          <div className="bg-white p-4 rounded-lg shadow-md border border-gray-100">
-            <h3 className="text-lg font-semibold mb-4 text-gray-800">
-              Original vs Current Value
-            </h3>
-            <div className="h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart
-                  data={[
-                    {
-                      name: "Inventory Value",
-                      original: totalValue,
-                      actual: currentCost,
-                    },
-                  ]}
-                >
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-                  <XAxis dataKey="name" />
-                  <YAxis
-                    tickFormatter={(value) => `$${value.toLocaleString()}`}
-                  />
-                  <Tooltip
-                    formatter={(value) => [`$${value.toLocaleString()}`]}
-                  />
-                  <Legend />
-                  <Area
-                    type="monotone"
-                    dataKey="original"
-                    name="Valor Original"
-                    stroke={COLORS.blue}
-                    fill={COLORS.blue}
-                    fillOpacity={0.3}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="actual"
-                    name="Original value"
-                    stroke={COLORS.secondary}
-                    fill={COLORS.secondary}
-                    fillOpacity={0.3}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-
-          {/* Gráfico 3: Niveles de inventario de botellas */}
-          <div className="bg-white p-4 rounded-lg shadow-md border border-gray-100 md:col-span-2">
-            <h3 className="text-lg font-semibold mb-4 text-gray-800">
-              Inventory Levels
-            </h3>
-            <div className="h-72">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={bottleLevelsData}
-                  margin={{ top: 5, right: 30, left: 20, bottom: 50 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-                  <XAxis
-                    dataKey="name"
-                    angle={-45}
-                    textAnchor="end"
-                    height={70}
-                    interval={0}
-                  />
-                  <YAxis tickFormatter={(value) => `${value}ml`} />
-                  <Tooltip
-                    formatter={(value, name) => {
-                      return [
-                        `${value}ml`,
-                        name === "remaining" ? "Restante" : "Total capacity",
-                      ];
-                    }}
-                  />
-                  <Legend />
-                  <Bar
-                    dataKey="remaining"
-                    name="Remaining Content"
-                    fill={COLORS.secondary}
-                  />
-                  <Bar
-                    dataKey="capacity"
-                    name="Total capacity"
-                    fill={COLORS.primary}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
+            
+            {/* Chart area with responsive legend (grid keeps legend inside card on all sizes) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+              {/* ensure chart has explicit height on small screens so ResponsiveContainer can render */}
+              <div className="w-full h-64 sm:h-[220px]">
+                {statusDistribution && statusDistribution.length > 0 ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={statusDistribution}
+                        cx="50%"
+                        cy="50%"
+                        // numeric radiuses work more reliably on small containers
+                        innerRadius={32}
+                        outerRadius={84}
+                        dataKey="value"
+                        // small percent label inside slices
+                        label={({ percent }) =>
+                          percent && percent > 0 ? `${Math.round(percent * 100)}%` : ""
+                        }
+                        labelLine={false}
+                      >
+                        {statusDistribution.map((entry, index) => (
+                          // add white stroke to separate slices on light backgrounds
+                          <Cell key={`cell-${index}`} fill={entry.color} stroke="#ffffff" strokeWidth={2} />
+                        ))}
+                      </Pie>
+                      <Tooltip formatter={(value) => [`${value} bottles`, "Quantity"]} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="h-full flex items-center justify-center text-sm text-slate-500 bg-slate-50 rounded-md">
+                    No data to display
+                  </div>
+                )}
+              </div>
+              
+              {/* Accessible, responsive legend: stacked on small screens, column on sm+ */}
+              <div className="w-full sm:w-56">
+                {/* compute total for percentages */}
+                {(() => {
+                  const total = statusDistribution.reduce((s, e) => s + (e.value || 0), 0);
+                  return (
+                    <ul className="flex flex-wrap sm:flex-col gap-2">
+                      {statusDistribution.map((entry) => {
+                        const pct = total > 0 ? Math.round((entry.value / total) * 100) : 0;
+                        return (
+                          <li
+                            key={entry.name}
+                            className="flex items-center gap-3 bg-slate-50 px-3 py-2 rounded-md shadow-sm"
+                            aria-label={`${entry.name}: ${entry.value} (${pct}%)`}
+                          >
+                            <span
+                              className="w-3 h-3 rounded-full flex-shrink-0"
+                              style={{ backgroundColor: entry.color }}
+                            />
+                            <div className="text-sm">
+                              <div className="font-medium text-slate-800">{entry.name}</div>
+                              <div className="text-xs text-slate-500">{entry.value} bottles • {pct}%</div>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  );
+                })()}
+              </div>
             </div>
           </div>
         </div>
@@ -501,7 +639,7 @@ export default function Dashboard() {
             <span className="w-6 h-6 bg-indigo-500 rounded-full mr-2 flex items-center justify-center">
               <span className="text-white text-xs font-bold">⚡</span>
             </span>
-            Actividad Reciente
+            Recent Activity
           </h2>
           <ActivityCard
             title="Activity Timeline"

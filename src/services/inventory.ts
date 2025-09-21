@@ -38,9 +38,11 @@ class InventoryService {
     }
   }
 
-  async fetchInventoriesByBottle(bottleId: number): Promise<any> {
+  async fetchInventoriesByBottle(bottleId: number, latestOnly?: boolean): Promise<any> {
     try {
-      const response = await api.get(`/inventory/by-tottle/${bottleId}`);
+      // Construir URL con query param si se provee latestOnly
+      const url = `/inventory/by-tottle/${bottleId}${typeof latestOnly !== "undefined" ? `?latestOnly=${encodeURIComponent(String(latestOnly))}` : ""}`;
+      const response = await api.get(url);
       if (response.status !== 200) {
         throw new Error(
           `Error fetching inventories for bottle ${bottleId}: ${response.statusText}`,
@@ -156,6 +158,20 @@ class InventoryService {
       );
     } catch (error) {
       console.error("Error fetching paginated inventories:", error);
+      throw error;
+    }
+  }
+
+  async restoreInventory(inventoryId: number, data: any): Promise<void> {
+    try {
+      const response = await api.patch(`/inventory/restore/${inventoryId}`, data);
+      if (response.status !== 200) {
+        throw new Error(
+          `Error restoring inventory ${inventoryId}: ${response.statusText}`,
+        );
+      }
+    } catch (error) {
+      console.error("Error restoring inventory:", error);
       throw error;
     }
   }

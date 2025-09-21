@@ -1,0 +1,155 @@
+import React from 'react';
+import { FaTable, FaCalendarAlt, FaReceipt, FaUsers, FaQuestionCircle, FaBook } from 'react-icons/fa';
+import { ReportType } from '@/hooks/useReportsExports';
+
+interface ReportTypeSelectorProps {
+  selectedReport: ReportType;
+  onReportChange: (reportType: ReportType) => void;
+  isLoading: boolean;
+  isSuperAdmin?: boolean;
+  userClientId?: string | number | null;
+}
+
+export const ReportTypeSelector: React.FC<ReportTypeSelectorProps> = ({
+  selectedReport,
+  onReportChange,
+  isLoading,
+  isSuperAdmin = false,
+  userClientId = null,
+}) => {
+  const clientButtonLabel = !isSuperAdmin && userClientId ? "My Client Report" : "Client Report";
+
+  // Role-based visibility
+  const showAdminReports = !!isSuperAdmin;
+  const showInventoryReports = !isSuperAdmin;
+
+  return (
+    <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 mb-4 w-full min-w-0">
+      <h2 className="text-lg font-medium text-gray-700 mb-4">Report Type</h2>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full min-w-0">
+        {showInventoryReports && (
+          <>
+            <button
+              type="button"
+              className={`w-full flex items-center p-4 rounded-lg border ${
+                selectedReport === ReportType.INVENTORY
+                  ? "bg-accent text-white border-accent"
+                  : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
+              }`}
+              onClick={() => onReportChange(ReportType.INVENTORY)}
+              disabled={isLoading}
+            >
+              <FaTable className="text-xl mr-3" />
+              <div className="text-left">
+                <h3 className="font-medium">General Inventory</h3>
+                <p className="text-sm opacity-80">
+                  Current bottle status with costs and levels
+                </p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              className={`w-full flex items-center p-4 rounded-lg border ${
+                selectedReport === ReportType.INCOMING
+                  ? "bg-accent text-white border-accent"
+                  : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
+              }`}
+              onClick={() => onReportChange(ReportType.INCOMING)}
+              disabled={isLoading}
+            >
+              <FaCalendarAlt className="text-xl mr-3" />
+              <div className="text-left">
+                <h3 className="font-medium">Incoming Bottles Report</h3>
+                <p className="text-sm opacity-80">
+                  Bottles received by date range with costs
+                </p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              className={`w-full flex items-center p-4 rounded-lg border ${
+                selectedReport === ReportType.INVOICE
+                  ? "bg-accent text-white border-accent"
+                  : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
+              }`}
+              onClick={() => onReportChange(ReportType.INVOICE)}
+              disabled={isLoading}
+            >
+              <FaReceipt className="text-xl mr-3" />
+              <div className="text-left">
+                <h3 className="font-medium">Invoice Report</h3>
+                <p className="text-sm opacity-80">
+                  All bottles associated to a specific invoice number
+                </p>
+              </div>
+            </button>
+          </>
+        )}
+
+        {showAdminReports && (
+          <>
+            <button
+              type="button"
+              className={`w-full flex items-center p-4 rounded-lg border ${
+                selectedReport === ReportType.CLIENT
+                  ? "bg-accent text-white border-accent"
+                  : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
+              }`}
+              onClick={() => onReportChange(ReportType.CLIENT)}
+              disabled={isLoading}
+            >
+              <FaUsers className="text-xl mr-3" />
+              <div className="text-left">
+                <h3 className="font-medium">{clientButtonLabel}</h3>
+                <p className="text-sm opacity-80">
+                  Reports scoped to a specific client
+                </p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              className={`w-full flex items-center p-4 rounded-lg border ${
+                selectedReport === ReportType.PQR
+                  ? "bg-accent text-white border-accent"
+                  : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
+              }`}
+              onClick={() => onReportChange(ReportType.PQR)}
+              disabled={isLoading}
+            >
+              <FaQuestionCircle className="text-xl mr-3" />
+              <div className="text-left">
+                <h3 className="font-medium">Registratition request Report</h3>
+                <p className="text-sm opacity-80">
+                  Registratition request / issue reports and related inventory
+                </p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              className={`w-full flex items-center p-4 rounded-lg border ${
+                selectedReport === ReportType.CATALOG
+                  ? "bg-accent text-white border-accent"
+                  : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
+              }`}
+              onClick={() => onReportChange(ReportType.CATALOG)}
+              disabled={isLoading}
+            >
+              <FaBook className="text-xl mr-3" />
+              <div className="text-left">
+                <h3 className="font-medium">Catalog Report</h3>
+                <p className="text-sm opacity-80">
+                  Full bottles catalog / export
+                </p>
+              </div>
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+};

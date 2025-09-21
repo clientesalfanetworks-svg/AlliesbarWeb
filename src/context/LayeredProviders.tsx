@@ -10,6 +10,10 @@ import { InventoryLabelProvider } from "./InventoryLabelContext";
 import { BottleClientProvider } from "./BottleClientContext";
 import { PqrProvider } from "./PqrContext";
 import { RolesProvider } from "./RoleContext";
+import { ClientProvider } from "./ClientContext";
+import { EventsProvider } from "./EventContext";
+import { ConfigurationProvider } from "./ConfigurationContext";
+import { SuppliersProvider } from "./SupplierContext";
 
 export enum Feature {
   SENSOR = "sensor",
@@ -23,6 +27,10 @@ export enum Feature {
   BOTTLES_CLIENT = "bottles_client",
   PQR = "pqr",
   ROLE = "role",
+  CLIENT = "client",
+  EVENT = "event",
+  CONFIGURATION = "configuration",
+  SUPPLIERS = "suppliers",
 }
 
 type FeatureType = Feature;
@@ -78,11 +86,23 @@ export function LayeredProviders({
       case Feature.INVENTORY:
         content = <InventoriesProvider>{content}</InventoriesProvider>;
         break;
+      case Feature.EVENT:
+        content = <EventsProvider>{content}</EventsProvider>;
+        break;
       case Feature.STATION:
         content = <StationProvider>{content}</StationProvider>;
         break;
+      case Feature.CLIENT:
+        content = <ClientProvider>{content}</ClientProvider>;
+        break;
       case Feature.ROLE:
         content = <RolesProvider>{content}</RolesProvider>;
+        break;
+      case Feature.CONFIGURATION:
+        content = <ConfigurationProvider>{content}</ConfigurationProvider>;
+        break;
+      case Feature.SUPPLIERS:
+        content = <SuppliersProvider>{content}</SuppliersProvider>;
         break;
       default:
         console.error(`¡Feature desconocida: ${feature}!`);

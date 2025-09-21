@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { jwtDecode } from "jwt-decode";
 import type { UserInfo } from "../core/models/types";
 import type { Permission } from "@/core/models/permission";
@@ -6,6 +6,7 @@ import type { Permission } from "@/core/models/permission";
 export const useUser = () => {
   const [user, setUser] = useState<UserInfo | null>(null);
   const [permissions, setPermissions] = useState<Omit<Permission, "id" | "description">[]>([]);
+   const permissionsRef = useRef<typeof permissions>(permissions);
   const [loading, setLoading] = useState(false);
 
   const initializeUser = () => {
@@ -19,16 +20,23 @@ export const useUser = () => {
           const decoded = jwtDecode<UserInfo>(token);
           setUser(decoded);
           const permissions = decoded?.roles?.map(role => role.permissions).flat() as Permission[] || [];
+            permissionsRef.current = permissions;
           setPermissions(permissions);
         } catch (error) {
           localStorage.removeItem("token");
           setUser(null);
+          permissionsRef.current = [];
+                 setPermissions([]);
         }
       } else {
-        setUser(null);
+         setUser(null);
+        permissionsRef.current = [];
+        setPermissions([]);
       }
     } catch (error) {
       setUser(null);
+      permissionsRef.current = [];
+      setPermissions([]);
     } finally {
       setLoading(false);
     }
@@ -61,7 +69,8 @@ export const useUser = () => {
   }, []);
 
   const hasPermision = (requiredPermission: Omit<Permission, "id" | "description">) => {
-    return permissions.some(p => p.action === requiredPermission.action && p.resource === requiredPermission.resource);
+       console.log("permissions", permissionsRef.current)
+      return permissionsRef.current.some(p => p.action === requiredPermission.action && p.resource === requiredPermission.resource);
   }
 
 

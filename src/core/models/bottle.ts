@@ -1,11 +1,11 @@
 export interface Bottle {
   id?: number;
   id_user?: number;
-  name: string;
+  name?: string;
   brand?: string;
-  type?: TypeBottleClient | string;
+  type?: TypeBottleClient;
   category?: CategoryBottleClient | string;
-  milliliters: number;
+  milliliters?: number;
   retailPrice?: number;
   photo?: string;
   cost?: number;
@@ -179,6 +179,27 @@ export interface FilterClientBottle {
   barcode?: string;
   search?: string;
   activatePaginated?: boolean;
+}
+
+export interface ImportStatus {
+  status: string;
+  progress?: number;
+  startedAt?: string;
+  completedAt?: string;
+  jobId?: string;
+  message?: string;
+  // results puede venir en distintas formas según la implementación del backend.
+  results?: {
+    total?: number;
+    imported?: number;
+    skipped?: number;
+    errors?: string[];
+    importedBottles?: any[];
+    created?: number;
+    updated?: number;
+    unchanged?: number;
+    failed?: number;
+  };
 }
 
 // interfaz para actualización/edición de botella (payload para PUT/PATCH)

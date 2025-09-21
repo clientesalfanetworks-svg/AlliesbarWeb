@@ -1,20 +1,23 @@
 import React from "react";
 import {
-  FaKeyboard,
-  FaSearch,
   FaArrowLeft,
   FaArrowRight,
   FaWineBottle,
-  FaQrcode,
-  FaCamera,
+  FaEye,
+  FaPlus,
 } from "react-icons/fa";
 import AddBottleDetailsModal from "../inventory/AddBottleDetailsModal";
 import { Toast } from "@/components/ui/Toast";
 import { useAddBottleModal } from "@/hooks/useAddBottleModal";
 import QrScannerModal from "@/components/ui/QrScanner";
-import PhotoQrScannerModal from "@/components/ui/PhotoQrScannerModal";
 import { inventoryLabelExportService } from "@/services/inventoryLabelExportService";
 import { inventoryLabelService } from "@/services/inventoryLabelService";
+import SupplierSection from "./SupplierSection";
+import BottleMethodButtons from "./BottleMethodButtons";
+import ManualBottleSearch from "./ManualBottleSearch";
+import PrintLabelsModal from "./PrintLabelsModal";
+import PendingLoadsModal from "./PendingLoadsModal";
+import UpcScanner from "../labels/UpcScannerModal";
 
 interface AddBottleModalProps {
   open: boolean;
@@ -40,6 +43,7 @@ export function AddBottleModal({
     showSuccess,
     setShowSuccess,
     totalSteps,
+    setConfirmationData,
     modalContentRef,
     detailsOpen,
     setDetailsOpen,
@@ -61,34 +65,245 @@ export function AddBottleModal({
     photoScannerOpen,
     handlePhotoScanResult,
     handlePhotoScannerClose,
+    searchLoading,
+    suppliers,
+    suppliersLoading,
+    filteredSuppliers,
+    selectedSupplierId,
+    setSelectedSupplierId,
+    invoiceNumber,
+    setInvoiceNumber,
+    supplierSearchTerm,
+    setSupplierSearchTerm,
+    showSupplierAlert,
+    handleSupplierSelect,
+    canProceedToBottleSelection,
+    saveInventoryFromData,
+    lastSalePrice,
+    lastCost,
   } = useAddBottleModal(open, onClose);
-  // NUEVO: Estado para controlar el modal de impresión y los IDs de inventario recién creados
+
+  // Estados para múltiples cargas
+  const [pendingLoads, setPendingLoads] = React.useState<any[]>([]);
+  const [showPendingModal, setShowPendingModal] = React.useState(false);
+  const [confirmingLoad, setConfirmingLoad] = React.useState(false);
+
+  // Estados existentes para modal de impresión
   const [printModalOpen, setPrintModalOpen] = React.useState(false);
-  const [createdInventoryIds, setCreatedInventoryIds] = React.useState<
-    number[]
-  >([]);
+  const [createdInventoryIds, setCreatedInventoryIds] = React.useState<number[]>([]);
   const [labelsToPrint, setLabelsToPrint] = React.useState<any[]>([]);
   const [labelsLoading, setLabelsLoading] = React.useState(false);
-  const [showToast, setShowToast] = React.useState(false);
 
-  // --- NUEVO: buscar estación "Main Store" (case-insensitive)
-  const mainStoreStation = React.useMemo(() => {
-    if (!stations || stations.length === 0) return undefined;
-    const target = stations.find((s) => {
-      return (
-        typeof s.name === "string" &&
-        s.name.trim().toLowerCase() === "main storage"
-      );
-    });
-    if (target) return target;
-    // fallback: contains "main store"
-    return stations.find(
-      (s) =>
-        typeof s.name === "string" &&
-        s.name.trim().toLowerCase().includes("main storage"),
-    );
-  }, [stations]);
+  // Resetear estados al cerrar
+  const handleReset = () => {
+    setSelectedSupplierId("");
+    setInvoiceNumber("");
+    setSupplierSearchTerm("");
+    setPendingLoads([]);
+    setShowPendingModal(false);
+    resetAndClose();
+  };
 
+  // Agregar carga actual a pendientes y preparar para nueva carga
+  const handleAddAnotherLoad = () => {
+    if (!confirmationData) return;
+
+    const currentLoad = {
+      ...confirmationData,
+      id_supplier: selectedSupplierId,
+      invoice_number: invoiceNumber,
+    };
+
+    setPendingLoads(prev => [...prev, currentLoad]);
+    
+    // Resetear para nueva selección (mantener supplier/invoice)
+    setConfirmationData(null);
+    setDetailsOpen(false);
+    setCurrentStep(1);
+  };
+
+  // Confirmar una carga individual desde el modal de pendientes
+  const handleConfirmSingleLoad = async (index: number) => {
+    const loadToConfirm = pendingLoads[index];
+    if (!loadToConfirm) return;
+
+    setConfirmingLoad(true);
+    try {
+      const result = await saveInventoryFromData(loadToConfirm);
+      let ids: number[] = [];
+
+      if (Array.isArray(result)) {
+        ids = result.map((inv: any) => inv.id);
+      } else if (result && "id" in result) {
+        ids = [result.id];
+      } else if (result && "inventories" in result && Array.isArray((result as any).inventories)) {
+        ids = (result as any).inventories.map((inv: any) => inv.id);
+      }
+
+      if (ids.length > 0) {
+        // Remover la carga confirmada de pendientes y cerrar el modal YA,
+        // para que la UI refleje el cambio inmediatamente.
+        setPendingLoads((prev) => prev.filter((_, i) => i !== index));
+        setShowPendingModal(false);
+
+        // Obtener etiquetas para los IDs creados (puede llevar tiempo)
+        setLabelsLoading(true);
+        const labels: any[] = [];
+        for (const id of ids) {
+          try {
+            const label = await inventoryLabelService.getInventoryLabelById(id);
+            labels.push(label);
+          } catch (err) {
+            console.error("Error getting label:", err);
+          }
+        }
+
+        // Configurar para impresión individual y abrir modal
+        setCreatedInventoryIds(ids);
+        setLabelsToPrint(labels);
+        setLabelsLoading(false);
+
+        // pequeño delay para asegurar que el backdrop/modal se cierre en el DOM antes de abrir impresión
+        setTimeout(() => {
+          setPrintModalOpen(true);
+        }, 120);
+      } else {
+        // Si no se obtuvieron ids, aún cerrar modal de pendientes (evita bloqueo)
+        setPendingLoads((prev) => prev.filter((_, i) => i !== index));
+        setShowPendingModal(false);
+      }
+
+      // Mostrar toast de éxito
+      setShowSuccess(true);
+    } catch (error) {
+      console.error("Error confirming load:", error);
+      setLabelsLoading(false);
+    } finally {
+      setConfirmingLoad(false);
+    }
+  };
+
+  // Cancelar una carga individual
+  const handleCancelLoad = (index: number) => {
+    setPendingLoads(prev => prev.filter((_, i) => i !== index));
+  };
+
+  // Nueva función: Confirmar todas las cargas pendientes
+  const handleConfirmAllPendingLoads = async () => {
+    if (pendingLoads.length === 0) return;
+
+    setConfirmingLoad(true);
+    setLabelsLoading(true);
+    
+    try {
+      const allCreatedIds: number[] = [];
+      const allLabels: any[] = [];
+
+      for (const load of pendingLoads) {
+        try {
+          const result = await saveInventoryFromData(load);
+          let ids: number[] = [];
+          
+          if (Array.isArray(result)) {
+            ids = result.map((inv: any) => inv.id);
+          } else if (result && 'id' in result) {
+            ids = [result.id];
+          } else if (result && 'inventories' in result && Array.isArray((result as any).inventories)) {
+            ids = (result as any).inventories.map((inv: any) => inv.id);
+          }
+          
+          allCreatedIds.push(...ids);
+          
+          for (const id of ids) {
+            try {
+              const label = await inventoryLabelService.getInventoryLabelById(id);
+              allLabels.push(label);
+            } catch (err) {
+              console.error('Error getting label:', err);
+            }
+          }
+        } catch (err) {
+          console.error('Error saving load:', err);
+        }
+      }
+
+      // Configurar para impresión de todas las etiquetas
+      setCreatedInventoryIds(allCreatedIds);
+      setLabelsToPrint(allLabels);
+      setPrintModalOpen(true);
+      
+      // Limpiar cargas pendientes
+      setPendingLoads([]);
+      
+      // Cerrar modal de pendientes
+      setShowPendingModal(false);
+      
+      // Mostrar toast de éxito
+      setShowSuccess(true);
+    } catch (error) {
+      console.error('Error confirming all loads:', error);
+    } finally {
+      setConfirmingLoad(false);
+      setLabelsLoading(false);
+    }
+  };
+
+  // Guardar todas las cargas pendientes + actual
+  const handleSaveAllLoads = async () => {
+    const allLoads = [...pendingLoads];
+    if (confirmationData) {
+      allLoads.push({
+        ...confirmationData,
+        id_supplier: selectedSupplierId,
+        invoice_number: invoiceNumber,
+      });
+    }
+
+    if (allLoads.length === 0) return;
+
+    setLabelsLoading(true);
+    const createdIds: number[] = [];
+    const labels: any[] = [];
+
+    for (const load of allLoads) {
+      try {
+        const result = await saveInventoryFromData(load);
+        let ids: number[] = [];
+        
+        if (Array.isArray(result)) {
+          ids = result.map((inv: any) => inv.id);
+        } else if (result && 'id' in result) {
+          ids = [result.id];
+        } else if (result && 'inventories' in result && Array.isArray((result as any).inventories)) {
+          ids = (result as any).inventories.map((inv: any) => inv.id);
+        }
+        
+        createdIds.push(...ids);
+        
+        for (const id of ids) {
+          try {
+            const label = await inventoryLabelService.getInventoryLabelById(id);
+            labels.push(label);
+          } catch (err) {
+            console.error('Error getting label:', err);
+          }
+        }
+      } catch (err) {
+        console.error('Error saving load:', err);
+      }
+    }
+
+    setCreatedInventoryIds(createdIds);
+    setLabelsToPrint(labels);
+    setLabelsLoading(false);
+    setPrintModalOpen(true);
+    
+    // Limpiar después de guardar
+    setPendingLoads([]);
+    setConfirmationData(null);
+  };
+
+  // ...existing useEffect and handleConfirmAndSaveWithPrint...
   React.useEffect(() => {
     if (mode === "manual" && manualSectionRef.current) {
       manualSectionRef.current.scrollIntoView({
@@ -98,8 +313,15 @@ export function AddBottleModal({
     }
   }, [mode]);
 
-  // Modifica handleConfirmAndSave para guardar los IDs y mostrar el modal de impresión
   const handleConfirmAndSaveWithPrint = async () => {
+    const dataWithSupplier = {
+      ...confirmationData,
+      id_supplier: selectedSupplierId,
+      invoice_number: invoiceNumber,
+    };
+
+    setConfirmationData(dataWithSupplier);
+
     const createdInventories = await handleConfirmAndSave();
     let ids: number[] = [];
     if (Array.isArray(createdInventories)) {
@@ -109,17 +331,12 @@ export function AddBottleModal({
     }
     if (ids.length > 0) {
       setCreatedInventoryIds(ids);
-      setShowToast(true);
       setLabelsLoading(true);
       try {
-        // Usa el servicio directamente para obtener los datos de las etiquetas
         const labelPromises = ids.map((id) =>
-          inventoryLabelService.getInventoryLabelById(id),
+          inventoryLabelService.getInventoryLabelById(id)
         );
         const labels = await Promise.all(labelPromises);
-        // @ts-ignore
-        window._debug_labels = labels;
-        console.log("Etiquetas obtenidas para imprimir:", labels);
         setLabelsToPrint(labels);
       } catch (err) {
         setLabelsToPrint([]);
@@ -140,11 +357,25 @@ export function AddBottleModal({
         onResult={handleQrScanResult}
       />
       {/* Photo QR Scanner Modal */}
-      <PhotoQrScannerModal
+      <UpcScanner
         open={photoScannerOpen}
         onClose={handlePhotoScannerClose}
         onResult={handlePhotoScanResult}
       />
+      
+      {/* Pending Loads Modal */}
+      <PendingLoadsModal
+        open={showPendingModal}
+        onClose={() => setShowPendingModal(false)}
+        pendingLoads={pendingLoads}
+        stations={stations}
+        suppliers={suppliers}
+        onConfirmLoad={handleConfirmSingleLoad}
+        onCancelLoad={handleCancelLoad}
+        onConfirmAll={handleConfirmAllPendingLoads}
+        loading={confirmingLoad || labelsLoading}
+      />
+
       {open && (
         <div className="fixed inset-0 z-50 overflow-hidden bg-black/50 flex items-center justify-center p-4">
           <div className="bg-white rounded-lg shadow-2xl w-full max-w-md transform transition-all animate-fadeIn flex flex-col max-h-[90vh] relative">
@@ -163,20 +394,32 @@ export function AddBottleModal({
               <h3 className="text-lg font-bold flex items-center">
                 <FaWineBottle className="mr-2" />
                 Add Bottle to Inventory
+                {pendingLoads.length > 0 && (
+                  <button
+                    onClick={() => setShowPendingModal(true)}
+                    className="ml-2 bg-amber-500 hover:bg-amber-600 text-navy-700 px-2 py-1 rounded-full text-xs font-bold transition-colors"
+                  >
+                    {pendingLoads.length} pending
+                  </button>
+                )}
               </h3>
               <button
-                onClick={resetAndClose}
+                onClick={handleReset}
                 className="text-white hover:text-gray-200 transition-colors"
               >
                 &times;
               </button>
             </div>
-            {/* Step indicator */}
+            {/* Step indicator - sin cambios */}
             <div className="px-6 pt-4 pb-0 sticky top-[52px] bg-white z-10 border-b border-gray-100">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center">
                   <span
-                    className={`w-8 h-8 rounded-full flex items-center justify-center ${currentStep >= 1 ? "bg-[#092360] text-white" : "bg-gray-200 text-gray-600"}`}
+                    className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                      currentStep >= 1
+                        ? "bg-[#092360] text-white"
+                        : "bg-gray-200 text-gray-600"
+                    }`}
                   >
                     1
                   </span>
@@ -187,7 +430,11 @@ export function AddBottleModal({
                     ></div>
                   </div>
                   <span
-                    className={`w-8 h-8 rounded-full flex items-center justify-center ${currentStep >= 2 ? "bg-[#092360] text-white" : "bg-gray-200 text-gray-600"}`}
+                    className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                      currentStep >= 2
+                        ? "bg-[#092360] text-white"
+                        : "bg-gray-200 text-gray-600"
+                    }`}
                   >
                     2
                   </span>
@@ -198,7 +445,11 @@ export function AddBottleModal({
                     ></div>
                   </div>
                   <span
-                    className={`w-8 h-8 rounded-full flex items-center justify-center ${currentStep >= 3 ? "bg-[#092360] text-white" : "bg-gray-200 text-gray-600"}`}
+                    className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                      currentStep >= 3
+                        ? "bg-[#092360] text-white"
+                        : "bg-gray-200 text-gray-600"
+                    }`}
                   >
                     3
                   </span>
@@ -217,128 +468,80 @@ export function AddBottleModal({
                 scrollbarColor: "#cbd5e0 #f7fafc",
               }}
             >
-              {/* Step 1: Bottle selection */}
+              {/* Step 1 */}
               {currentStep === 1 && (
                 <div className="space-y-6">
-                  <div className="border-l-4 border-[#092360] pl-3 mb-6">
-                    <h4 className="font-semibold text-[#092360] text-lg">
-                      Select Bottle
-                    </h4>
-                    <p className="text-sm text-gray-500">
-                      Search and select the bottle to add
-                    </p>
+                  <SupplierSection
+                    suppliers={suppliers}
+                    suppliersLoading={suppliersLoading}
+                    filteredSuppliers={filteredSuppliers}
+                    supplierSearchTerm={supplierSearchTerm}
+                    setSupplierSearchTerm={setSupplierSearchTerm}
+                    selectedSupplierId={selectedSupplierId}
+                    handleSupplierSelect={handleSupplierSelect}
+                    showSupplierAlert={showSupplierAlert}
+                    invoiceNumber={invoiceNumber}
+                    setInvoiceNumber={setInvoiceNumber}
+                  />
+
+                  <div
+                    className={`space-y-4 ${
+                      !canProceedToBottleSelection
+                        ? "opacity-50 pointer-events-none"
+                        : ""
+                    }`}
+                  >
+                    <BottleMethodButtons
+                      mode={mode}
+                      handleQRClick={handleQRClick}
+                      handlePhotoClick={handlePhotoClick}
+                      handleManualClick={handleManualClick}
+                      canProceedToBottleSelection={canProceedToBottleSelection}
+                    />
+
+                    {mode === "manual" && (
+                      <ManualBottleSearch
+                        manualSectionRef={manualSectionRef}
+                        searchLoading={searchLoading}
+                        searchTerm={searchTerm}
+                        setSearchTerm={setSearchTerm}
+                        filteredBottles={filteredBottles}
+                        selectedBottleId={selectedBottleId}
+                        handleBottleSelect={handleBottleSelect}
+                        showAlert={showAlert}
+                        canProceedToBottleSelection={
+                          canProceedToBottleSelection
+                        }
+                      />
+                    )}
                   </div>
-                  <button
-                    className={`bg-navy-700 text-white rounded-lg px-4 py-3 flex items-center gap-3 shadow hover:bg-navy-800 transition-all${mode === "qr" ? " ring-2 ring-amber-400" : ""}`}
-                    onClick={handleQRClick}
-                  >
-                    <FaQrcode className="text-xl" />
-                    <div className="text-left">
-                      <div className="font-semibold">Scan QR</div>
-                      <div className="text-xs text-white/80">
-                        Automatic camera scan
-                      </div>
-                    </div>
-                  </button>
-                  <button
-                    className={`bg-navy-700 text-white rounded-lg px-4 py-3 flex items-center gap-3 shadow hover:bg-navy-800 transition-all${mode === "photo" ? " ring-2 ring-amber-400" : ""}`}
-                    onClick={handlePhotoClick}
-                  >
-                    <FaCamera className="text-xl" />
-                    <div className="text-left">
-                      <div className="font-semibold">Capture by Photo</div>
-                      <div className="text-xs text-white/80">
-                        Take a photo of the barcode
-                      </div>
-                    </div>
-                  </button>
-                  <button
-                    className={`bg-navy-700 text-white rounded-lg px-4 py-3 flex items-center gap-3 shadow hover:bg-navy-800 transition-all${mode === "manual" ? " ring-2 ring-amber-400" : ""}`}
-                    onClick={handleManualClick}
-                  >
-                    <FaKeyboard className="text-xl" />
-                    <div className="text-left">
-                      <div className="font-semibold">Manual Entry</div>
-                      <div className="text-xs text-white/80">
-                        Search bottle by ID, name or brand
-                      </div>
-                    </div>
-                  </button>
-                  {mode === "manual" && (
-                    <div className="mt-4" ref={manualSectionRef}>
-                      <label className="block text-sm font-medium text-navy-700 mb-1">
-                        Search and select bottle
-                      </label>
-                      <div className="relative mb-2">
-                        <span className="absolute left-3 top-2.5 text-gray-400">
-                          <FaSearch />
-                        </span>
-                        <input
-                          type="text"
-                          value={searchTerm}
-                          onChange={(e) => setSearchTerm(e.target.value)}
-                          placeholder="Search by ID, name or brand..."
-                          className="pl-9 pr-3 py-2 border border-gray-300 rounded-md w-full focus:outline-none focus:ring-2 focus:ring-navy-700"
-                        />
-                      </div>
-                      <div className="max-h-40 overflow-y-auto border border-gray-200 rounded-md">
-                        {filteredBottles.length === 0 ? (
-                          <div className="p-2 text-gray-400 text-sm">
-                            No bottles found
-                          </div>
-                        ) : (
-                          filteredBottles.map((bottle) => (
-                            <button
-                              key={bottle.id}
-                              className={`w-full text-left px-3 py-2 hover:bg-navy-50 ${selectedBottleId === String(bottle.id) ? "bg-amber-100 font-bold" : ""}`}
-                              onClick={() =>
-                                handleBottleSelect(String(bottle.id) || "")
-                              }
-                            >
-                              <div className="flex flex-col">
-                                <span>
-                                  {bottle.name} - {bottle.brand}
-                                </span>
-                                {bottle.id && (
-                                  <span className="text-xs text-gray-500">
-                                    ID: {bottle.id}
-                                  </span>
-                                )}
-                              </div>
-                            </button>
-                          ))
-                        )}
-                      </div>
-                      {showAlert && selectedBottleId && (
-                        <div className="mt-2 p-2 bg-green-100 text-green-800 rounded text-sm font-medium">
-                          Bottle selected!
-                        </div>
-                      )}
-                    </div>
-                  )}
                 </div>
               )}
-              {/* Step 2: Details modal (rendered as overlay) */}
+
+              {/* Step 2: Details modal */}
               {currentStep === 2 && detailsOpen && selectedBottleId && (
                 <AddBottleDetailsModal
                   open={detailsOpen}
                   onClose={handlePreviousStep}
                   idBottle={selectedBottleId}
-                  // si existe Main Storage, pasar solo esa estación para forzar selección
-                  stations={mainStoreStation ? [mainStoreStation] : stations}
+                  stations={stations}
                   onNext={handleDetailsNext}
-                  // asegurar que initialData tenga id_station por defecto al id de Main Storage
                   initialData={{
                     ...(confirmationData || {}),
-                    id_station:
-                      confirmationData?.id_station ?? mainStoreStation?.id,
+                    id_station: confirmationData?.id_station,
+                    id_supplier: selectedSupplierId,
+                    invoice_number: invoiceNumber,
+                    // si no está en confirmationData, prellenar con último precio/costo conocido
+                    sale_price:
+                      confirmationData?.sale_price ??
+                      (lastSalePrice != null ? lastSalePrice : undefined),
+                    cost:
+                      confirmationData?.cost ?? (lastCost != null ? lastCost : undefined),
                   }}
-                  // indicamos que la estación está bloqueada (gris y no selectable)
-                  lockedStation={!!mainStoreStation}
-                  lockedStationId={mainStoreStation?.id}
                 />
               )}
-              {/* Step 3: Confirmación/resumen */}
+
+              {/* Step 3: Confirmación */}
               {currentStep === 3 && confirmationData && (
                 <div className="space-y-6">
                   <div className="border-l-4 border-[#092360] pl-3 mb-6">
@@ -349,38 +552,106 @@ export function AddBottleModal({
                       Review the information before saving
                     </p>
                   </div>
+
+                  {/* Mostrar resumen de cargas pendientes si existen */}
+                  {pendingLoads.length > 0 && (
+                    <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-4">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h5 className="font-medium text-amber-800">
+                            {pendingLoads.length} load(s) pending
+                          </h5>
+                          <p className="text-sm text-amber-700">
+                            Click to view and manage pending loads
+                          </p>
+                        </div>
+                        <button
+                          onClick={() => setShowPendingModal(true)}
+                          className="bg-amber-600 hover:bg-amber-700 text-white px-3 py-2 rounded-lg text-sm flex items-center transition-colors"
+                        >
+                          <FaEye className="mr-1" />
+                          View Details
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Detalles de la carga actual */}
                   <div className="bg-gray-50 rounded-lg p-4">
-                    <div className="mb-2">
-                      <strong>Bottle ID:</strong> {confirmationData.id_bottle}
-                    </div>
-                    <div className="mb-2">
-                      <strong>Station:</strong>{" "}
-                      {stations.find(
-                        (s) => s.id === confirmationData.id_station,
-                      )?.name || confirmationData.id_station}
-                    </div>
-                    <div className="mb-2">
-                      <strong>Quantity:</strong> {confirmationData.quantity}
-                    </div>
-                    <div className="mb-2">
-                      <strong>Sale Price:</strong> $
-                      {confirmationData.sale_price}
-                    </div>
-                    <div className="mb-2">
-                      <strong>Cost:</strong> ${confirmationData.cost}
+                    <div className="text-sm text-gray-600 mb-3 font-medium">Current Load:</div>
+                    <div className="grid grid-cols-1 gap-2 text-sm">
+                      <div className="flex justify-between">
+                        <span className="font-medium text-gray-600">Supplier:</span>
+                        <span className="text-gray-900">
+                          {suppliers.find(
+                            (s) => s.id === parseInt(selectedSupplierId)
+                          )?.name || selectedSupplierId}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="font-medium text-gray-600">Invoice Number:</span>
+                        <span className="text-gray-900">{invoiceNumber}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="font-medium text-gray-600">Bottle ID:</span>
+                        <span className="text-gray-900">{confirmationData.id_bottle}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="font-medium text-gray-600">Station:</span>
+                        <span className="text-gray-900">
+                          {stations.find(
+                            (s) => s.id === confirmationData.id_station
+                          )?.name || confirmationData.id_station}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="font-medium text-gray-600">Quantity:</span>
+                        <span className="text-gray-900">{confirmationData.quantity}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="font-medium text-gray-600">Sale Price:</span>
+                        <span className="text-gray-900">${confirmationData.sale_price}</span>
+                      </div>
+                      <div className="flex justify-between border-t pt-2">
+                        <span className="font-medium text-gray-600">Cost:</span>
+                        <span className="font-semibold text-gray-900">${confirmationData.cost}</span>
+                      </div>
                     </div>
                   </div>
-                  <button
-                    onClick={handleConfirmAndSaveWithPrint}
-                    disabled={loading}
-                    className="w-full bg-navy-700 hover:bg-navy-800 text-white font-medium py-2 px-6 rounded-lg shadow-sm flex items-center justify-center transition-colors min-w-[160px] disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
-                  >
-                    {loading ? "Saving..." : "Confirm and Save"}
-                  </button>
+
+                  {/* Botones de acción */}
+                  <div className="space-y-3">
+                    <button
+                      onClick={handleAddAnotherLoad}
+                      disabled={loading}
+                      className="w-full bg-amber-600 hover:bg-amber-700 text-white font-medium py-2 px-6 rounded-lg shadow-sm flex items-center justify-center transition-colors disabled:opacity-70 disabled:cursor-not-allowed"
+                    >
+                      <FaPlus className="mr-2" />
+                      Add Another Load
+                    </button>
+
+                    {pendingLoads.length > 0 && (
+                      <button
+                        onClick={handleSaveAllLoads}
+                        disabled={loading || labelsLoading}
+                        className="w-full bg-navy-700 hover:bg-navy-800 text-white font-medium py-2 px-6 rounded-lg shadow-sm flex items-center justify-center transition-colors disabled:opacity-70 disabled:cursor-not-allowed"
+                      >
+                        {labelsLoading ? "Saving..." : `Confirm and Save ${pendingLoads.length + 1} Load(s)`}
+                      </button>
+                    )}
+
+                    <button
+                      onClick={handleConfirmAndSaveWithPrint}
+                      disabled={loading}
+                      className="w-full bg-gray-600 hover:bg-gray-700 text-white font-medium py-2 px-6 rounded-lg shadow-sm flex items-center justify-center transition-colors disabled:opacity-70 disabled:cursor-not-allowed"
+                    >
+                      {loading ? "Saving..." : pendingLoads.length > 0 ? "Save Only This Load" : "Confirm and Save"}
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
-            {/* Sticky footer navigation */}
+            {/* Footer navigation */}
             <div className="px-6 py-4 bg-gray-50 border-t border-gray-200 rounded-b-lg flex justify-between sticky bottom-0">
               {currentStep > 1 ? (
                 <button
@@ -405,8 +676,12 @@ export function AddBottleModal({
                 <button
                   type="button"
                   onClick={handleNextStep}
-                  className={`bg-[#092360] hover:bg-[#071c4a] text-white font-medium py-2 px-6 rounded-lg shadow-sm flex items-center transition-colors min-w-[120px] justify-center ${!selectedBottleId ? "opacity-60 cursor-not-allowed" : ""}`}
-                  disabled={!selectedBottleId}
+                  className={`bg-[#092360] hover:bg-[#071c4a] text-white font-medium py-2 px-6 rounded-lg shadow-sm flex items-center transition-colors min-w-[120px] justify-center ${
+                    !selectedBottleId || !canProceedToBottleSelection
+                      ? "opacity-60 cursor-not-allowed"
+                      : ""
+                  }`}
+                  disabled={!selectedBottleId || !canProceedToBottleSelection}
                 >
                   Next
                   <FaArrowRight className="ml-2" />
@@ -416,55 +691,31 @@ export function AddBottleModal({
           </div>
         </div>
       )}
-      {/* Modal de impresión de etiquetas */}
-      {printModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-          <div className="bg-white rounded-lg shadow-lg p-6 max-w-sm w-full">
-            <h3 className="text-lg font-bold mb-2">Print label?</h3>
-            <p className="mb-4 text-gray-600">
-              Do you want to print the label
-              {createdInventoryIds.length > 1 ? "s" : ""} for the newly created
-              inventory?
-            </p>
-            {labelsLoading ? (
-              <div className="mb-4 text-center text-gray-500">
-                Loading labels...
-              </div>
-            ) : labelsToPrint.filter((l) => l && l.inventory).length ===
-              createdInventoryIds.length ? (
-              <div className="flex flex-col gap-2 mb-4">
-                <button
-                  className="px-4 py-2 rounded bg-navy-700 text-white hover:bg-navy-800 cursor-pointer font-semibold"
-                  onClick={() => {
-                    inventoryLabelExportService.printLabels(
-                      labelsToPrint.filter((l) => l && l.inventory),
-                    );
-                    setPrintModalOpen(false);
-                    resetAndClose();
-                  }}
-                >
-                  Print
-                </button>
-              </div>
-            ) : (
-              <div className="mb-4 text-center text-red-500">
-                Could not load all labels.
-              </div>
-            )}
-            <div className="flex justify-end gap-2">
-              <button
-                className="px-4 py-2 rounded bg-gray-200 text-gray-700 hover:bg-gray-300"
-                onClick={() => {
-                  setPrintModalOpen(false);
-                  resetAndClose();
-                }}
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      
+      {/* Modal de impresión */}
+      <PrintLabelsModal
+        open={printModalOpen}
+        labelsLoading={labelsLoading}
+        labelsToPrint={labelsToPrint}
+        createdInventoryIds={createdInventoryIds}
+        onPrint={() => {
+          // Imprimir y cerrar solo el modal de impresión.
+          inventoryLabelExportService.printLabels(
+            labelsToPrint.filter((l) => l && l.inventory)
+          );
+          setPrintModalOpen(false);
+          // limpiar solo estados relacionados con la impresión
+          setCreatedInventoryIds([]);
+          setLabelsToPrint([]);
+          setLabelsLoading(false);
+          // NO llamar a handleReset() aquí para no perder pendingLoads ni inputs del modal principal
+        }}
+        onClose={() => {
+          // Cerrar el modal de impresión sin resetear todo el formulario/pending loads
+          setPrintModalOpen(false);
+          setLabelsLoading(false);
+        }}
+      />
     </>
   );
 }

@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { FaUserCircle, FaSignOutAlt } from 'react-icons/fa';
 import { useUserData } from '@/hooks/useUserData';
+import ImageView from "@/components/ui/ImageView";
 
 export default function UserMenu() {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -11,8 +12,10 @@ export default function UserMenu() {
     handleLogout,
     handleViewProfile,
     getInitial,
-    getDisplayName
+    getDisplayName,
+    getLogo
   } = useUserData();
+
 
   // Close menu when clicking outside
   useEffect(() => {
@@ -40,9 +43,20 @@ export default function UserMenu() {
         className="flex items-center cursor-pointer hover:bg-primary-700 py-1 px-2 rounded-lg transition-colors"
         onClick={() => setUserMenuOpen(!userMenuOpen)}
       >
-        <div className="bg-white text-[#1a1a2e] rounded-full w-8 h-8 flex items-center justify-center font-medium">
-          {getInitial()}
-        </div>
+        {/** show client logo if exists, otherwise initials */}
+        {getLogo() ? (
+          <div className="w-8 h-8 rounded-full overflow-hidden bg-white">
+            <ImageView
+              src={getLogo()}
+              alt={userData?.name || "Avatar"}
+              className="w-8 h-8 object-cover rounded-full"
+            />
+          </div>
+        ) : (
+          <div className="bg-white text-[#1a1a2e] rounded-full w-8 h-8 flex items-center justify-center font-medium">
+            {getInitial()}
+          </div>
+        )}
         <span className="ml-2 hidden md:inline-block">
           {getDisplayName()}
         </span>

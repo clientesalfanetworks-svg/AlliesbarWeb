@@ -1,120 +1,147 @@
 import React, { useState, useRef } from 'react';
-import { FaQrcode, FaEye } from 'react-icons/fa';
+import { FaEye, FaWineBottle, FaPrint } from 'react-icons/fa';
 import type { LabelInventory } from '@/core/models/labelInventory';
+import ImageView from '../ui/ImageView';
+import { inventoryLabelExportService } from '@/services/inventoryLabelExportService';
 
 interface InventoryLabelGridProps {
   labels: LabelInventory[];
   onLabelClick: (label: LabelInventory) => void;
+  gridClassName?: string; // Para personalizar las columnas del grid
+  hideViewButton?: boolean; // Para ocultar el botón de ver detalles
 }
 
-const InventoryLabelGrid: React.FC<InventoryLabelGridProps> = ({ labels, onLabelClick }) => {
-  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+const InventoryLabelGrid: React.FC<InventoryLabelGridProps> = ({ 
+  labels, 
+  onLabelClick,
+  gridClassName = "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4",
+  hideViewButton = false
+}) => {
   const [failedQRs, setFailedQRs] = useState<Record<string, boolean>>({});
-  const imageCache = useRef<Record<string, string>>({});
   const qrCache = useRef<Record<string, string>>({});
 
-  const handleImageError = (id: string) => {
-    setFailedImages(prev => ({ ...prev, [id]: true }));
-  };
   const handleQRError = (id: string) => {
     setFailedQRs(prev => ({ ...prev, [id]: true }));
   };
-  const handleImageLoad = (id: string, src: string) => {
-    imageCache.current[id] = src;
-  };
+  
   const handleQRLoad = (id: string, src: string) => {
     qrCache.current[id] = src;
   };
 
+  // Helper function for status classes
+  const getStatusClass = (status?: string) => {
+    if (!status) return 'bg-gray-100 text-gray-800';
+    
+    const statusMap: Record<string, string> = {
+      NEW: "bg-green-100 text-green-800",
+      CHECKOUT: "bg-yellow-100 text-yellow-800",
+      AVAILABLE: "bg-blue-100 text-blue-800",
+      BROKEN: "bg-red-100 text-red-800",
+      COURTESY: "bg-purple-100 text-purple-800",
+      FINISHED: "bg-gray-100 text-gray-800",
+    };
+    return statusMap[status] || "bg-gray-100 text-gray-800";
+  };
+
+  const getStatusLabel = (status?: string) => {
+    if (!status) return 'Unknown';
+    
+    const statusMap: Record<string, string> = {
+      NEW: "New",
+      CHECKOUT: "Checked Out",
+      AVAILABLE: "Available",
+      BROKEN: "Broken",
+      COURTESY: "Courtesy",
+      FINISHED: "Finished",
+    };
+    return statusMap[status] || status;
+  };
+
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+    <div className={`grid ${gridClassName} gap-6`}>
       {labels.map((label) => {
-        const imageId = `img-${label.id}-${label.inventory.id}`;
         const qrId = `qr-${label.id}`;
         const inventory = label.inventory;
-        const bottle = inventory.bottle;
-        // Safe access for bottlePhoto
-        const bottlePhoto = inventory.photo || (bottle && bottle.photo) || '';
-        const qrCode = label.QR;
         return (
-          <div 
-            key={label.id} 
-            className="relative bg-white rounded-xl shadow-md overflow-hidden transition-all duration-300 hover:shadow-xl hover:scale-[1.02]"
+          <div
+            key={label.id}
+            className="bg-white rounded-xl shadow-md overflow-hidden border border-gray-200 hover:shadow-lg transition-shadow"
           >
-            {/* QR Code as main image */}
-            <div className="relative aspect-square bg-white flex items-center justify-center p-4 border-b">
-              {qrCode && !failedQRs[qrId] ? (
-                <img 
-                  src={qrCode} 
-                  alt={`QR Code for ${bottle?.name || 'Inventory'}`}
-                  className="max-w-full max-h-full object-contain"
-                  onError={() => handleQRError(qrId)}
-                  onLoad={() => handleQRLoad(qrId, qrCode)}
-                />
-              ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center bg-gray-100 rounded-lg">
-                  <FaQrcode className="w-16 h-16 text-gray-300" />
-                  <p className="mt-2 text-gray-400 text-sm">QR not available</p>
-                </div>
-              )}
-              {/* Status badge */}
-              <div className="absolute top-3 left-3">
-                <span className="px-2 py-1 bg-blue-500 text-white text-xs font-semibold rounded-full">
-                  {inventory.status}
+            <div className={`py-2 px-4 ${getStatusClass(inventory?.status)}`}>
+              <div className="flex justify-between items-center">
+                <span className="font-medium text-sm">
+                  {getStatusLabel(inventory?.status)}
                 </span>
+                <span className="text-xs">#{inventory?.id}</span>
               </div>
             </div>
-            {/* Inventory information */}
-            <div className="p-4">
-              <h3 className="font-bold text-xl text-gray-800 mb-1 line-clamp-1" title={bottle?.name || `Inventory #${inventory.id}`}>
-                {bottle?.name || `Inventory #${inventory.id}`}
-              </h3>
-              <p className="text-sm text-gray-500 mb-3">
-                {bottle?.brand || ''} {bottle?.milliliters ? `• ${bottle.milliliters}ml` : ''}
-              </p>
-              <div className="flex justify-between items-center">
-                <div className="flex-1">
-                  <p className="text-xs text-gray-500 uppercase">Sale Price</p>
-                  <p className="text-xl font-bold text-accent">
-                    ${inventory.sale_price ? inventory.sale_price.toFixed(2) : 'N/A'}
-                  </p>
-                </div>
-                <div className="flex gap-2">
-                  <button 
-                    onClick={() => onLabelClick(label)}
-                    className="flex items-center justify-center p-2 rounded-full bg-accent text-white hover:bg-accent-dark transition-colors"
-                    title="View details"
-                  >
-                    <FaEye className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-              {/* Mini inventory image */}
-              <div className="mt-4 flex items-center border-t border-gray-100 pt-4">
-                <div className="w-12 h-12 mr-3 rounded overflow-hidden bg-gray-50">
-                  {bottlePhoto && !failedImages[imageId] ? (
-                    <img 
-                      src={bottlePhoto} 
-                      alt={bottle?.name || 'Inventory'} 
-                      className="w-full h-full object-cover"
-                      onError={() => handleImageError(imageId)}
-                      onLoad={() => handleImageLoad(imageId, bottlePhoto)}
+
+            <div className="flex p-4">
+              <div className="w-1/3 flex justify-center items-center">
+                <div className="h-16 w-16 bg-gray-100 rounded-lg flex items-center justify-center overflow-hidden">
+                  {inventory?.bottle?.photo ? (
+                    <ImageView
+                      src={inventory.bottle.photo}
+                      alt="Bottle"
+                      className="h-full w-full object-cover"
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-gray-100">
-                      <svg className="w-6 h-6 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
-                      </svg>
-                    </div>
+                    <FaWineBottle className="text-gray-400 text-2xl" />
                   )}
                 </div>
-                <div>
-                  <p className="text-xs text-gray-500">ID: {inventory.id}</p>
-                  <p className="text-xs text-gray-400 truncate" title={inventory.barcode}>
-                    {inventory.barcode || "No code"}
-                  </p>
+              </div>
+              <div className="w-2/3 pl-3">
+                <h3 className="font-bold text-md text-gray-800 line-clamp-1">
+                  {inventory?.bottle?.name || 'Unnamed Bottle'}
+                </h3>
+                <p className="text-xs text-gray-600">
+                  {inventory?.bottle?.brand || ''}
+                </p>
+                <div className="mt-2">
+                  <span className="text-sm font-medium">
+                    Sale Price: ${inventory?.sale_price?.toFixed(2) || '0.00'}
+                  </span>
+                </div>
+                <div className="mt-2">
+                  <div className="flex items-center space-x-2">
+                    {!hideViewButton && (
+                      <button
+                        onClick={(e) => { e.stopPropagation(); onLabelClick(label); }}
+                        className="p-1.5 rounded-md text-accent hover:bg-accent/10"
+                        title="View details"
+                        aria-label={`View details for ${inventory?.bottle?.name || inventory?.id}`}
+                      >
+                        <FaEye />
+                      </button>
+                    )}
+                    <button
+                      onClick={(e) => { e.stopPropagation(); /* imprimir solo este item */ inventory && inventoryLabelExportService.printLabels([{ ...label } as any]); }}
+                      className="p-1.5 rounded-md text-green-600 hover:bg-green-50"
+                      title="Print label"
+                      aria-label={`Print label ${inventory?.id}`}
+                    >
+                      <FaPrint />
+                    </button>
+                  </div>
                 </div>
               </div>
+            </div>
+
+            {/* QR Code display */}
+            <div className="p-3 border-t border-gray-200 flex justify-center">
+              {label.QR && !failedQRs[qrId] ? (
+                <img 
+                  src={label.QR} 
+                  alt="QR Code" 
+                  className="h-20 w-20" 
+                  onError={() => handleQRError(qrId)}
+                  onLoad={() => handleQRLoad(qrId, label.QR)}
+                />
+              ) : (
+                <div className="h-20 w-20 bg-gray-100 flex items-center justify-center rounded">
+                  <span className="text-gray-400 text-xs text-center">QR Not Available</span>
+                </div>
+              )}
             </div>
           </div>
         );

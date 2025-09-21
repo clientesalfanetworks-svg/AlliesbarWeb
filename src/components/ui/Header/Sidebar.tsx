@@ -18,6 +18,8 @@ import {
   FaChartPie,
   FaChevronDown,
   FaQrcode,
+  FaTruckLoading,
+  FaExternalLinkAlt,
 } from "react-icons/fa";
 import type { IconType } from "react-icons";
 import { useUser } from "@/hooks/useUser";
@@ -340,7 +342,10 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
           name: "Dashboard",
           path: "/dashboard",
           icon: FaHome,
-          permissions: []
+          permissions: [
+            {action: "read", resource: "dashboard", isSuperAdmin: true}, 
+            {action: "read", resource: "dashboard", isSuperAdmin: false}
+          ]
         },
         {
           name: "Inventory",
@@ -359,6 +364,12 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
           path: "/pqr",
           icon: FaUsers,
           permissions: [{ action: "read", resource: "pqr", isSuperAdmin: true }],
+        },
+        {
+          name: "Clients",
+          path: "/client",
+          icon: FaUsers,
+          permissions: [{ action: "read", resource: "client", isSuperAdmin: true }],
         },
         {
           name: "Bottle scanner",
@@ -402,7 +413,13 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
           permissions: [{ action: "read", resource: "user" }],
         },
         {
-          name: "Stations",
+          name: "Suppliers",
+          path: "/suppliers",
+          icon: FaTruckLoading,
+          permissions: [],
+        },
+        {
+          name: "Outlets",
           path: "/stations",
           icon: FaServer,
           permissions: [{ action: "read", resource: "station" }],
@@ -411,12 +428,6 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
           name: "Events",
           path: "/events",
           icon: FaCalendarAlt,
-          permissions: [],
-        },
-        {
-          name: "Alerts",
-          path: "/alerts",
-          icon: FaBell,
           permissions: [],
         },
         {
@@ -439,19 +450,25 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
     {
       title: "Reports",
       icon: FaChartPie,
-      permissions: [],
+      permissions: [
+            {action: "read", resource: "dashboard", isSuperAdmin: true}, 
+            {action: "read", resource: "dashboard", isSuperAdmin: false}],
       items: [
         {
           name: "Exports",
           path: "/exports",
           icon: FaFileExport,
-          permissions: [],
+          permissions: [
+            {action: "read", resource: "dashboard", isSuperAdmin: true}, 
+            {action: "read", resource: "dashboard", isSuperAdmin: false}],
         },
         {
           name: "Analytics",
           path: "/analytics",
           icon: FaChartBar,
-          permissions: [],
+          permissions: [
+            {action: "read", resource: "dashboard", isSuperAdmin: true}, 
+            {action: "read", resource: "dashboard", isSuperAdmin: false}],
         },
       ],
     },
@@ -486,6 +503,21 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
             msOverflowStyle: "none",
           }}
         >
+          {/* Superadmin external link */}
+          {isSuperAdmin && (
+            <div className="mb-4">
+              <a
+                href="https://www.smart.alliesbar.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white transition"
+                onClick={onClose}
+              >
+                <FaExternalLinkAlt className="mr-3" />
+                <span className="font-medium">Smart AlliesBar</span>
+              </a>
+            </div>
+          )}
           {filteredSections.map((section, index) => (
             <MenuSectionComponent
               key={index}

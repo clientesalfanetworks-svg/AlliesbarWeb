@@ -8,12 +8,15 @@ import { InventoryStatus } from "@/core/models/inventory";
 import { Toast } from "@/components/ui/Toast";
 import AddBottleModal from "@/components/bottles/AddBottleModal";
 import AddBottleDetailsModal from "@/components/inventory/AddBottleDetailsModal";
-import { MdLocalBar } from "react-icons/md";
 import InventoryDetailsModal from "@/components/inventory/InventoryDetailsModal";
 import Header from "@/components/ui/Header";
 import type { FilterConfig } from "@/components/ui/HeaderFilter";
 import HeaderFilters from "@/components/ui/HeaderFilter";
 import { useUser } from "@/hooks/useUser";
+import { IoMdEye } from "react-icons/io";
+import ImageView from "@/components/ui/ImageView";
+import { RiFileExcel2Fill } from "react-icons/ri";
+import { useCsvTemplate } from "@/hooks/useCsvTemplate";
 
 export default function Inventory() {
   const { stations, fetchStations } = useStations();
@@ -97,7 +100,14 @@ export default function Inventory() {
 
   useEffect(() => {
     fetchStations();
-    fetchPaginatedInventories();
+    // Si venimos de Reports u otro componente que dejó activatePaginated=false,
+    // forzamos los filtros de paginación por defecto aquí (no llamamos fetchPaginatedInventories
+    // directamente para evitar doble llamada; el segundo useEffect reaccionará a page/limit).
+    if (!currentFilters.activatePaginated) {
+      updateFilters({ activatePaginated: true, page: 1, limit: 10 });
+    } else {
+      fetchPaginatedInventories();
+    }
   }, []);
 
   useEffect(() => {
@@ -143,29 +153,13 @@ export default function Inventory() {
       render: (item: any) => (
         <div className="flex items-center">
           <div className="flex-shrink-0 h-10 w-10">
-            {item.bottle?.photo ? (
-              <img
-                src={item.bottle.photo}
-                alt={item.bottle.name}
-                className="h-10 w-10 rounded-full object-cover border border-gray-200"
-                onError={(e) => {
-                  const target = e.target as HTMLImageElement;
-                  target.style.display = "none";
-                  const placeholder = target.nextElementSibling as HTMLElement;
-                  if (placeholder) {
-                    placeholder.style.display = "flex";
-                  }
-                }}
-              />
-            ) : null}
-            <div
-              className={`h-10 w-10 rounded-full bg-gradient-to-br from-blue-100 to-blue-200 flex items-center justify-center ${
-                item.bottle?.photo ? "hidden" : "flex"
-              }`}
-              style={{ display: item.bottle?.photo ? "none" : "flex" }}
-            >
-              <MdLocalBar className="text-blue-600 text-lg" />
-            </div>
+            <ImageView
+              key={`table-${item.id || item.bottle?.id}-${item.bottle?.photo}`}
+              src={item.bottle?.photo ?? null}
+              alt={item.bottle?.name ?? "Bottle"}
+              className="h-10 w-10 rounded-full object-cover border border-gray-200"
+              isBottle
+            />
           </div>
           <div className="ml-4">
             <div className="text-sm font-medium text-gray-900">
@@ -236,7 +230,7 @@ export default function Inventory() {
     },
     {
       key: "station.type",
-      title: "Station",
+      title: "Outlet",
     },
     {
       key: "sale_price",
@@ -323,8 +317,8 @@ export default function Inventory() {
     {
       key: "id_station",
       type: "select",
-      label: "Station",
-      placeholder: "All stations",
+      label: "Outlet",
+      placeholder: "All Outlet",
       options: stations.map((station) => ({
         value: station.id!,
         label: station.type,
@@ -346,6 +340,8 @@ export default function Inventory() {
     updateFilters({ ...newFilters, page: 1 });
   };
 
+  const downloadTemplate = useCsvTemplate();
+
   return (
     <div className="bg-gray-50 min-h-screen p-4 sm:p-6">
       <div className="max-w-7xl mx-auto">
@@ -361,6 +357,18 @@ export default function Inventory() {
                 <FaSyncAlt className="mr-2" />
                 Refresh
               </button>,
+
+              <button
+                key="download-template"
+                onClick={() => downloadTemplate()}
+                title="Download CSV template"
+                className="bg-green-600 hover:bg-accent-dark text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors"
+              >
+                {/* icon reuse */}
+                <RiFileExcel2Fill className="mr-2" />
+                Template
+              </button>,
+
               hasPermision({ action: "create", resource: "inventory" }) && (
                 <button
                   key="add-bottle"
@@ -368,7 +376,7 @@ export default function Inventory() {
                   className="bg-accent hover:bg-accent-dark text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors"
                 >
                   <FaPlus />
-                  <span>Add Bottle</span>
+                  <span>Receiving</span>
                 </button>
               ),
             ].filter(Boolean) as React.ReactElement[]
@@ -422,6 +430,16 @@ export default function Inventory() {
           // searchPlaceholder="Quick search..."
           initialViewMode="list"
           summaryData={summaryData}
+          actions={[
+            {
+              label: "View Details",
+              onClick: (item) => {
+                setCurrentInventory(item);
+                setIsDetailsModalOpen(true);
+              },
+              icon: IoMdEye,
+            },
+          ]}
         />
 
         {/* --- MODALS PARA AGREGAR INVENTARIO --- */}

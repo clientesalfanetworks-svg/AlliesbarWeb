@@ -9,6 +9,7 @@ import { useAuthContext } from "@/context/AuthContext";
 import { Toast } from "@/components/ui/Toast";
 import { useState } from "react";
 import CopaIcon from "@/components/icons/CopaIcon";
+import {useNavigate} from "react-router-dom";
 
 const formSchema = z.object({
   email: z.string().min(2, {
@@ -21,6 +22,7 @@ const formSchema = z.object({
 
 export default function Signin() {
   const [isAdminMode, setIsAdminMode] = useState(false);
+  const navigate = useNavigate();
 
   const {
     loginUser,
@@ -197,7 +199,9 @@ export default function Signin() {
                 </label>
               </div>
               <a
-                href="#"
+                  onClick={() =>{
+                      navigate("/forgotPassword");
+                  }}
                 className="ml-auto text-sm text-navy-700 hover:underline"
               >
                 Forgot password?
@@ -224,7 +228,7 @@ export default function Signin() {
           {!isAdminMode && (
             <p className="text-sm text-gray-500 mt-4 text-center">
               Need help?{" "}
-              <a href="#" className="text-navy-700 hover:underline">
+              <a href="https://smart.alliesbar.com/contact " className="text-navy-700 hover:underline">
                 Contact the administrator
               </a>
             </p>

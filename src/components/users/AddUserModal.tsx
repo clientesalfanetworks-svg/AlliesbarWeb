@@ -151,7 +151,11 @@ export function AddUserModal({ isOpen, onClose, onAddUser, isLoading, clientId =
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
-    setUserData(prev => ({ ...prev, [name]: value }));
+    let fmtValue: any = value;
+    if(name === "id_role"){
+        fmtValue = +value;
+    }
+    setUserData(prev => ({ ...prev, [name]: fmtValue }));
 
     // Limpiar error del campo cuando se modifica
     if (errors[name]) {
@@ -163,6 +167,7 @@ export function AddUserModal({ isOpen, onClose, onAddUser, isLoading, clientId =
     e.preventDefault();
 
     if (currentStep === totalSteps && validateStep2()) {
+        console.log("Data to add", userData)
       onAddUser(userData);
     }
   };
@@ -352,9 +357,11 @@ export function AddUserModal({ isOpen, onClose, onAddUser, isLoading, clientId =
                   >
 
                     {
-                      roles.map(r => (
-                        <option value={r.id}>{r.name}</option>
-                      ))
+                      roles.map(r => {
+                          return (
+                              <option key={r.id} value={r.id}>{r.name}</option>
+                          );
+                      })
                     }
                   </select>
                 </div>

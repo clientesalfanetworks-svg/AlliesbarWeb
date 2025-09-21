@@ -33,40 +33,30 @@ class LabelExportService {
    * @returns HTML string ready for printing
    */
   generateLabelsHtml(labels: BottleLabel[]): string {
-    // Get the client name from the JWT token
     const clientName = this.getClientName();
-
-    // Create an HTML template for printing
-    const labelsHtml = labels.map((label) => {
-      const bottle = label;
-      console.log('Generating label for bottle:', bottle);
-      // Format the QR code and label information as per the design - each in its own container
-      return `
-        <div class="label-container">
-          <!-- Label Container - 58mm width -->
-          <div class="label">
-            <div class="label-content">
-              <!-- QR Code on the left -->
-              <div class="qr-code">
-                ${label.QR ?
-          `<img src="${label.QR}" alt="QR Code" class="qr-image">` :
-          '<div class="qr-placeholder">QR not available</div>'}
-              </div>
-              
-              <!-- Text Information on the right -->
-              <div class="label-text">
-                <div class="label-sn">SN: ${bottle.id || ''}</div>
-                <div class="label-category">${bottle.category || 'N/A'}</div>
-                <div class="label-brand">${bottle.brand || 'N/A'}</div>
-                <div class="label-location">${clientName || 'ALLIESBAR'}</div>
+    const labelsHtml = labels
+      .map((label) => {
+        const bottle = label;
+        return `
+          <div class="label-container">
+            <div class="label">
+              <div class="label-content">
+                <div class="qr-code">
+                  ${label.QR ? `<img src="${label.QR}" alt="QR Code" class="qr-image">` : '<div class="qr-placeholder">QR not available</div>'}
+                </div>
+                <div class="label-text">
+                  <div class="label-sn">SN: ${bottle.id || ''}</div>
+                  <div class="label-category">${bottle.category || 'N/A'}</div>
+                  <div class="label-brand">${bottle.name || 'N/A'}</div>
+                  <div class="label-location">${clientName || 'ALLIESBAR'}</div>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      `;
-    }).join('');
+        `;
+      })
+      .join('');
 
-    // Create the full HTML document with proper styling for the labels
     return `
       <!DOCTYPE html>
       <html>
@@ -76,107 +66,24 @@ class LabelExportService {
           <title>Bottle Labels</title>
           <style>
             @media print {
-              body {
-                margin: 0;
-                padding: 0;
-                width: 58mm;
-              }
-              .labels-wrapper {
-                display: block;
-                width: 58mm;
-              }
-              @page {
-                size: 58mm auto;
-                margin: 0;
-              }
-              .label-container {
-                page-break-after: always;
-                page-break-inside: avoid;
-                height: auto;
-              }
+              body { margin: 0; padding: 0; width: 58mm; }
+              .labels-wrapper { display: block; width: 58mm; }
+              @page { size: 60mm 40mm; margin: 0; }
+              .label-container { page-break-after: always; page-break-inside: avoid; height: auto; }
             }
-            html, body {
-              font-family: Arial, sans-serif;
-              margin: 0;
-              padding: 0;
-              color: #000;
-              width: 58mm;
-              max-width: 58mm;
-            }
-            .labels-wrapper {
-              display: block;
-              width: 58mm;
-            }
-            .label-container {
-              width: 58mm;
-              margin: 0 auto;
-              box-sizing: border-box;
-              overflow: hidden;
-            }
-            .label {
-              padding: 1mm;
-            }
-            .label-content {
-              display: flex;
-              border: 1.5px dashed #000;
-              border-radius: 4mm;
-              padding: 1mm;
-              align-items: center;
-              box-sizing: border-box;
-            }
-            .qr-code {
-              width: 16mm;
-              height: 16mm;
-              margin-right: 2mm;
-              flex-shrink: 0;
-            }
-            .qr-image {
-              width: 100%;
-              height: 100%;
-              object-fit: contain;
-            }
-            .qr-placeholder {
-              width: 100%;
-              height: 100%;
-              border: 1px solid #ccc;
-              display: flex;
-              justify-content: center;
-              align-items: center;
-              font-size: 6pt;
-            }
-            .label-text {
-              flex: 1;
-              text-align: right;
-              line-height: 1.1;
-            }
-            .label-sn {
-              font-size: 8pt;
-              font-weight: bold;
-              margin-bottom: 0.5mm;
-            }
-            .label-category {
-              font-size: 9pt;
-              font-weight: bold;
-            }
-            .label-brand {
-              font-size: 9pt;
-              font-weight: bold;
-              margin-bottom: 0.5mm;
-            }
-            .label-location {
-              font-size: 7pt;
-            }
-            .qr-placeholder {
-              display: flex;
-              justify-content: center;
-              align-items: center;
-              font-size: 6pt;
-              text-align: center;
-            }
-            .qr-info {
-              flex: 1;
-              font-size: 7pt;
-            }
+            html, body { font-family: Arial, sans-serif; margin: 0; padding: 0; color: #000; width: 58mm; max-width: 58mm; }
+            .labels-wrapper { display: block; width: 58mm; }
+            .label-container { width: 58mm; margin: 0 auto; box-sizing: border-box; overflow: hidden; }
+            .label { padding: 1mm; }
+            .label-content { display: flex; border: 1.5px dashed #000; border-radius: 4mm; padding: 1mm; align-items: center; box-sizing: border-box; }
+            .qr-code { width: 16mm; height: 16mm; margin-right: 2mm; flex-shrink: 0; }
+            .qr-image { width: 100%; height: 100%; object-fit: contain; }
+            .qr-placeholder { width: 100%; height: 100%; border: 1px solid #ccc; display: flex; justify-content: center; align-items: center; font-size: 6pt; }
+            .label-text { flex: 1; text-align: right; line-height: 1.1; }
+            .label-sn { font-size: 8pt; font-weight: bold; margin-bottom: 0.5mm; }
+            .label-category { font-size: 9pt; font-weight: bold; }
+            .label-brand { font-size: 9pt; font-weight: bold; margin-bottom: 0.5mm; }
+            .label-location { font-size: 7pt; }
           </style>
         </head>
         <body>
@@ -193,64 +100,31 @@ class LabelExportService {
    * @param labels Array of bottle labels to print
    */
   printLabels(labels: BottleLabel[]): void {
-    // Generate the HTML content for all labels
-    const labelsHtml = this.generateLabelsHtml(labels);
+    // Filtra etiquetas inválidas (sin id)
+    const validLabels = labels.filter(l => l && (l.id || l.name));
+    if (validLabels.length === 0) {
+      alert('No hay etiquetas válidas para imprimir.');
+      return;
+    }
 
-    // Create a Blob with the HTML content
+    const labelsHtml = this.generateLabelsHtml(validLabels);
     const blob = new Blob([labelsHtml], { type: 'text/html' });
-
-    // Create a URL for the Blob
     const url = URL.createObjectURL(blob);
-
-    // Open the URL in a new tab for printing
     const printWindow = window.open(url, '_blank');
 
     if (printWindow) {
       printWindow.onload = () => {
-        // Add print-specific script to properly configure printing
-        const styleElement = printWindow.document.createElement('style');
-        styleElement.textContent = `
-          @page {
-            size: 58mm auto !important;
-            margin: 0 !important;
-          }
-          html, body {
-            width: 58mm !important;
-            margin: 0 !important;
-            padding: 0 !important;
-          }
-        `;
-        printWindow.document.head.appendChild(styleElement);
-
-        // Add script to configure print settings
-        const scriptElement = printWindow.document.createElement('script');
-        scriptElement.textContent = `
-          // Function to handle print settings
-          function configurePrint() {
-            const mediaQueryList = window.matchMedia('print');
-            mediaQueryList.addListener(function(mql) {
-              if (!mql.matches) {
-                // Print dialog was closed
-                window.close();
-              }
-            });
-          }
-          
-          // Configure before printing
-          configurePrint();
-        `;
-        printWindow.document.head.appendChild(scriptElement);
-
-        // Short delay to ensure styles are applied
         setTimeout(() => {
-          // Automatically trigger the print dialog
           printWindow.print();
-          // Clean up by revoking the object URL (only after printing)
           printWindow.onafterprint = () => {
             URL.revokeObjectURL(url);
           };
         }, 200);
       };
+    } else {
+      // Popup blocked — open blank window fallback (call from user gesture recommended)
+      alert('Unable to open print window. Check popup blocker or run from a user gesture.');
+      URL.revokeObjectURL(url);
     }
   }
 }

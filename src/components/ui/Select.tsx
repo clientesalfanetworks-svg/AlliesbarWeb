@@ -15,6 +15,7 @@ interface SelectProps {
   required?: boolean;
   disabled?: boolean;
   className?: string;
+  registration?: any; // <-- nuevo prop opcional
 }
 
 export const Select: React.FC<SelectProps> = ({
@@ -25,7 +26,8 @@ export const Select: React.FC<SelectProps> = ({
   placeholder,
   required = false,
   disabled = false,
-  className = ""
+  className = "",
+  registration, // <-- recibe el prop
 }) => {
   return (
     <div className="relative">
@@ -43,6 +45,7 @@ export const Select: React.FC<SelectProps> = ({
           text-sm appearance-none cursor-pointer
           ${className}
         `}
+        {...registration} // <-- solo si se envía
       >
         {placeholder && (
           <option value="" disabled>

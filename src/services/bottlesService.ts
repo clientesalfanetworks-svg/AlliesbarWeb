@@ -1,6 +1,7 @@
-import type { Bottle } from "@/core/models/bottle";
+import type { Bottle, ImportStatus } from "@/core/models/bottle";
 import type { FilterClientBottle } from "@/core/models/bottle";
 import type { PaginatedResponse, PaginationParams } from "./paginationService";
+import type { UpdateBottlePayload } from "@/core/models/bottle";
 import api from "./config/apiConfig";
 import { paginationService } from "./paginationService";
 
@@ -71,6 +72,7 @@ class BottlesService {
    */
   async importBottlesFromCsv(file: File): Promise<{
     success: boolean;
+    importId?: string;
     totalProcessed?: number;
     successCount?: number;
     errorCount?: number;
@@ -88,18 +90,23 @@ class BottlesService {
           "Content-Type": "multipart/form-data",
         },
       });
-      // Check response status
-      if (!response || response.status !== 201) {
-        throw new Error(response.data?.message || "Error importing bottles from CSV");
+      
+      // Accept any 2xx status as success
+      if (!response || !(response.status >= 200 && response.status < 300)) {
+        throw new Error(response?.data?.message || "Error importing bottles from CSV");
       }
+
+      // Extract importId from response - critical for monitoring
+      const importId = response.data?.importId || response.data?.id || response.data?.import?.id;
 
       return {
         success: true,
+        importId, // Make sure importId is included in the response
         ...response.data,
       };
     } catch (error: any) {
       console.error("Error importing bottles from CSV:", error);
-      
+
       // Return structured error response
       return {
         success: false,
@@ -117,6 +124,51 @@ class BottlesService {
       return await paginationService.fetchPaginatedData("/bottle/paginated", filters || {});
     } catch (error) {
       console.error("Error fetching paginated bottles:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Updates a bottle by ID
+   * @param id Bottle ID
+   * @param data UpdateBottlePayload (campos pueden ser nulos)
+   * @returns Updated bottle
+   */
+  async updateBottle(id: number, data: UpdateBottlePayload): Promise<any> {
+    try {
+      const formData = new FormData();
+      Object.entries(data).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) {
+          formData.append(key, String(value));
+        }
+      });
+      // Si hay foto tipo archivo, puedes manejarlo así:
+      if (data.photo && typeof data.photo === "object" && "name" in data.photo && "size" in data.photo) {
+        formData.set("photo", data.photo as File);
+      }
+      const response = await api.patch(`/bottle/${id}`, formData, {
+        headers: { "Content-Type": "multipart/form-data" }
+      });
+      return response.data;
+    } catch (error) {
+      console.error("Error updating bottle:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Check the status of a CSV import process
+   * @param importId The ID of the import process
+   */
+  async getImportStatus(importId: string): Promise<ImportStatus> {
+    try {
+      const response = await api.get(`/bottle/import-status/${encodeURIComponent(importId)}`);
+      if (!response || response.status !== 200) {
+        throw new Error("Error fetching import status");
+      }
+      return response.data as ImportStatus;
+    } catch (error) {
+      console.error("Error fetching import status:", error);
       throw error;
     }
   }

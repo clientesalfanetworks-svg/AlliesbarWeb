@@ -9,10 +9,12 @@ import {
   FaPalette,
   FaDollarSign,
   FaPaperPlane,
+  FaCamera,
 } from "react-icons/fa";
 import { MdCategory } from "react-icons/md";
 import { GiWineGlass } from "react-icons/gi";
 import { usePqr } from "@/context/PqrContext";
+import UpcScanner from "./UpcScannerModal";
 
 interface UpcLookupModalProps {
   open: boolean;
@@ -31,6 +33,7 @@ const UpcLookupModal: React.FC<UpcLookupModalProps> = ({
   // Estados locales para evitar depender del contexto global
   const [localLoading, setLocalLoading] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [showScanner, setShowScanner] = useState(false); // Nuevo estado para controlar el escáner
 
   const { lookupUpc } = useBottleClient();
   const [pqrMessage, setPqrMessage] = useState("");
@@ -46,19 +49,16 @@ const UpcLookupModal: React.FC<UpcLookupModalProps> = ({
 
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    console.log("Submitting UPC:", upc);
     if (!upc.trim()) return;
 
     setLocalLoading(true);
     setLocalError(null);
 
     try {
-      console.log("Calling lookupUpc with:", upc.trim());
       const data = await lookupUpc(upc.trim(), {
-        suppressGlobalLoading: true, // Evita que el contexto active loading global
-        suppressGlobalMessage: true, // Evita que el contexto muestre mensajes globales
+        suppressGlobalLoading: true,
+        suppressGlobalMessage: true,
       });
-      console.log("Lookup result:", data);
 
       if (!data) {
         setLocalError("No se encontró información para ese código UPC.");
@@ -76,6 +76,14 @@ const UpcLookupModal: React.FC<UpcLookupModalProps> = ({
     } finally {
       setLocalLoading(false);
     }
+  };
+
+  // Nuevo manejador para el resultado del escáner
+  const handleScanResult = (scannedUpc: string) => {
+    setUpc(scannedUpc);
+    setShowScanner(false);
+    // Buscar automáticamente el UPC escaneado
+    setTimeout(() => handleSubmit(), 300);
   };
 
   const handleSendPqr = async () => {
@@ -141,21 +149,31 @@ const UpcLookupModal: React.FC<UpcLookupModalProps> = ({
                 handleSubmit();
               }}
             >
-              <input
-                type="text"
-                className="w-full border border-gray-300 rounded-lg px-4 py-3 mb-4 focus:outline-none focus:ring-2 focus:ring-accent text-lg"
-                placeholder="Enter UPC code"
-                value={upc}
-                onChange={handleInputChange}
-                autoFocus
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    if (!localLoading) handleSubmit();
-                  }
-                }}
-                disabled={localLoading}
-              />
+              <div className="flex mb-4">
+                <input
+                  type="text"
+                  className="flex-1 border border-gray-300 rounded-l-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-accent text-lg"
+                  placeholder="Enter UPC code"
+                  value={upc}
+                  onChange={handleInputChange}
+                  autoFocus
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      if (!localLoading) handleSubmit();
+                    }
+                  }}
+                  disabled={localLoading}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowScanner(true)}
+                  className="bg-gray-200 hover:bg-gray-300 px-4 py-3 rounded-r-lg text-gray-700"
+                  title="Scan barcode"
+                >
+                  <FaCamera size={20} />
+                </button>
+              </div>
               <button
                 type="button"
                 onClick={() => handleSubmit()}
@@ -272,6 +290,13 @@ const UpcLookupModal: React.FC<UpcLookupModalProps> = ({
           )}
         </div>
       </div>
+
+      {/* Escáner de UPC (sólo se muestra cuando showScanner es true) */}
+      <UpcScanner
+        open={showScanner}
+        onClose={() => setShowScanner(false)}
+        onResult={handleScanResult}
+      />
     </div>
   );
 };

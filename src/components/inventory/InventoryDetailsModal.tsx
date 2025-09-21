@@ -31,7 +31,20 @@ const InventoryDetailsModal = ({ inventory, onClose }: Props) => {
   const modalContentRef = useRef<HTMLDivElement>(null);
   const [actions, setActions] = useState<InventoryAction[]>([]);
   const [actionsLoading, setActionsLoading] = useState(false);
-  const { getInventoryActions } = useInventories();
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshedMsg, setRefreshedMsg] = useState("");
+  const { getInventoryActions, fecthInventory } = useInventories();
+
+  // local copy of inventory so modal can update itself after refresh
+  const [localInventory, setLocalInventory] = useState<Inventory | null>(inventory ?? null);
+
+  // keep localInventory in sync when parent prop changes
+  useEffect(() => {
+    setLocalInventory(inventory ?? null);
+  }, [inventory]);
+
+  // convenient alias used throughout the component
+  const inv = localInventory ?? inventory;
 
   useEffect(() => {
     if (modalContentRef.current) {
@@ -39,12 +52,29 @@ const InventoryDetailsModal = ({ inventory, onClose }: Props) => {
     }
   }, []);
 
+  const handleRefreshById = async () => {
+    setRefreshing(true);
+    try {
+      const updated = await fecthInventory(inv.id);
+      // update local copy so UI re-renders with fresh data
+      if (updated) setLocalInventory(updated);
+      setRefreshedMsg("Inventory refreshed");
+      setTimeout(() => setRefreshedMsg(""), 2000);
+    } catch (err) {
+      console.error("Error refreshing inventory by id:", err);
+      setRefreshedMsg("Refresh failed");
+      setTimeout(() => setRefreshedMsg(""), 2000);
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   // Load inventory actions
   useEffect(() => {
     const loadActions = async () => {
       setActionsLoading(true);
       try {
-        const fetchedActions = await getInventoryActions(inventory.id);
+        const fetchedActions = await getInventoryActions(inv.id);
         setActions(
           Array.isArray(fetchedActions) ? fetchedActions : [fetchedActions]
         );
@@ -55,15 +85,15 @@ const InventoryDetailsModal = ({ inventory, onClose }: Props) => {
       }
     };
 
-    loadActions();
-  }, [inventory.id]);
+    if (inv && inv.id) loadActions();
+  }, [inv?.id]);
 
   // Calculate liquid level percentage
-  const liquidPercentage = inventory.bottle?.milliliters
-    ? (inventory.remainingML / inventory.bottle.milliliters) * 100
+  const liquidPercentage = inv?.bottle?.milliliters
+    ? (inv.remainingML / inv.bottle.milliliters) * 100
     : 0;
 
-  const isBroken = inventory.status === InventoryStatus.BROKEN;
+  const isBroken = inv?.status === InventoryStatus.BROKEN;
 
   // Format currency with 2 decimals
   const formatCurrency = (value: number) => `$${value.toFixed(2)}`;
@@ -95,22 +125,34 @@ const InventoryDetailsModal = ({ inventory, onClose }: Props) => {
             <PiBeerBottleFill className="text-xl" />
             <div>
               <h3 className="text-lg font-bold">
-                {inventory.bottle?.name || "Inventory Details"}
+                {inv?.bottle?.name || "Inventory Details"}
               </h3>
               <p className="text-sm opacity-75">
-                {inventory.bottle?.brand} • {inventory.bottle?.category}
+                {inv?.bottle?.brand} • {inv?.bottle?.category}
               </p>
             </div>
           </div>
-          <div className="flex gap-5">
+          <div className="flex gap-5 items-center">
+            <button
+              onClick={handleRefreshById}
+              className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 px-3 py-2 rounded text-sm"
+              disabled={refreshing}
+              title="Refresh inventory by id"
+            >
+              <FiRefreshCw className="text-white" />
+              <span className="text-xs">{refreshing ? "Refreshing..." : "Refresh"}</span>
+            </button>
+            {refreshedMsg && (
+              <span className="text-xs text-white/90 ml-2">{refreshedMsg}</span>
+            )}
             {/* Status Badge */}
             <div className="text-center">
               <span
                 className={`inline-flex items-center px-2 py-1 rounded-full text-sm font-medium ${
-                  statusColors[inventory.status]
+                  statusColors[inv.status]
                 }`}
               >
-                {statusLabels[inventory.status]}
+                {statusLabels[inv.status]}
               </span>
             </div>
             <button
@@ -139,8 +181,8 @@ const InventoryDetailsModal = ({ inventory, onClose }: Props) => {
 
                   <div className="text-center">
                     <p className="text-sm font-semibold text-gray-800">
-                      {inventory.remainingML.toFixed(2)} /{" "}
-                      {inventory.bottle?.milliliters || 0} ml
+                      {inv?.remainingML?.toFixed(2) ?? "0.00"} /{" "}
+                      {inv?.bottle?.milliliters || 0} ml
                     </p>
                     <p className="text-xs text-gray-500">
                       {liquidPercentage.toFixed(1)}% left
@@ -150,26 +192,26 @@ const InventoryDetailsModal = ({ inventory, onClose }: Props) => {
               )}
 
               {/* Photos */}
-              {inventory.photo && (
+              {inv.photo && (
                 <div>
                   <h6 className="text-xs font-medium text-gray-500 mb-2">
                     Current Photo
                   </h6>
                   <ImageView
-                    src={inventory?.photo}
+                    src={inv?.photo}
                     alt="Current inventory"
                     className="w-full h-24 object-cover rounded-lg"
                   />
                 </div>
               )}
 
-              {inventory.bottle?.photo && (
+              {inv.bottle?.photo && (
                 <div>
                   <h6 className="text-xs font-medium text-gray-500 mb-2">
                     Bottle Photo
                   </h6>
                   <ImageView
-                    src={inventory.bottle.photo}
+                    src={inv.bottle.photo}
                     alt="Bottle"
                     className="w-full  object-cover rounded-lg h-[40vh]"
                     isBottle={true}
@@ -186,36 +228,36 @@ const InventoryDetailsModal = ({ inventory, onClose }: Props) => {
                   Bottle Info
                 </h4>
 
-                {inventory.bottle && (
+                {inv.bottle && (
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
                       <span className="text-gray-500">Type:</span>
                       <span className="font-medium">
-                        {bottleTypes[inventory.bottle.type]}
+                        {bottleTypes[inv.bottle.type]}
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-gray-500">Color:</span>
                       <span className="font-medium">
-                        {inventory.bottle.color}
+                        {inv.bottle.color}
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-gray-500">Size:</span>
                       <span className="font-medium">
-                        {inventory.bottle.milliliters} ml
+                        {inv.bottle.milliliters} ml
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-gray-500">Container:</span>
                       <span className="font-medium">
-                        {inventory.bottle.container}
+                        {inv.bottle.container}
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-gray-500">Origin:</span>
                       <span className="font-medium">
-                        {inventory.bottle.countryOfOrigin}
+                        {inv.bottle.countryOfOrigin}
                       </span>
                     </div>
                   </div>
@@ -226,29 +268,29 @@ const InventoryDetailsModal = ({ inventory, onClose }: Props) => {
               <div className="bg-white border border-gray-200 rounded-xl p-4">
                 <h4 className="text-md font-semibold text-gray-800 mb-3 flex items-center">
                   <FiMapPin className="mr-2 text-green-600 text-sm" />
-                  Station
+                  Outlet
                 </h4>
 
-                {inventory.station ? (
+                {inv.station ? (
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between gap-1">
                       <span className="text-gray-500">Type:</span>
                       <span className="font-medium">
-                        {inventory.station.type}
+                        {inv.station.type}
                       </span>
                     </div>
-                    {inventory.station.shedule && (
+                    {inv.station.shedule && (
                       <div className="flex justify-between gap-1">
                         <span className="text-gray-500">Schedule: </span>
                         <span className="font-medium text-xs">
-                          {inventory.station.shedule}
+                          {inv.station.shedule}
                         </span>
                       </div>
                     )}
                   </div>
                 ) : (
                   <p className="text-gray-500 text-sm italic">
-                    No station info
+                    No outlet info
                   </p>
                 )}
               </div>
@@ -264,21 +306,21 @@ const InventoryDetailsModal = ({ inventory, onClose }: Props) => {
                   <div className="flex justify-between">
                     <span className="text-gray-500">Discharge:</span>
                     <span className="font-medium">
-                      {new Date(inventory.discharge_date).toLocaleDateString()}
+                      {new Date(inv.discharge_date).toLocaleDateString()}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-500">Time:</span>
                     <span className="font-medium">
-                      {inventory.discharge_time}
+                      {inv.discharge_time}
                     </span>
                   </div>
-                  {inventory.bottle?.productionDate && (
+                  {inv?.bottle?.productionDate && (
                     <div className="flex justify-between">
                       <span className="text-gray-500">Production:</span>
                       <span className="font-medium">
                         {new Date(
-                          inventory.bottle.productionDate
+                          inv.bottle.productionDate
                         ).toLocaleDateString()}
                       </span>
                     </div>
@@ -300,26 +342,26 @@ const InventoryDetailsModal = ({ inventory, onClose }: Props) => {
                   <div className="flex justify-between">
                     <span className="text-gray-500">Sale Price:</span>
                     <span className="font-bold text-green-600">
-                      {formatCurrency(inventory.sale_price)}
+                      {formatCurrency(inv?.sale_price ?? 0)}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-500">Cost:</span>
                     <span className="font-medium">
-                      {formatCurrency(inventory.cost)}
+                      {formatCurrency(inv?.cost ?? 0)}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-500">Current Cost:</span>
                     <span className="font-medium">
-                      {formatCurrency(inventory.current_cost)}
+                      {formatCurrency(inv?.current_cost ?? 0)}
                     </span>
                   </div>
-                  {inventory.bottle?.retailPrice && (
+                  {inv.bottle?.retailPrice && (
                     <div className="flex justify-between">
                       <span className="text-gray-500">Retail:</span>
                       <span className="font-medium">
-                        {formatCurrency(inventory.bottle.retailPrice)}
+                        {formatCurrency(inv.bottle.retailPrice)}
                       </span>
                     </div>
                   )}
@@ -337,7 +379,7 @@ const InventoryDetailsModal = ({ inventory, onClose }: Props) => {
                     <BiQr className="text-gray-600 flex-shrink-0" />
                     <div className="min-w-0 flex-1">
                       <p className="text-xs text-gray-500">QR Code</p>
-                      <img src={inventory.QRCode} />
+                      <img src={inv?.QRCode} />
                     </div>
                   </div>
 
@@ -346,7 +388,7 @@ const InventoryDetailsModal = ({ inventory, onClose }: Props) => {
                     <div className="min-w-0 flex-1">
                       <p className="text-xs text-gray-500">Barcode</p>
                       <p className="text-xs font-mono text-gray-800">
-                        {inventory.barcode}
+                        {inv?.barcode}
                       </p>
                     </div>
                   </div>

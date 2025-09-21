@@ -1,7 +1,7 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import  { createContext, useContext, useState } from 'react';
 import type { ReactNode } from 'react';
 import { userService } from '@/services/user';
-import type { User, CreateUserDto, UpdateUserDto, Status } from '@/core/models/user';
+import type { User, CreateUserDto, UpdateUserDto } from '@/core/models/user';
 
 // Definir la forma del contexto
 interface UserContextType {
@@ -12,12 +12,12 @@ interface UserContextType {
     clearMessages: () => void;
     successMessage?: string | null;
     fetchUsers: () => Promise<void>;
-    fetchUserById: (id: number) => Promise<void>;
+    fetchUserById: (id: number) => Promise<any>;
     createUser: (userData: CreateUserDto) => Promise<User>;
     updateUser: (id: number, userData: UpdateUserDto) => Promise<User>;
     deleteUser: (id: number) => Promise<void>;
     registerWebAuthnCredential: (userId: number, credentialData: any) => Promise<User>;
-    changeUserStatus: (userId: number, status: Status) => Promise<User>;
+    changeUserStatus: (userId: number) => Promise<User>;
     clearError: () => void;
 }
 
@@ -31,11 +31,6 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const [isLoading, setIsLoading] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);
     const [successMessage, setSuccessMessage] = useState<string | null>(null);
-
-    // Cargar usuarios al inicializar
-    useEffect(() => {
-        fetchUsers();
-    }, []);
 
     // Función para obtener todos los usuarios
     const fetchUsers = async () => {
@@ -66,6 +61,7 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
             setSuccessMessage('User fetched successfully');
             setCurrentUser(user);
+            return user;
         } catch (err) {
             setError(`Error al obtener el usuario con ID ${id}`);
             console.error(err);
@@ -81,10 +77,10 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         try {
             const newUser = await userService.createUser(userData);
             setSuccessMessage('User created successfully');
-            setUsers(prevUsers => [...prevUsers, newUser]);
+            fetchUsers();
             return newUser;
         } catch (err: any) {
-            setError(err.response?.data?.message || 'Error al crear el usuario');
+            setError(err.message || 'Error al crear el usuario');
             console.error(err);
             throw err;
         } finally {
@@ -158,14 +154,12 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     };
 
     // Función para cambiar el status de un usuario
-    const changeUserStatus = async (userId: number, status: Status): Promise<User> => {
+    const changeUserStatus = async (userId: number): Promise<User> => {
         setIsLoading(true);
         setError(null);
         try {
-            const updatedUser = await userService.changeStatus(userId, status);
-            setUsers(prevUsers =>
-                prevUsers.map(user => user.id === userId ? updatedUser : user)
-            );
+            const updatedUser = await userService.changeStatus(userId);
+            fetchUsers();
             if (currentUser?.id === userId) {
                 setCurrentUser(updatedUser);
             }

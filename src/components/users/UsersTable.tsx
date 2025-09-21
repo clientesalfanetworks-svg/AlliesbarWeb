@@ -19,6 +19,7 @@ interface UsersTableProps {
   isLoading: boolean;
   onPageChange: (page: number) => void;
   onDeleteUser: (userId: number) => void;
+  onChangePassword: (user: User) => void;
   onEditUser: (user: User) => void;
   onChangeStatus: (userId: number, status: Status) => void;
 }
@@ -34,10 +35,21 @@ export function UsersTable({
   onDeleteUser,
   onEditUser,
   onChangeStatus,
+onChangePassword
 }: UsersTableProps) {
   // Calcular el rango de elementos mostrados
   const startItem = (currentPage - 1) * itemsPerPage + 1;
   const endItem = Math.min(startItem + itemsPerPage - 1, totalItems);
+
+    function getPrimaryRoleName(roles: any): string {
+        if (!roles) {
+            console.log("Roles", roles)
+            return "N/A";
+        }
+        if (Array.isArray(roles)) return roles[0].role?.name ?? "N/A";
+        if (typeof roles === "object") return roles.name ?? "N/A";
+        return String(roles);
+    }
 
   if (isLoading) {
     return (
@@ -133,7 +145,7 @@ export function UsersTable({
                           : "bg-amber-100 text-amber-800"
                         }`}
                     >
-                      {user.role === "admin" ? "Administrador" : "Usuario"}
+                        {getPrimaryRoleName(user.userRoles)}
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-center">
@@ -166,7 +178,9 @@ export function UsersTable({
                       >
                         <FaTrash className="text-sm" />
                       </button>
-                      <button className="text-amber-600 hover:text-amber-800 bg-amber-100 hover:bg-amber-200 p-2 rounded-full transition-colors">
+                      <button
+                          onClick={() => onChangePassword(user)}
+                          className="text-amber-600 hover:text-amber-800 bg-amber-100 hover:bg-amber-200 p-2 rounded-full transition-colors">
                         <FaKey className="text-sm" />
                       </button>
                     </div>

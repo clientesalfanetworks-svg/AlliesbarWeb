@@ -1,7 +1,9 @@
+import SettingsManager from "@/components/settings/SettingsManager";
+
 export default function Settings() {
-  return <>
-    <div className="bg-primary-gradient text-black p-4 flex flex-col items-center">
-      Settings en desarrollo
+  return (
+    <div className="container mx-auto px-4 py-6">
+      <SettingsManager />
     </div>
-  </>;
+  );
 }

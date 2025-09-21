@@ -1,4 +1,8 @@
 export const COUNTRIES = [
+    {
+    title: "United States",
+    value: "US",
+  },
   {
     title: "Afghanistan",
     value: "AF",
@@ -842,10 +846,6 @@ export const COUNTRIES = [
   {
     title: "United Kingdom",
     value: "GB",
-  },
-  {
-    title: "United States",
-    value: "US",
   },
   {
     title: "Uruguay",
