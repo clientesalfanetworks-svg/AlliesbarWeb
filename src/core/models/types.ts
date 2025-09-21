@@ -2,6 +2,12 @@ export interface UserInfo {
   sub: number;
   email: string;
   name: string;
+  client?: {
+    method_payment: string,
+    date_payment: string,
+    validity_date: string,
+    validity_time: string
+  }
   roles: {
     id: number;
     name: string;

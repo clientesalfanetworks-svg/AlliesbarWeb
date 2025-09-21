@@ -79,6 +79,8 @@ export function AddBottleModal({
     handleSupplierSelect,
     canProceedToBottleSelection,
     saveInventoryFromData,
+    lastSalePrice,
+    lastCost,
   } = useAddBottleModal(open, onClose);
 
   // Estados para múltiples cargas
@@ -529,6 +531,12 @@ export function AddBottleModal({
                     id_station: confirmationData?.id_station,
                     id_supplier: selectedSupplierId,
                     invoice_number: invoiceNumber,
+                    // si no está en confirmationData, prellenar con último precio/costo conocido
+                    sale_price:
+                      confirmationData?.sale_price ??
+                      (lastSalePrice != null ? lastSalePrice : undefined),
+                    cost:
+                      confirmationData?.cost ?? (lastCost != null ? lastCost : undefined),
                   }}
                 />
               )}

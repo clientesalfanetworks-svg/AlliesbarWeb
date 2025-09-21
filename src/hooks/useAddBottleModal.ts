@@ -55,7 +55,7 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
   // --- end supplier/invoice moved code ---
 
   const { getPaginatedBottles, loading: clientLoading } = useBottleClient();
-  const { createInventory, loading: invLoading } = useInventories();
+  const { createInventory, loading: invLoading, fetchInventoriesByBottle } = useInventories();
   const [bottles, setBottles] = useState<any[]>([]);
 
   const [mode, setMode] = useState<'qr' | 'photo' | 'manual' | null>(null);
@@ -71,6 +71,10 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
   const modalContentRef = useRef<HTMLDivElement>(null);
   const manualSectionRef = useRef<HTMLDivElement>(null);
   const [searchLoading, setSearchLoading] = useState(false); // Nuevo estado para indicar búsqueda en progreso
+
+  // Último precio / costo conocidos para la botella seleccionada
+  const [lastSalePrice, setLastSalePrice] = useState<number | null>(null);
+  const [lastCost, setLastCost] = useState<number | null>(null);
 
   // Cargar la página inicial cuando se abre el modal
   useEffect(() => {
@@ -165,15 +169,66 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
     setQrScannerOpen(false); // Cierra QR si estaba abierto
   };
 
-  const handleBottleSelect = (id: string) => {
+  const handleBottleSelect = async (id: string) => {
     setSelectedBottleId(id);
     setShowAlert(true);
+
+    // Reset previous values
+    setLastSalePrice(null);
+    setLastCost(null);
+
+    // Try to fetch the latest inventory record for this bottle.
+    // We try several shapes to be resilient depending on the implementation of the context.
+    try {
+      if (typeof fetchInventoriesByBottle === "function") {
+        const resp: any = await fetchInventoriesByBottle(Number(id), true, false);
+        // normalizar distintas formas de respuesta a un array
+        const items: any[] =
+          (Array.isArray(resp) && resp) ||
+          (Array.isArray(resp.data) && resp.data) ||
+          (Array.isArray(resp.items) && resp.items) ||
+          (Array.isArray(resp.inventories) && resp.inventories) ||
+          (Array.isArray(resp.data?.data) && resp.data.data) ||
+          [];
+
+        if (items.length > 0) {
+          const latest = items[0];
+          const sale = latest.sale_price ?? latest.salePrice ?? latest.retailPrice ?? null;
+          const cost = latest.cost ?? latest.current_cost ?? latest.currentCost ?? latest.costo ?? null;
+          setLastSalePrice(sale !== null && sale !== "" ? Number(sale) : null);
+          setLastCost(cost !== null && cost !== "" ? Number(cost) : null);
+          return;
+        }
+      }
+
+      // Fallback: try to read from bottles list if it contains default price fields
+      const bottleFromList = bottles.find((b) => String(b.id) === String(id));
+      if (bottleFromList) {
+        const sale = bottleFromList.last_sale_price ?? bottleFromList.sale_price ?? null;
+        const cost = bottleFromList.last_cost ?? bottleFromList.cost ?? null;
+        setLastSalePrice(Number.isFinite(Number(sale)) ? Number(sale) : null);
+        setLastCost(Number.isFinite(Number(cost)) ? Number(cost) : null);
+      }
+    } catch (err) {
+      console.error("Error fetching last inventory for bottle:", err);
+    }
   };
 
   const handleNextStep = () => {
     if (currentStep === 1 && selectedBottleId) {
-      setCurrentStep(2);
-      setDetailsOpen(true);
+      // Ensure we have last price/cost before opening details (covers cases where selection set id directly)
+      (async () => {
+        // If we don't already have lastSalePrice/lastCost, attempt to fetch them.
+        if (lastSalePrice === null && lastCost === null) {
+          try {
+            await handleBottleSelect(selectedBottleId);
+          } catch (e) {
+            // ignore fetch errors, still proceed to details
+          }
+        }
+        setCurrentStep(2);
+        setDetailsOpen(true);
+      })();
     }
   };
 
@@ -251,10 +306,12 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
 
   const handleQrScanResult = (bottleId: string) => {
     setQrScannerOpen(false);
-    setSelectedBottleId(bottleId);
-    setShowAlert(true);
-    setCurrentStep(2);
-    setDetailsOpen(true);
+    // reuse the same selection flow so last price/cost are fetched as well
+    (async () => {
+      await handleBottleSelect(bottleId);
+      setCurrentStep(2);
+      setDetailsOpen(true);
+    })();
   };
 
   const handlePhotoScanResult = async (barcode: string) => {
@@ -278,9 +335,8 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
 
       if (items.length > 0) {
         const found = items[0];
-        // seleccionar la primera coincidencia y abrir detalles (igual que QR)
-        setSelectedBottleId(String(found.id));
-        setShowAlert(true);
+        // Use the unified selection flow so lastSalePrice/lastCost are fetched.
+        await handleBottleSelect(String(found.id));
         setCurrentStep(2);
         setDetailsOpen(true);
       } else {
@@ -364,5 +420,8 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
     handlePhotoScanResult,
     handlePhotoScannerClose,
     saveInventoryFromData, // Nueva función
+    // últimos valores detectados
+    lastSalePrice,
+    lastCost,
   };
 }
