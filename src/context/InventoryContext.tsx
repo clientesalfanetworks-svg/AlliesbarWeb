@@ -32,7 +32,7 @@ interface InventoryContextType {
   fecthInventory: (idInventory: number) => Promise<Inventory>;
   refreshData: (idBottle: number) => Promise<void>;
   clearMessages: () => void;
-  fetchInventoriesByBottle: (bottleId: number) => Promise<void>;
+  fetchInventoriesByBottle: (bottleId: number, latestOnly?: boolean, showSuccess?: boolean) => Promise<any>;
   checkoutInventory: (inventoryId: number, stationId: number) => Promise<void>;
   checkinInventory: (
     inventoryId: number,
@@ -255,14 +255,18 @@ export function InventoriesProvider({
     }
   };
 
-  const fetchInventoriesByBottle = async (bottleId: number) => {
+  const fetchInventoriesByBottle = async (bottleId: number, latestOnly?: boolean, showSuccess: boolean = true) => {
     setLoading(true);
     clearMessages();
     try {
       const fetchedInventories =
-        await inventoryService.fetchInventoriesByBottle(bottleId);
-      setInventories(fetchedInventories.data);
-      setSuccessMessage("Inventories fetched successfully");
+        await inventoryService.fetchInventoriesByBottle(bottleId, latestOnly);
+      // mantener compatibilidad: si payload tiene .data usarlo, si no usar lo que venga
+      setInventories(fetchedInventories?.data ?? fetchedInventories ?? []);
+      if (showSuccess) {
+        setSuccessMessage("Inventories fetched successfully");
+      }
+      return fetchedInventories;
     } catch (err) {
       setError("Error fetching inventories");
       console.error("Error fetching inventories:", err);

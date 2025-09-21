@@ -63,10 +63,16 @@ export interface User {
   id_type_user: number;
   createdAt?: Date;
   updatedAt?: Date;
+  client?: {
+    method_payment: string,
+    date_payment: string,
+    validity_date: string,
+    validity_time: string
+  }
   userRoles: {
     role: {
-        id: number;
-        name: string;
+      id: number;
+      name: string;
     }
   }[];
 }
