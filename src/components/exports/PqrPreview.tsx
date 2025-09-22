@@ -5,7 +5,7 @@ interface Props { items: any[] }
 export const PqrPreview: React.FC<Props> = ({ items }) => {
   return (
     <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 w-full min-w-0">
-      <h2 className="text-lg font-semibold text-gray-800 mb-4">PQR Preview</h2>
+      <h2 className="text-lg font-semibold text-gray-800 mb-4">Registratition request Preview</h2>
 
       {items.length > 0 ? (
         <div className="overflow-x-auto">

@@ -425,7 +425,7 @@ export function useReportExport() {
             Description: item.description || "N/A",
             "Created Date": item.createdAt ? new Date(item.createdAt).toLocaleDateString() : "N/A",
           }));
-          reportTitle = "PQR Report";
+          reportTitle = "Registratition request Report";
           break;
 
         case ReportType.CATALOG:
