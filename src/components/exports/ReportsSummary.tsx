@@ -38,7 +38,7 @@ export const ReportSummary: React.FC<ReportSummaryProps> = ({
       case ReportType.CLIENT:
         return "Client Report";
       case ReportType.PQR:
-        return "PQR Report";
+        return "Registratition request Report";
       case ReportType.CATALOG:
         return "Catalog Report";
       default:
