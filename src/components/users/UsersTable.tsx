@@ -1,6 +1,5 @@
 import {
   FaEdit,
-  FaTrash,
   FaKey,
   FaChevronLeft,
   FaChevronRight,
@@ -32,7 +31,6 @@ export function UsersTable({
   totalItems,
   isLoading,
   onPageChange,
-  onDeleteUser,
   onEditUser,
   onChangeStatus,
 onChangePassword
@@ -171,12 +169,6 @@ onChangePassword
                     <div className="flex justify-end space-x-2">
                       <button className="text-[#092360] hover:text-[#092360]/80 bg-[#092360]/10 hover:bg-[#092360]/20 p-2 rounded-full transition-colors" onClick={() => onEditUser(user)}>
                         <FaEdit className="text-sm" />
-                      </button>
-                      <button
-                        onClick={() => onDeleteUser(user.id)}
-                        className="text-red-600 hover:text-red-900 bg-red-100 hover:bg-red-200 p-2 rounded-full transition-colors"
-                      >
-                        <FaTrash className="text-sm" />
                       </button>
                       <button
                           onClick={() => onChangePassword(user)}
