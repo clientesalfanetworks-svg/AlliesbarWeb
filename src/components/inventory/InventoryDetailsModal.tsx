@@ -30,7 +30,6 @@ interface Props {
 const InventoryDetailsModal = ({ inventory, onClose }: Props) => {
   const modalContentRef = useRef<HTMLDivElement>(null);
   const [actions, setActions] = useState<InventoryAction[]>([]);
-  const [actionsLoading, setActionsLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshedMsg, setRefreshedMsg] = useState("");
   const { getInventoryActions, fecthInventory } = useInventories();
@@ -55,10 +54,21 @@ const InventoryDetailsModal = ({ inventory, onClose }: Props) => {
   const handleRefreshById = async () => {
     setRefreshing(true);
     try {
-      const updated = await fecthInventory(inv.id);
+      // Refresh both inventory and actions
+      const [updated, fetchedActions] = await Promise.all([
+        fecthInventory(inv.id),
+        getInventoryActions(inv.id)
+      ]);
+      
       // update local copy so UI re-renders with fresh data
       if (updated) setLocalInventory(updated);
-      setRefreshedMsg("Inventory refreshed");
+      
+      // update actions
+      if (fetchedActions) {
+        setActions(Array.isArray(fetchedActions) ? fetchedActions : [fetchedActions]);
+      }
+      
+      setRefreshedMsg("Inventory & actions refreshed");
       setTimeout(() => setRefreshedMsg(""), 2000);
     } catch (err) {
       console.error("Error refreshing inventory by id:", err);
@@ -72,7 +82,6 @@ const InventoryDetailsModal = ({ inventory, onClose }: Props) => {
   // Load inventory actions
   useEffect(() => {
     const loadActions = async () => {
-      setActionsLoading(true);
       try {
         const fetchedActions = await getInventoryActions(inv.id);
         setActions(
@@ -80,8 +89,6 @@ const InventoryDetailsModal = ({ inventory, onClose }: Props) => {
         );
       } catch (error) {
         console.error("Error loading actions:", error);
-      } finally {
-        setActionsLoading(false);
       }
     };
 
