@@ -20,12 +20,14 @@ interface UpcLookupModalProps {
   open: boolean;
   onClose: () => void;
   onSuccess?: () => void;
+  onError?: (message: string) => void;
 }
 
 const UpcLookupModal: React.FC<UpcLookupModalProps> = ({
   open,
   onClose,
   onSuccess,
+  onError,
 }) => {
   const [upc, setUpc] = useState("");
   const [result, setResult] = useState<any>(null);
@@ -67,11 +69,12 @@ const UpcLookupModal: React.FC<UpcLookupModalProps> = ({
       }
     } catch (err: any) {
       console.error("Error looking up UPC:", err);
-      setLocalError(
+      const msg =
         err?.response?.data?.message ||
-          err?.message ||
-          "Error buscando el UPC. Por favor intente nuevamente."
-      );
+        err?.message ||
+        "Error buscando el UPC. Por favor intente nuevamente.";
+      setLocalError(msg);
+      onError?.(msg);
       setResult(null);
     } finally {
       setLocalLoading(false);
@@ -89,8 +92,9 @@ const UpcLookupModal: React.FC<UpcLookupModalProps> = ({
   const handleSendPqr = async () => {
     if (!result?.data || !pqrMessage.trim()) return;
     setSending(true);
+    setLocalError(null);
     try {
-      await createPqr({
+      const create = await createPqr({
         upc: result.data.upc,
         message: pqrMessage.trim(),
         bottle_name: result.data.name,
@@ -104,14 +108,47 @@ const UpcLookupModal: React.FC<UpcLookupModalProps> = ({
         bottle_manufacture: result.data.manufacture,
         bottle_retail_price: result.data.retail_price,
       });
+
+      // Handle case where createPqr returns a conflict object instead of throwing
+      const createMessage =
+        (create && (create.message || create?.data?.message)) || "";
+
+      if (create?.statusCode === 409) {
+        // Show error alert in modal and notify manager via onError
+        const msg = createMessage || "El código de barras ya existe en el sistema.";
+        setLocalError(msg);
+        onError?.(msg);
+        return;
+      }
+
+      // Normal success
       setPqrMessage("");
       setResult(null);
       setUpc("");
       onClose();
       if (onSuccess) onSuccess();
-    } catch (err) {
+    } catch (err: any) {
       console.error("Error sending PQR", err);
-      setLocalError("Error al enviar la solicitud. Por favor intente nuevamente.");
+
+      const status = err?.response?.status ?? err?.status;
+      const message =
+        err?.response?.data?.message ??
+        err?.message ??
+        "Error al enviar la solicitud. Por favor intente nuevamente.";
+
+      // Treat 409 conflict as an error: show message in modal
+      if (
+        status === 409 ||
+        /El código de barras proporcionado ya existe en el sistema/i.test(
+          message
+        )
+      ) {
+        setLocalError(message);
+        onError?.(message);
+      } else {
+        setLocalError(message);
+        onError?.(message);
+      }
     } finally {
       setSending(false);
     }
