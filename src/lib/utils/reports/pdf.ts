@@ -113,7 +113,7 @@ export async function exportToPdf(data: any[], title: string, helpers: PdfHelper
           0: { cellWidth: 'auto' },
         },
         margin: { left: 15, right: 15 },
-        didDrawPage: (data: any) => {
+        didDrawPage: () => {
           const pageCount = doc.getNumberOfPages();
           const currentPage = doc.getCurrentPageInfo().pageNumber;
 

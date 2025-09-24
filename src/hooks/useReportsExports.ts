@@ -5,8 +5,8 @@ import { usePqr } from '@/context/PqrContext';
 import { useBottlesCatalog } from '@/context/BottlesCatalogProvider';
 import { useUser } from '@/hooks/useUser';
 import { useUserData } from '@/hooks/useUserData';
-import { exportToExcel as exportToExcelUtil } from '@/utils/reports/excel';
-import { exportToPdf as exportPdfUtil } from '@/utils/reports/pdf';
+import { exportToExcel as exportToExcelUtil } from '@/lib/utils/reports/excel';
+import { exportToPdf as exportPdfUtil } from '@/lib/utils/reports/pdf';
 
 export enum ReportType {
   INVENTORY = "inventory",
@@ -309,8 +309,8 @@ export function useReportExport() {
 
   // Exportar a Excel
   const exportToExcel = useCallback((data: any[], title: string) => {
-    return exportToExcelUtil(data, title, { getDisplayName });
-  }, [getDisplayName]);
+    return exportToExcelUtil(data, title, { getDisplayName, getLogo });
+  }, [getDisplayName, getLogo]);
 
   // Exportar a PDF mejorado
   const exportToPdf = useCallback(async (data: any[], title: string) => {
