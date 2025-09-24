@@ -4,9 +4,9 @@ import { useClients } from '@/context/ClientContext';
 import { usePqr } from '@/context/PqrContext';
 import { useBottlesCatalog } from '@/context/BottlesCatalogProvider';
 import { useUser } from '@/hooks/useUser';
-import * as XLSX from 'xlsx';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import { useUserData } from '@/hooks/useUserData';
+import { exportToExcel as exportToExcelUtil } from '@/lib/utils/reports/excel';
+import { exportToPdf as exportPdfUtil } from '@/lib/utils/reports/pdf';
 
 export enum ReportType {
   INVENTORY = "inventory",
@@ -21,6 +21,7 @@ export type ExportFormat = "pdf" | "excel";
 
 export function useReportExport() {
   const { user } = useUser();
+  const { getLogo, getDisplayName } = useUserData();
   const isSuperAdmin = !!user?.isSuperAdmin;
   const userClientId = user?.clientId;
 
@@ -308,45 +309,13 @@ export function useReportExport() {
 
   // Exportar a Excel
   const exportToExcel = useCallback((data: any[], title: string) => {
-    const worksheet = XLSX.utils.json_to_sheet(data);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, "Report");
+    return exportToExcelUtil(data, title, { getDisplayName, getLogo });
+  }, [getDisplayName, getLogo]);
 
-    XLSX.writeFile(
-      workbook,
-      `${title.replace(/\s+/g, "_")}_${new Date().toISOString().split("T")[0]}.xlsx`
-    );
-  }, []);
-
-  // Exportar a PDF
-  const exportToPdf = useCallback((data: any[], title: string) => {
-    const doc = new jsPDF();
-
-    doc.setFontSize(18);
-    doc.text(title, 14, 22);
-
-    doc.setFontSize(11);
-    doc.setTextColor(100);
-    doc.text(`Generated on: ${new Date().toLocaleString()}`, 14, 30);
-
-    const tableColumn = Object.keys(data[0] || {});
-    const tableRows = data.map((item) => Object.values(item));
-
-    (autoTable as any)(doc, {
-      head: [tableColumn],
-      body: tableRows,
-      startY: 35,
-      headStyles: {
-        fillColor: [41, 128, 185],
-        textColor: 255,
-      },
-      alternateRowStyles: {
-        fillColor: [240, 240, 240],
-      },
-    });
-
-    doc.save(`${title.replace(/\s+/g, "_")}_${new Date().toISOString().split("T")[0]}.pdf`);
-  }, []);
+  // Exportar a PDF mejorado
+  const exportToPdf = useCallback(async (data: any[], title: string) => {
+    return exportPdfUtil(data, title, { getLogo, getDisplayName });
+  }, [getLogo, getDisplayName]);
 
   // Manejar la exportación
   const handleExport = useCallback(async () => {
@@ -445,7 +414,7 @@ export function useReportExport() {
       if (exportFormat === "excel") {
         exportToExcel(dataToExport, reportTitle);
       } else {
-        exportToPdf(dataToExport, reportTitle);
+        await exportToPdf(dataToExport, reportTitle);
       }
     } catch (error) {
       console.error("Error exporting data:", error);

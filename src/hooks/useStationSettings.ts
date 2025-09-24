@@ -46,7 +46,7 @@ const useStationSettings = ({ stationId, onClose, onSave }: Props) => {
     hasMore,
     loadMore,
     reset,
-  } = useInfiniteScroll({
+  } = useInfiniteScroll<BottleStock>({
     fetchData: fetchBottleData,
     limit: 30,
   });

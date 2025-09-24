@@ -45,6 +45,10 @@ export function RolesProvider({ children }: { children: React.ReactNode }) {
         totalPages: 1,
         hasNextPage: false,
         hasPreviousPage: false,
+        totalBottles: 0,
+        available: 0,
+        checkout: 0,
+        others: 0
     });
     const [currentFilters, setCurrentFilters] = useState<RoleFilters>({
         search: "",
@@ -95,7 +99,13 @@ export function RolesProvider({ children }: { children: React.ReactNode }) {
             const response = await roleService.getPaginateRoles(cleanedFilters);
 
             setRoles(response.items as Role[]);
-            setPagination(response.pagination);
+            setPagination({
+                ...response.pagination,
+                totalBottles: 0,
+                available: 0,
+                checkout: 0,
+                others: 0
+            });
 
             // Actualizar filtros si se proporcionaron nuevos
             if (filters) {
