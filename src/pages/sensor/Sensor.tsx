@@ -50,6 +50,7 @@ export default function Sensor() {
             bottleDetected={bottleDetected}
             liquidLevel={liquidLevel}
             onReset={resetCapture}
+            setLevel={setBottleCapacity}
           />
         )}
 

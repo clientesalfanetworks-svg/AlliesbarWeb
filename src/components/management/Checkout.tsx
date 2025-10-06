@@ -1,9 +1,4 @@
-import {
-  FaArrowLeft,
-  FaCheckCircle,
-  FaSpinner,
-  FaWineBottle,
-} from "react-icons/fa";
+import { FaArrowLeft, FaCheckCircle, FaSpinner } from "react-icons/fa";
 import { useInventories } from "@/context/InventoryContext";
 import { Button } from "@/components/ui/Button";
 import { InventoryStatus, type Inventory } from "@/core/models/inventory";
@@ -20,6 +15,8 @@ interface CheckoutFlowProps {
   setStep: (step: number) => void;
   onSetActionType: (actionType: "checkout" | "courtesy") => void; // Nueva prop
   actionType?: "checkout" | "courtesy" | null;
+  autoConfirm?: boolean; // Nueva prop
+  autoCourtesy?: boolean; // Nueva prop
 }
 
 export default function CheckoutFlow({
@@ -30,6 +27,8 @@ export default function CheckoutFlow({
   setStep,
   actionType,
   onSetActionType,
+  autoConfirm = false,
+  autoCourtesy = false,
 }: CheckoutFlowProps) {
   const { checkoutInventory, courtesyInventory } = useInventories();
   const { hasPermision } = useUser();
@@ -41,8 +40,6 @@ export default function CheckoutFlow({
   const [selectedStationId, setSelectedStationId] = useState<number | null>(
     null
   );
-  const [confirmingCheckout, setConfirmingCheckout] = useState(false);
-
   useEffect(() => {
     fetchStations().catch(() => {});
   }, []);
@@ -54,7 +51,6 @@ export default function CheckoutFlow({
   };
 
   const performCheckout = async () => {
-    setConfirmingCheckout(true);
     setLoadingCheckout(true);
     try {
       const res = await checkoutInventory(inventory.id, selectedStationId!);
@@ -75,7 +71,6 @@ export default function CheckoutFlow({
       }
     } finally {
       setLoadingCheckout(false);
-      setConfirmingCheckout(false);
       setShowStationDialog(false);
     }
   };
@@ -95,6 +90,59 @@ export default function CheckoutFlow({
       setLoadingCourtesy(false);
     }
   };
+
+  // Efecto para auto-confirmar el checkout si autoConfirm es true
+  useEffect(() => {
+    if (autoConfirm && step === 2 && !loadingCheckout && !loadingCourtesy) {
+      // Dar un pequeño retraso para que se renderice la UI
+      const timer = setTimeout(() => {
+        handleCheckout();
+      }, 500);
+
+      return () => clearTimeout(timer);
+    }
+  }, [autoConfirm, step, loadingCheckout, loadingCourtesy]);
+
+  // Autoseleccionar la primera estación cuando se abra el diálogo si estamos en modo autoConfirm
+  useEffect(() => {
+    if (
+      autoConfirm &&
+      showStationDialog &&
+      stations.length > 0 &&
+      !selectedStationId
+    ) {
+      // Seleccionar automáticamente la primera estación
+      setSelectedStationId(stations[0].id ?? null);
+
+      // Auto-confirmar después de un breve retraso
+      const timer = setTimeout(() => {
+        performCheckout();
+      }, 300);
+
+      return () => clearTimeout(timer);
+    }
+  }, [autoConfirm, showStationDialog, stations, selectedStationId]);
+
+  // Añadir nuevo useEffect para auto-courtesy
+  useEffect(() => {
+    if (
+      autoCourtesy &&
+      !loadingCourtesy &&
+      !loadingCheckout &&
+      step === 2 &&
+      inventory.status === "NEW"
+    ) {
+      // Verificar permisos
+      if (hasPermision({ action: "courtesy", resource: "inventory" })) {
+        // Dar un pequeño retraso para que se renderice la UI
+        const timer = setTimeout(() => {
+          handleCourtesy();
+        }, 500);
+
+        return () => clearTimeout(timer);
+      }
+    }
+  }, [autoCourtesy, step, loadingCourtesy, loadingCheckout, inventory?.status]);
 
   if (step === 3) {
     return (
@@ -184,7 +232,7 @@ export default function CheckoutFlow({
       </div>
 
       {/* Confirm Buttons */}
-      {hasPermision({
+      {/* {hasPermision({
         action: "checkout",
         resource: "inventory",
       }) && (
@@ -231,12 +279,12 @@ export default function CheckoutFlow({
               "Mark as Courtesy"
             )}
           </Button>
-        )}
+        )} */}
 
       {showStationDialog && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="bg-white rounded-lg shadow-lg w-full max-w-md p-6">
-            <h3 className="text-lg font-semibold mb-4">Seleccionar estación</h3>
+            <h3 className="text-lg font-semibold mb-4">Select Outlet</h3>
 
             <div className="space-y-2 max-h-56 overflow-auto mb-4">
               {stationsLoading ? (
@@ -244,9 +292,7 @@ export default function CheckoutFlow({
                   <FaSpinner className="animate-spin mx-auto text-gray-500" />
                 </div>
               ) : stations.length === 0 ? (
-                <p className="text-sm text-gray-500">
-                  No hay estaciones disponibles.
-                </p>
+                <p className="text-sm text-gray-500">No Outlets available.</p>
               ) : (
                 stations.map((s) => (
                   <label
@@ -268,7 +314,6 @@ export default function CheckoutFlow({
                     <div className="flex-1">
                       <div className="font-medium text-gray-800">{s.type}</div>
                     </div>
-                 
                   </label>
                 ))
               )}
@@ -282,7 +327,7 @@ export default function CheckoutFlow({
                 }}
                 className="px-4 py-2 rounded-md bg-gray-100 hover:bg-gray-200"
               >
-                Cancelar
+                Cancel
               </button>
 
               <button
@@ -294,7 +339,7 @@ export default function CheckoutFlow({
                     : "bg-blue-300 cursor-not-allowed"
                 }`}
               >
-                Confirmar y enviar
+                Confirm and send{" "}
               </button>
             </div>
           </div>

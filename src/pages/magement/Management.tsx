@@ -1,4 +1,5 @@
-import {  useState } from "react";
+import { useState, useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import { FaExclamationTriangle, FaSpinner } from "react-icons/fa";
 import QRScanner from "@/components/ui/QrScanner";
 import { useInventories } from "@/context/InventoryContext";
@@ -8,7 +9,13 @@ import CheckinFlow from "@/components/management/Checkin";
 import StartScreen from "@/components/sensor/Start";
 import { useUser } from "@/hooks/useUser";
 
-type ActionType = "checkout" | "checkin" | "broken" | "courtesy" | "restore" | null;
+type ActionType =
+  | "checkout"
+  | "checkin"
+  | "broken"
+  | "courtesy"
+  | "restore"
+  | null;
 
 export default function InventoryManagement({}) {
   const { fecthInventory, loading } = useInventories();
@@ -19,7 +26,41 @@ export default function InventoryManagement({}) {
   const [scannedInventory, setScannedInventory] = useState<any>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [step, setStep] = useState(1);
+  const location = useLocation();
+  const [autoConfirmCheckout, setAutoConfirmCheckout] = useState(false);
+  const [measureMode, setMeasureMode] = useState(false);
+  const [emptyMode, setEmptyMode] = useState(false);
+  const [brokenMode, setBrokenMode] = useState(false);
+  const [courtesyMode, setCourtesyMode] = useState(false);
 
+  // Al iniciar, verificar si estamos en modo transfer o measure
+  useEffect(() => {
+    const searchParams = new URLSearchParams(location.search);
+    const mode = searchParams.get("mode");
+
+    if (mode === "transfer") {
+      // Activar modo de autoconfirmar checkout
+      setAutoConfirmCheckout(true);
+      // Abrir el scanner automáticamente
+      setShowScanner(true);
+    } else if (mode === "measure") {
+      setMeasureMode(true);
+      setShowScanner(true);
+    } else if (mode === "empty") {
+      // Nueva lógica para el modo empty
+      setShowScanner(true);
+      // Crear estado para seguimiento de modo empty
+      setEmptyMode(true);
+    } else if (mode === "broken") {
+      // Nueva lógica para el modo broken
+      setShowScanner(true);
+      setBrokenMode(true);
+    } else if (mode === "courtesy") {
+      // Nueva lógica para el modo courtesy
+      setShowScanner(true);
+      setCourtesyMode(true);
+    }
+  }, [location]);
 
   const handleQRScan = async (inventoryId: string) => {
     setShowScanner(false);
@@ -29,19 +70,45 @@ export default function InventoryManagement({}) {
       const inventory = await fecthInventory(parseInt(inventoryId));
       setScannedInventory(inventory);
 
-      // Determine flow automatically based on status
-      if (
+      if (courtesyMode) {
+        // Forzar flujo de checkout para marcar como cortesía
+        setCurrentFlow("checkout");
+        setActionType("courtesy");
+        setStep(2); // Ir al paso donde se confirma la cortesía
+      } else if (brokenMode) {
+        // Código existente...
+        setCurrentFlow("checkin");
+        setActionType("broken");
+        setStep(3);
+      } else if (emptyMode) {
+        // Código existente...
+        setCurrentFlow("checkin");
+        setActionType("checkin");
+        setStep(2);
+      } else if (measureMode) {
+        // Código existente...
+        setCurrentFlow("checkin");
+        setActionType("checkin");
+        setStep(3);
+      } else if (
         inventory.status === InventoryStatus.NEW ||
         inventory.status === InventoryStatus.CHECK_IN
       ) {
         setCurrentFlow("checkout");
+
+        // Si estamos en modo transfer, avanzar directamente al paso de confirmación
+        if (autoConfirmCheckout) {
+          setStep(2);
+        }
       } else if (inventory.status === InventoryStatus.CHECK_OUT) {
         setCurrentFlow("checkin");
-      } else if (inventory.status === InventoryStatus.BROKEN &&  !hasPermision({ action: "broken", resource: "inventory" })) {
+      } else if (
+        inventory.status === InventoryStatus.BROKEN &&
+        !hasPermision({ action: "broken", resource: "inventory" })
+      ) {
         setError("This bottle is already marked as broken");
         return;
-      } else if (inventory.status === InventoryStatus.FINISHED )
-        {
+      } else if (inventory.status === InventoryStatus.FINISHED) {
         setError("This bottle is already marked as finished");
         return;
       } else if (
@@ -51,9 +118,10 @@ export default function InventoryManagement({}) {
         setError("This bottle is already marked as courtesy");
         return;
       } else if (
-          (inventory.status === InventoryStatus.COURTESY &&
-        hasPermision({ action: "courtesy", resource: "inventory" })) || (inventory.status === InventoryStatus.BROKEN &&
-              hasPermision({ action: "broken", resource: "inventory" }))
+        (inventory.status === InventoryStatus.COURTESY &&
+          hasPermision({ action: "courtesy", resource: "inventory" })) ||
+        (inventory.status === InventoryStatus.BROKEN &&
+          hasPermision({ action: "broken", resource: "inventory" }))
       ) {
         setCurrentFlow("checkin");
         return;
@@ -84,7 +152,7 @@ export default function InventoryManagement({}) {
   };
 
   return (
-    <div className="flex z-50 p-4 bg-slate-900 h-full">
+    <div className="flex z-50 p-4 bg-slate-900 min-h-screen">
       <div className="mx-auto">
         <div className="bg-transparent">
           {/* Loader while processing */}
@@ -132,6 +200,8 @@ export default function InventoryManagement({}) {
               }}
               onSetActionType={setActionType}
               actionType={actionType as "checkout" | "courtesy"}
+              autoConfirm={autoConfirmCheckout}
+              autoCourtesy={courtesyMode}
             />
           )}
 
@@ -143,7 +213,10 @@ export default function InventoryManagement({}) {
               step={step}
               setStep={setStep}
               onSetActionType={setActionType}
-              actionType={actionType as "checkin" | "broken"}
+              actionType={actionType as "checkin" | "broken" | "restore"}
+              autoStartMeasure={measureMode}
+              autoEmpty={emptyMode}
+              autoBroken={brokenMode}
             />
           )}
         </div>
