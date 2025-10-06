@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { FaCalendarAlt, FaPlus, FaSearch, FaSyncAlt } from "react-icons/fa";
 import DataTable from "@/components/ui/tables/DataTable";
 import { useStations } from "@/context/StationContext";
@@ -49,6 +49,12 @@ export default function Inventory() {
   const [currentInventory, setCurrentInventory] = useState<Inventory | null>(
     null
   );
+
+  // Usar un ref para evitar cargas duplicadas
+  const initialLoadDone = useRef(false);
+
+  // Usamos un ref adicional para controlar si los filtros se acaban de inicializar
+  const filtersJustInitialized = useRef(false);
 
   // Abrir flujo de agregar
   const handleOpenAddModal = () => {
@@ -102,24 +108,44 @@ export default function Inventory() {
     ) : null;
 
   useEffect(() => {
-    fetchStations();
-    // Si venimos de Reports u otro componente que dejó activatePaginated=false,
-    // forzamos los filtros de paginación por defecto aquí (no llamamos fetchPaginatedInventories
-    // directamente para evitar doble llamada; el segundo useEffect reaccionará a page/limit).
-    if (!currentFilters.activatePaginated) {
-      updateFilters({ activatePaginated: true, page: 1, limit: 10 });
-    } else {
-      fetchPaginatedInventories();
+    // Solo cargar estaciones una vez
+    if (!initialLoadDone.current) {
+      fetchStations();
+      initialLoadDone.current = true;
+
+      // Verificar si se deben aplicar filtros de paginación por defecto
+      if (!currentFilters.activatePaginated) {
+        filtersJustInitialized.current = true;
+        updateFilters({  page: 1, limit: 10 });
+        // No hacemos fetchPaginatedInventories() aquí porque el siguiente efecto lo hará
+      } else {
+        // Si ya tenemos filtros activos, hacemos la llamada inicial aquí
+        fetchPaginatedInventories();
+      }
     }
   }, []);
 
+  // Este efecto se ejecutará cuando los filtros cambien
   useEffect(() => {
-    fetchPaginatedInventories();
+    // Solo ejecutar si ya se ha completado la carga inicial
+    if (initialLoadDone.current) {
+      // Si los filtros acaban de ser inicializados en el efecto anterior,
+      // marcamos que ya no es el caso y hacemos la llamada
+      if (filtersJustInitialized.current) {
+        filtersJustInitialized.current = false;
+        fetchPaginatedInventories();
+      } 
+      // Si los filtros cambian por otra razón (no la inicialización)
+      else if (currentFilters.activatePaginated) {
+        fetchPaginatedInventories();
+      }
+    }
   }, [
     currentFilters.page,
     currentFilters.limit,
     currentFilters.sortBy,
     currentFilters.search,
+    currentFilters.activatePaginated
   ]);
 
   useEffect(() => {
@@ -151,7 +177,6 @@ export default function Inventory() {
       id_bottle: undefined,
       id_station: undefined,
       discharge_date: undefined,
-      sortBy: "updatedAt-desc",
       page: 1,
       limit: 10,
     });

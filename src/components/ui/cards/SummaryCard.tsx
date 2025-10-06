@@ -23,8 +23,7 @@ const SummaryCard: React.FC<SummaryCardProps> = ({
   return (
     <div className={`relative overflow-hidden p-6 rounded-lg shadow-md border ${className || "bg-white border-gray-100"}`}>
       {/* Decorative accent */}
-      <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-indigo-500 to-blue-600 opacity-75"></div>
-      
+    
       <div className="flex justify-between items-start">
         <div className="flex-1">
           <h3 className="text-gray-600 font-medium text-sm uppercase tracking-wider mb-1">{title}</h3>

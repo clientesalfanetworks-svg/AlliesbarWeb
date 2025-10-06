@@ -57,6 +57,34 @@ export interface Inventory {
   };
 }
 
+// 1. Primero, añadimos la interfaz para los datos del dashboard
+export interface DashboardData {
+  summary: {
+    totalItems: number;
+    stationCount: number;
+    totalCategories: number;
+    currentCost: number;
+  };
+  statusDistribution: Array<{
+    name: string;
+    value: number;
+    bottles: number;
+    percentage: number;
+    color: string;
+  }>;
+  categories: {
+    [key: string]: {
+      totalInventory: number;
+      lowStockItems: number;
+      currentCost: number;
+    };
+  };
+  stationInventory: Array<{
+    station: string;
+    bottleCount: number;
+  }>;
+}
+
 export interface FilterInventoryDto {
   id_bottle?: number;
   id_station?: number;

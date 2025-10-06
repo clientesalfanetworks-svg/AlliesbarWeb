@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useRef } from "react";
 import type {
   createInventory,
+  DashboardData,
   Inventory,
   InventoryAction,
 } from "@/core/models/inventory";
@@ -17,33 +18,6 @@ export interface InventoryFilters extends FilterInventoryDto {
 export interface checkinData {
   reading_type: "MANUAL" | "AUTOMATIC";
   levelDetected: number;
-}
-
-// 1. Primero, añadimos la interfaz para los datos del dashboard
-export interface DashboardData {
-  summary: {
-    totalItems: number;
-    stationCount: number;
-    totalCategories: number;
-  };
-  statusDistribution: Array<{
-    name: string;
-    value: number;
-    bottles: number;
-    percentage: number;
-    color: string;
-  }>;
-  categories: {
-    [key: string]: {
-      totalInventory: number;
-      lowStockItems: number;
-      currentCost: number;
-    };
-  };
-  stationInventory: Array<{
-    station: string;
-    bottleCount: number;
-  }>;
 }
 
 interface InventoryContextType {
@@ -370,9 +344,6 @@ export function InventoriesProvider({
 
       // Manejar el ordenamiento
       if (filtersToUse.sortBy) {
-        const [field, direction] = filtersToUse.sortBy.split("-");
-        apiFilters.orderBy = field;
-        apiFilters.orderDirection = direction;
         delete apiFilters.sortBy;
       }
       // Filtrar parámetros vacíos/undefined/null antes de enviarlos
