@@ -17,6 +17,7 @@ import { IoMdEye } from "react-icons/io";
 import ImageView from "@/components/ui/ImageView";
 import { RiFileExcel2Fill } from "react-icons/ri";
 import { useCsvTemplate } from "@/hooks/useCsvTemplate";
+import { useLocation } from "react-router-dom";
 
 export default function Inventory() {
   const { stations, fetchStations } = useStations();
@@ -34,6 +35,8 @@ export default function Inventory() {
   } = useInventories();
 
   const { hasPermision } = useUser();
+
+  const location = useLocation();
 
   // --- MODAL STATE PARA AGREGAR INVENTARIO ---
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -118,6 +121,24 @@ export default function Inventory() {
     currentFilters.sortBy,
     currentFilters.search,
   ]);
+
+  useEffect(() => {
+    const searchParams = new URLSearchParams(location.search);
+    if (searchParams.get("openAddBottle") === "true") {
+      handleOpenAddModal();
+
+      // Opcional: Limpiar el parámetro de la URL después de abrir el modal
+      const newSearchParams = new URLSearchParams(location.search);
+      newSearchParams.delete("openAddBottle");
+      const newSearch = newSearchParams.toString();
+      const newPath = newSearch
+        ? `${location.pathname}?${newSearch}`
+        : location.pathname;
+
+      // Reemplazar la URL sin el parámetro, sin añadir una nueva entrada al historial
+      window.history.replaceState({}, "", newPath);
+    }
+  }, [location.search]);
 
   const applyFilters = () => {
     fetchPaginatedInventories();

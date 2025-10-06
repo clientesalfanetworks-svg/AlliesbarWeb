@@ -294,9 +294,9 @@ export default function Dashboard() {
   // Count low stock items
   const getLowStockCount = () => {
     return inventories.filter((item) => {
-      const totalCapacity = item.bottle?.milliliters || 750;
+      const totalCapacity = item.bottle?.milliliters || 0;
       const percentage = ((item.remainingML || 0) / totalCapacity) * 100;
-      return percentage < 40; // 40% or less is considered low stock
+      return percentage < 40;
     }).length;
   };
 
