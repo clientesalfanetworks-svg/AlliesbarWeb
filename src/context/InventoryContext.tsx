@@ -19,6 +19,33 @@ export interface checkinData {
   levelDetected: number;
 }
 
+// 1. Primero, añadimos la interfaz para los datos del dashboard
+export interface DashboardData {
+  summary: {
+    totalItems: number;
+    stationCount: number;
+    totalCategories: number;
+  };
+  statusDistribution: Array<{
+    name: string;
+    value: number;
+    bottles: number;
+    percentage: number;
+    color: string;
+  }>;
+  categories: {
+    [key: string]: {
+      totalInventory: number;
+      lowStockItems: number;
+      currentCost: number;
+    };
+  };
+  stationInventory: Array<{
+    station: string;
+    bottleCount: number;
+  }>;
+}
+
 interface InventoryContextType {
   inventories: Inventory[];
   actions: InventoryAction[];
@@ -26,13 +53,18 @@ interface InventoryContextType {
   loading: boolean;
   error: string | null;
   successMessage: string | null;
+  dashboardData: DashboardData | null;
   createInventory: (
     inventoryData: createInventory
   ) => Promise<Inventory | undefined>;
   fecthInventory: (idInventory: number) => Promise<Inventory>;
   refreshData: (idBottle: number) => Promise<void>;
   clearMessages: () => void;
-  fetchInventoriesByBottle: (bottleId: number, latestOnly?: boolean, showSuccess?: boolean) => Promise<any>;
+  fetchInventoriesByBottle: (
+    bottleId: number,
+    latestOnly?: boolean,
+    showSuccess?: boolean
+  ) => Promise<any>;
   checkoutInventory: (inventoryId: number, stationId: number) => Promise<void>;
   checkinInventory: (
     inventoryId: number,
@@ -54,6 +86,7 @@ interface InventoryContextType {
       levelDetected?: number;
     }
   ) => Promise<void>;
+  fetchDashboard: () => Promise<DashboardData | null>;
 }
 
 // Crear el contexto
@@ -94,6 +127,9 @@ export function InventoriesProvider({
     page: 1,
     limit: 10,
   });
+  const [dashboardData, setDashboardData] = useState<DashboardData | null>(
+    null
+  );
 
   // Ref para controlar la última petición y evitar condiciones de carrera (last-wins)
   const lastRequestIdRef = useRef(0);
@@ -255,7 +291,11 @@ export function InventoriesProvider({
     }
   };
 
-  const fetchInventoriesByBottle = async (bottleId: number, latestOnly?: boolean, showSuccess: boolean = true) => {
+  const fetchInventoriesByBottle = async (
+    bottleId: number,
+    latestOnly?: boolean,
+    showSuccess: boolean = true
+  ) => {
     setLoading(true);
     clearMessages();
     try {
@@ -276,9 +316,9 @@ export function InventoriesProvider({
   };
 
   const restoreInventory = async (
-    inventoryId: number, 
-    data: { 
-      reading_type?: "MANUAL" | "AUTOMATIC"; 
+    inventoryId: number,
+    data: {
+      reading_type?: "MANUAL" | "AUTOMATIC";
       levelDetected?: number;
     }
   ) => {
@@ -292,6 +332,24 @@ export function InventoriesProvider({
       setError("Error restoring inventory");
       console.error("Error restoring inventory:", err);
       return undefined;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Nueva función para obtener datos del dashboard
+  const fetchDashboard = async (): Promise<DashboardData | null> => {
+    setLoading(true);
+    clearMessages();
+
+    try {
+      const data = await inventoryService.fetchInventoryDashboard();
+      setDashboardData(data);
+      return data;
+    } catch (err) {
+      setError("Error fetching dashboard data");
+      console.error("Error fetching dashboard data:", err);
+      return null;
     } finally {
       setLoading(false);
     }
@@ -365,6 +423,7 @@ export function InventoriesProvider({
     loading,
     error,
     successMessage,
+    dashboardData,
     createInventory,
     refreshData,
     clearMessages,
@@ -378,7 +437,8 @@ export function InventoriesProvider({
     currentFilters,
     updateFilters,
     getInventoryActions,
-    restoreInventory
+    restoreInventory,
+    fetchDashboard,
   };
 
   return (

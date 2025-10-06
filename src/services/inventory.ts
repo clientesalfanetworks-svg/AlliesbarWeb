@@ -72,6 +72,22 @@ class InventoryService {
     }
   }
 
+  async fetchInventoryDashboard(): Promise<any> {
+    try {
+      const response = await api.get(`/inventory/dashboard`);
+      if (response.status !== 200) {
+        throw new Error(
+          `Error fetching dashboard`,
+        );
+      }
+      const data = await response.data;
+      return data;
+    } catch (error) {
+      console.error("Error fetching inventories by bottle:", error);
+      throw error;
+    }
+  }
+
   async checkoutInventory(inventoryId: number, stationId: number): Promise<any> {
     try {
       const response = await api.patch(`/inventory/checkout/${inventoryId}`,
