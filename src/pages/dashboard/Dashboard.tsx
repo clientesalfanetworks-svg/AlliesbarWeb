@@ -12,6 +12,7 @@ import {
   FaBeer,
   FaCocktail,
   FaBoxes,
+  FaDollarSign,
 } from "react-icons/fa";
 import { useUser } from "@/hooks/useUser";
 import { useBottlesCatalog } from "@/context/BottlesCatalogProvider";
@@ -22,7 +23,9 @@ import StationInventoryChart from "@/components/charts/StationInventoryChart";
 import CategoryCard from "@/components/ui/cards/CategoryCard";
 
 // Simple full-screen / container loader used while dashboard data loads
-const PageLoader: React.FC<{ message?: string }> = ({ message = "Loading dashboard..." }) => (
+const PageLoader: React.FC<{ message?: string }> = ({
+  message = "Loading dashboard...",
+}) => (
   <div className="absolute inset-0 z-50 flex items-center justify-center bg-white/60 backdrop-blur-sm">
     <div className="flex flex-col items-center">
       <svg
@@ -31,8 +34,19 @@ const PageLoader: React.FC<{ message?: string }> = ({ message = "Loading dashboa
         fill="none"
         viewBox="0 0 24 24"
       >
-        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+        <circle
+          className="opacity-25"
+          cx="12"
+          cy="12"
+          r="10"
+          stroke="currentColor"
+          strokeWidth="4"
+        ></circle>
+        <path
+          className="opacity-75"
+          fill="currentColor"
+          d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
+        ></path>
       </svg>
       <div className="mt-3 text-sm text-slate-700">{message}</div>
     </div>
@@ -56,11 +70,7 @@ export default function Dashboard() {
   const [isLoadingAdminData, setIsLoadingAdminData] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  const {
-    dashboardData,
-    fetchDashboard,
-    loading
-  } = useInventories();
+  const { dashboardData, fetchDashboard, loading } = useInventories();
 
   // Cargar datos del dashboard cuando cambia el usuario
   useEffect(() => {
@@ -90,7 +100,7 @@ export default function Dashboard() {
     if (!user?.isSuperAdmin) return;
 
     setIsLoadingAdminData(true);
-    
+
     try {
       // PQRs
       let pqrsTotal = "—";
@@ -105,9 +115,12 @@ export default function Dashboard() {
       // Clients
       let clientsTotal = "—";
       try {
-        const resp = await clientsCtx.fetchPaginatedClients?.({ page: 1, limit: 1 });
+        const resp = await clientsCtx.fetchPaginatedClients?.({
+          page: 1,
+          limit: 1,
+        });
         const respTotal = (resp as any)?.pagination?.totalItems;
-        clientsTotal = String(respTotal|| 0);
+        clientsTotal = String(respTotal || 0);
       } catch (e) {
         console.error("Error loading clients:", e);
       }
@@ -138,9 +151,16 @@ export default function Dashboard() {
   // Transformar datos de estaciones para el gráfico de barras
   const transformStationDataForChart = () => {
     if (!dashboardData?.stationInventory) return [];
-    
-    const colors = ['#4f46e5', '#06b6d4', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
-    
+
+    const colors = [
+      "#4f46e5",
+      "#06b6d4",
+      "#10b981",
+      "#f59e0b",
+      "#ef4444",
+      "#8b5cf6",
+    ];
+
     return dashboardData.stationInventory.map((item, index) => ({
       name: item.station,
       bottles: item.bottleCount,
@@ -153,31 +173,48 @@ export default function Dashboard() {
     return (
       <div className="relative bg-gray-50 min-h-screen p-4 sm:p-6">
         {/* show loader overlay while user/inventories/admin data is loading */}
-        {(loading || userLoading || isLoadingAdminData) && <PageLoader message="Loading dashboard..." />}
+        {(loading || userLoading || isLoadingAdminData) && (
+          <PageLoader message="Loading dashboard..." />
+        )}
         <div className="max-w-7xl mx-auto">
           <div className="flex justify-between items-center mb-6">
             <div>
               <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">
                 Admin Dashboard
               </h1>
-              <p className="text-gray-600">
-                System overview
-              </p>
+              <p className="text-gray-600">System overview</p>
             </div>
-            <button 
+            <button
               onClick={loadAdminDashboardData}
               disabled={isLoadingAdminData}
               className={`px-4 py-2 rounded-md text-white transition flex items-center justify-center space-x-2
-                ${isLoadingAdminData 
-                  ? "bg-gray-400 cursor-not-allowed" 
-                  : "bg-navy hover:brightness-90"
+                ${
+                  isLoadingAdminData
+                    ? "bg-gray-400 cursor-not-allowed"
+                    : "bg-navy hover:brightness-90"
                 }`}
             >
               {isLoadingAdminData ? (
                 <span className="flex items-center">
-                  <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  <svg
+                    className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                  >
+                    <circle
+                      className="opacity-25"
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      strokeWidth="4"
+                    ></circle>
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                    ></path>
                   </svg>
                   <span>Refreshing...</span>
                 </span>
@@ -192,9 +229,25 @@ export default function Dashboard() {
 
           {isLoadingAdminData && (
             <div className="mb-4 bg-blue-50 text-blue-700 p-3 rounded-md flex items-center">
-              <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              <svg
+                className="animate-spin -ml-1 mr-3 h-5 w-5 text-blue-500"
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+              >
+                <circle
+                  className="opacity-25"
+                  cx="12"
+                  cy="12"
+                  r="10"
+                  stroke="currentColor"
+                  strokeWidth="4"
+                ></circle>
+                <path
+                  className="opacity-75"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                ></path>
               </svg>
               Loading system data...
             </div>
@@ -209,7 +262,7 @@ export default function Dashboard() {
               icon={<FaChartLine className="text-indigo-500" size={20} />}
               className="bg-gradient-to-br from-indigo-50 to-indigo-100 border-indigo-200"
             />
-            
+
             <SummaryCard
               title="Total Registration request"
               value={adminStats.totalPqrs}
@@ -217,7 +270,7 @@ export default function Dashboard() {
               icon={<FaBoxOpen className="text-emerald-500" size={20} />}
               className="bg-gradient-to-br from-emerald-50 to-emerald-100 border-emerald-200"
             />
-            
+
             <SummaryCard
               title="Total Bottles"
               value={adminStats.totalBottles}
@@ -233,33 +286,54 @@ export default function Dashboard() {
               Quick Access
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <a href="/client" className="bg-white p-4 rounded-lg shadow-md border border-gray-100 hover:border-indigo-300 transition flex items-center">
+              <a
+                href="/client"
+                className="bg-white p-4 rounded-lg shadow-md border border-gray-100 hover:border-indigo-300 transition flex items-center"
+              >
                 <div className="bg-indigo-100 p-3 rounded-full mr-4">
                   <FaChartLine className="text-indigo-500" size={20} />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-gray-800">Manage Clients</h3>
-                  <p className="text-sm text-gray-500">Manage users and companies</p>
+                  <h3 className="font-semibold text-gray-800">
+                    Manage Clients
+                  </h3>
+                  <p className="text-sm text-gray-500">
+                    Manage users and companies
+                  </p>
                 </div>
               </a>
-              
-              <a href="/pqr" className="bg-white p-4 rounded-lg shadow-md border border-gray-100 hover:border-emerald-300 transition flex items-center">
+
+              <a
+                href="/pqr"
+                className="bg-white p-4 rounded-lg shadow-md border border-gray-100 hover:border-emerald-300 transition flex items-center"
+              >
                 <div className="bg-emerald-100 p-3 rounded-full mr-4">
                   <FaBoxOpen className="text-emerald-500" size={20} />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-gray-800">Manage Registration request</h3>
-                  <p className="text-sm text-gray-500">Review support requests</p>
+                  <h3 className="font-semibold text-gray-800">
+                    Manage Registration request
+                  </h3>
+                  <p className="text-sm text-gray-500">
+                    Review support requests
+                  </p>
                 </div>
               </a>
-              
-              <a href="/catalog" className="bg-white p-4 rounded-lg shadow-md border border-gray-100 hover:border-purple-300 transition flex items-center">
+
+              <a
+                href="/catalog"
+                className="bg-white p-4 rounded-lg shadow-md border border-gray-100 hover:border-purple-300 transition flex items-center"
+              >
                 <div className="bg-purple-100 p-3 rounded-full mr-4">
                   <FaWineBottle className="text-purple-500" size={20} />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-gray-800">Manage Bottles</h3>
-                  <p className="text-sm text-gray-500">Manage product catalog</p>
+                  <h3 className="font-semibold text-gray-800">
+                    Manage Bottles
+                  </h3>
+                  <p className="text-sm text-gray-500">
+                    Manage product catalog
+                  </p>
                 </div>
               </a>
             </div>
@@ -273,7 +347,9 @@ export default function Dashboard() {
   return (
     <div className="relative bg-gray-50 min-h-screen p-4 sm:p-6">
       {/* show loader overlay while data is loading */}
-      {(loading || userLoading) && <PageLoader message="Loading dashboard..." />}
+      {(loading || userLoading) && (
+        <PageLoader message="Loading dashboard..." />
+      )}
       <div className="max-w-7xl mx-auto">
         <div className="flex justify-between items-center mb-6">
           <div>
@@ -284,20 +360,37 @@ export default function Dashboard() {
               Welcome back to your inventory overview.
             </p>
           </div>
-          <button 
+          <button
             onClick={refreshDashboard}
             disabled={isRefreshing}
             className={`px-4 py-2 rounded-md text-white transition flex items-center justify-center space-x-2
-              ${isRefreshing 
-                ? "bg-gray-400 cursor-not-allowed" 
-                : "bg-navy hover:brightness-90"
+              ${
+                isRefreshing
+                  ? "bg-gray-400 cursor-not-allowed"
+                  : "bg-navy hover:brightness-90"
               }`}
           >
             {isRefreshing ? (
               <span className="flex items-center">
-                <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                <svg
+                  className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                >
+                  <circle
+                    className="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                  ></circle>
+                  <path
+                    className="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                  ></path>
                 </svg>
                 <span>Refreshing...</span>
               </span>
@@ -329,21 +422,27 @@ export default function Dashboard() {
           />
 
           <SummaryCard
-            title="Categories"
-            value={dashboardData?.summary.totalCategories || 0}
+            title="Current Cost"
+            value={(dashboardData?.summary.currentCost ?? 0).toLocaleString(
+              "en-US",
+              {
+                style: "currency",
+                currency: "USD",
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              }
+            )}
             subtitle="Product categories"
-            icon={<FaChartLine className="text-indigo-500" size={20} />}
-            className="bg-gradient-to-br from-indigo-50 to-indigo-100 border-indigo-200"
+            icon={<FaDollarSign className="text-emerald-500" size={20} />}
+            className="bg-gradient-to-br from-emerald-50 to-emerald-100 border-emerald-200"
           />
 
           <SummaryCard
             title="Low Stock Items"
-            value={
-              Object.values(dashboardData?.categories || {}).reduce(
-                (total, category) => total + (category.lowStockItems || 0),
-                0
-              )
-            }
+            value={Object.values(dashboardData?.categories || {}).reduce(
+              (total, category) => total + (category.lowStockItems || 0),
+              0
+            )}
             subtitle="Needs attention"
             icon={<FaExclamationTriangle className="text-red-500" size={20} />}
             className="bg-gradient-to-br from-red-50 to-red-100 border-red-200"
@@ -354,14 +453,12 @@ export default function Dashboard() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
           {/* Gráfico 1: Distribución de inventario por estado */}
           {dashboardData?.statusDistribution && (
-            <InventoryStatusChart 
-              data={dashboardData.statusDistribution}
-            />
+            <InventoryStatusChart data={dashboardData.statusDistribution} />
           )}
 
           {/* Gráfico 2: Distribución por estación */}
           {dashboardData?.stationInventory && (
-            <StationInventoryChart 
+            <StationInventoryChart
               data={transformStationDataForChart()}
               originalData={dashboardData.stationInventory}
             />
@@ -378,36 +475,60 @@ export default function Dashboard() {
               <>
                 <CategoryCard
                   title="Liquor"
-                  totalInventory={dashboardData.categories["Liquor"]?.totalInventory || 0}
-                  lowStockItems={dashboardData.categories["Liquor"]?.lowStockItems || 0}
-                  currentCost={dashboardData.categories["Liquor"]?.currentCost || 0}
+                  totalInventory={
+                    dashboardData.categories["Liquor"]?.totalInventory || 0
+                  }
+                  lowStockItems={
+                    dashboardData.categories["Liquor"]?.lowStockItems || 0
+                  }
+                  currentCost={
+                    dashboardData.categories["Liquor"]?.currentCost || 0
+                  }
                   icon={<FaCocktail size={22} />}
                   color="#8b5cf6" // Purple
                 />
-                
+
                 <CategoryCard
                   title="Beer"
-                  totalInventory={dashboardData.categories["Beer"]?.totalInventory || 0}
-                  lowStockItems={dashboardData.categories["Beer"]?.lowStockItems || 0}
-                  currentCost={dashboardData.categories["Beer"]?.currentCost || 0}
+                  totalInventory={
+                    dashboardData.categories["Beer"]?.totalInventory || 0
+                  }
+                  lowStockItems={
+                    dashboardData.categories["Beer"]?.lowStockItems || 0
+                  }
+                  currentCost={
+                    dashboardData.categories["Beer"]?.currentCost || 0
+                  }
                   icon={<FaBeer size={22} />}
                   color="#f59e0b" // Amber
                 />
-                
+
                 <CategoryCard
                   title="Wine"
-                  totalInventory={dashboardData.categories["Wine"]?.totalInventory || 0}
-                  lowStockItems={dashboardData.categories["Wine"]?.lowStockItems || 0}
-                  currentCost={dashboardData.categories["Wine"]?.currentCost || 0}
+                  totalInventory={
+                    dashboardData.categories["Wine"]?.totalInventory || 0
+                  }
+                  lowStockItems={
+                    dashboardData.categories["Wine"]?.lowStockItems || 0
+                  }
+                  currentCost={
+                    dashboardData.categories["Wine"]?.currentCost || 0
+                  }
                   icon={<FaWineGlass size={22} />}
                   color="#ef4444" // Red
                 />
-                
+
                 <CategoryCard
                   title="Supplies"
-                  totalInventory={dashboardData.categories["Supplies"]?.totalInventory || 0}
-                  lowStockItems={dashboardData.categories["Supplies"]?.lowStockItems || 0}
-                  currentCost={dashboardData.categories["Supplies"]?.currentCost || 0}
+                  totalInventory={
+                    dashboardData.categories["Supplies"]?.totalInventory || 0
+                  }
+                  lowStockItems={
+                    dashboardData.categories["Supplies"]?.lowStockItems || 0
+                  }
+                  currentCost={
+                    dashboardData.categories["Supplies"]?.currentCost || 0
+                  }
                   icon={<FaBoxes size={22} />}
                   color="#3b82f6" // Blue
                 />
