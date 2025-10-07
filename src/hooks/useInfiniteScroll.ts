@@ -1,49 +1,61 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 
-interface UseInfiniteScrollProps<T> {
-  fetchData: (page: number, limit: number) => Promise<{
-    items: T[];
-    pagination: {
-      currentPage: number;
-      totalPages: number;
-      hasNextPage: boolean;
-      totalItems: number;
-    };
+interface InfiniteScrollOptions<T> {
+  fetchData: (page: number, limit: number) => Promise<{ 
+    items: T[], 
+    pagination: { 
+      currentPage: number; 
+      totalPages: number; 
+      hasNextPage: boolean; 
+      totalItems: number; 
+    } 
   }>;
   limit?: number;
-  initialData?: T[];
+  skipInitialFetch?: boolean; // Nueva opción para evitar la carga inicial
 }
 
-export function useInfiniteScroll<T>({
-  fetchData,
-  limit = 10,
-  initialData = []
-}: UseInfiniteScrollProps<T>) {
-  const [items, setItems] = useState<T[]>(initialData);
+export function useInfiniteScroll<T>({ fetchData, limit = 10, skipInitialFetch = false }: InfiniteScrollOptions<T>) {
+  const [items, setItems] = useState<T[]>([]);
   const [loading, setLoading] = useState(false);
   const [hasMore, setHasMore] = useState(true);
-  const [page, setPage] = useState(1);
-  const [error, setError] = useState<string | null>(null);
-  const [initialized, setInitialized] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const fetchingRef = useRef(false); // Evitar múltiples llamadas simultáneas
   
-  // Ref para evitar llamadas duplicadas
-  const isLoadingRef = useRef(false);
+  const loadInitialData = useCallback(async () => {
+    if (skipInitialFetch || fetchingRef.current) {
+      return;
+    }
+    
+    fetchingRef.current = true;
+    setLoading(true);
+    
+    try {
+      const response = await fetchData(1, limit);
+      setItems(response.items || []);
+      setCurrentPage(1);
+      setHasMore(response.pagination?.hasNextPage || false);
+    } catch (error) {
+      console.error("Error loading initial data:", error);
+    } finally {
+      setLoading(false);
+      fetchingRef.current = false;
+    }
+  }, [fetchData, limit, skipInitialFetch]);
 
   const loadMore = useCallback(async () => {
-    if (isLoadingRef.current || !hasMore) {
-      console.log('🚫 LoadMore blocked:', { isLoading: isLoadingRef.current, hasMore });
+    if (fetchingRef.current || !hasMore) {
+      console.log('🚫 LoadMore blocked:', { isLoading: fetchingRef.current, hasMore });
       return;
     }
 
-    console.log(`🔄 Loading page ${page} with limit ${limit}`);
+    console.log(`🔄 Loading page ${currentPage} with limit ${limit}`);
 
     try {
-      isLoadingRef.current = true;
+      fetchingRef.current = true;
       setLoading(true);
-      setError(null);
 
-      const response = await fetchData(page, limit);
-      console.log(`✅ Received ${response.items.length} items for page ${page}`, response.pagination);
+      const response = await fetchData(currentPage, limit);
+      console.log(`✅ Received ${response.items.length} items for page ${currentPage}`, response.pagination);
       
       // Solo agregar elementos nuevos que no existan
       setItems(prev => {
@@ -54,44 +66,36 @@ export function useInfiniteScroll<T>({
       });
       
       setHasMore(response.pagination.hasNextPage);
-      setPage(prev => {
+      setCurrentPage(prev => {
         const nextPage = prev + 1;
         console.log(`📄 Next page will be: ${nextPage}`);
         return nextPage;
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load data');
       console.error('❌ Error loading more items:', err);
     } finally {
       setLoading(false);
-      isLoadingRef.current = false;
+      fetchingRef.current = false;
     }
-  }, [fetchData, page, limit, hasMore]);
+  }, [fetchData, currentPage, limit, hasMore]);
 
   const reset = useCallback(() => {
     console.log('🔄 Resetting infinite scroll');
     setItems([]);
-    setPage(1);
+    setCurrentPage(1);
     setHasMore(true);
-    setError(null);
-    setInitialized(false);
-    isLoadingRef.current = false;
+    fetchingRef.current = false;
   }, []);
 
-  // Auto-load first page SOLO UNA VEZ
+  // Cargar datos iniciales
   useEffect(() => {
-    if (!initialized) {
-      console.log('🚀 Initializing infinite scroll');
-      setInitialized(true);
-      loadMore();
-    }
-  }, [initialized, loadMore]);
+    loadInitialData();
+  }, [loadInitialData]);
 
   return {
     items,
     loading,
     hasMore,
-    error,
     loadMore,
     reset
   };

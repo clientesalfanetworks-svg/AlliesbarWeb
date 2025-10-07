@@ -81,6 +81,7 @@ export enum CategoryBottleClient {
   FERNET = "FERNET",
   CLERICOT = "CLERICOT",
   CARAJILLO = "CARAJILLO",
+  SUPPLIES = "SUPPLIES",
 }
 
 export const bottleContainers: Record<string, string> = {
@@ -161,6 +162,8 @@ export const bottleCategories: Record<string, string> = {
   [CategoryBottleClient.FERNET]: "Fernet",
   [CategoryBottleClient.CLERICOT]: "Clericot",
   [CategoryBottleClient.CARAJILLO]: "Carajillo",
+  [CategoryBottleClient.SUPPLIES]: "Supplies",
+
 };
 
 export const bottleColors: Record<string, string> = {

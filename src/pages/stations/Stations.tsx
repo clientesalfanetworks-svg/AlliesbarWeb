@@ -17,9 +17,7 @@ import HeaderFilters from "@/components/ui/HeaderFilter";
 import { useUser } from "@/hooks/useUser";
 import DataTable from "@/components/ui/tables/DataTable";
 import { IoMdSettings } from "react-icons/io";
-import {
-  MdOutlineChangeCircle,
-} from "react-icons/md";
+import { MdOutlineChangeCircle } from "react-icons/md";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 
 export default function Stations() {
@@ -65,8 +63,6 @@ export default function Stations() {
     : stations;
 
   // Pagination logic
-  const totalItems = filteredStations.length;
-  const totalPages = Math.ceil(totalItems / itemsPerPage);
   const currentStations = filteredStations.slice(
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage
@@ -320,11 +316,21 @@ export default function Stations() {
           className="w-full flex items-center px-2 py-3 text-sm text-red-600 hover:bg-red-50"
         >
           <MdOutlineChangeCircle className="mr-3" />
-          {station.is_active ? "Disable": "Active"}
+          {station.is_active ? "Disable" : "Active"}
         </button>
       </div>
     </div>
   );
+
+  const handleSaveStationSettings = (changedSettings: any[]) => {
+    setToastMessage({
+      type: "success",
+      message: `Station settings updated successfully (${
+        changedSettings.length
+      } item${changedSettings.length !== 1 ? "s" : ""})`,
+    });
+    setTimeout(() => setToastMessage(null), 5000);
+  };
 
   return (
     <div className="p-4 bg-gray-50 min-h-screen">
@@ -394,7 +400,7 @@ export default function Stations() {
         )}
         {isSettingsModalOpen && (
           <StationSettingsModal
-            onSave={() => {}}
+            onSave={handleSaveStationSettings}
             onClose={() => {
               setIsSettingsModalOpen(false);
             }}
