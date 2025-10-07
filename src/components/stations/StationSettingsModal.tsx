@@ -4,6 +4,7 @@ import { MdLocalBar } from "react-icons/md";
 import type { Station } from "@/core/models/station";
 import useStationSettings from "@/hooks/useStationSettings";
 import { InfiniteScroll } from "../ui/InfinitiveScroll";
+import { useState } from "react";
 
 interface StationSettingsModalProps {
   station: Station;
@@ -27,6 +28,9 @@ export function StationSettingsModal({
   onSave,
   isLoading = false,
 }: StationSettingsModalProps) {
+  // Agregar estado para controlar el estado de guardado
+  const [isSaving, setIsSaving] = useState(false);
+  
   const {
     searchTerm,
     setSearchTerm,
@@ -39,6 +43,16 @@ export function StationSettingsModal({
     getEffectiveMinStock,
     hasChanges,
   } = useStationSettings({ stationId: station.id!, onClose, onSave });
+
+  // Nueva función para manejar el guardado con feedback
+  const handleSaveWithFeedback = async () => {
+    setIsSaving(true);
+    try {
+      const result = await handleSubmit();
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden bg-black/50 flex items-center justify-center p-2 sm:p-4">
@@ -186,11 +200,11 @@ export function StationSettingsModal({
               {hasChanges ? "Close" : "Cancel"}
             </button>
             <button
-              onClick={handleSubmit}
-              disabled={isLoading || isFetching || !hasChanges}
+              onClick={handleSaveWithFeedback}
+              disabled={isLoading || isFetching || isSaving || !hasChanges}
               className="flex-1 bg-amber-400 hover:bg-amber-500 text-black font-medium py-2.5 px-4 rounded-lg shadow-sm flex items-center justify-center transition-colors disabled:opacity-70 disabled:cursor-not-allowed text-sm"
             >
-              {isLoading ? (
+              {isLoading || isSaving ? (
                 <>
                   <FaSpinner className="animate-spin mr-2 text-sm" />
                   Saving...
