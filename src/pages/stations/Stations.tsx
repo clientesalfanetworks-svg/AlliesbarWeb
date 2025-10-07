@@ -3,6 +3,7 @@ import { useStations } from "@/context/StationContext";
 import { Toast } from "@/components/ui/Toast";
 import { StationModal } from "@/components/stations/StationModal";
 import { StationSettingsModal } from "@/components/stations/StationSettingsModal";
+import { JobProgressToast } from "@/components/ui/JobProgressToast";
 import type { Station } from "@/core/models/station";
 import Header from "@/components/ui/Header";
 import {
@@ -36,6 +37,7 @@ export default function Stations() {
     station: Station;
     nextStatus: string;
   } | null>(null);
+  const [jobId, setJobId] = useState<string | null>(null);
 
   const {
     stations,
@@ -48,6 +50,7 @@ export default function Stations() {
     pagination,
     currentFilter,
     fetchPaginatedStations,
+    fetchstationJobId,
   } = useStations();
 
   // Filter stations by search term
@@ -101,13 +104,48 @@ export default function Stations() {
 
   const handleAddStation = async (stationData: any) => {
     try {
-      await createStation(stationData);
+      const response = await createStation(stationData);
+      
+      if (response && response.statusCode && response.statusCode !== 201) {
+        setToastMessage({
+          type: "error",
+          message: `${response.message}`,
+        });
+        setTimeout(() => setToastMessage(null), 5000);
+        return;
+      } 
+      
+      // Close the add modal
       setIsAddModalOpen(false);
-      setToastMessage({
-        type: "success",
-        message: "Station created successfully",
+      
+      // Refresh the stations table immediately to show the new station
+      await fetchPaginatedStations({
+        ...currentFilter,
+        page: currentPage,
+        limit: itemsPerPage,
       });
-      setTimeout(() => setToastMessage(null), 5000);
+      
+      // Get the job ID from the response
+      const responseJobId = response?.jobId;
+      
+      if (responseJobId) {
+        // Set the job ID to trigger the toast
+        setJobId(responseJobId);
+        
+        // Display a toast that we're creating the station
+        setToastMessage({
+          type: "success",
+          message: "Station creation in progress. You can track the progress in the notification.",
+        });
+        setTimeout(() => setToastMessage(null), 5000);
+      } else {
+        // If no job ID, just show success message
+        setToastMessage({
+          type: "success",
+          message: "Station created successfully",
+        });
+        setTimeout(() => setToastMessage(null), 5000);
+      }
     } catch (error: any) {
       let userMessage = "Unexpected error";
       if (error.response && error.response.data) {
@@ -339,6 +377,7 @@ export default function Stations() {
           title="Outlet Management"
           buttons={
             [
+              // Add station button
               hasPermision({ action: "create", resource: "station" }) && (
                 <button
                   key="Add Station"
@@ -367,19 +406,6 @@ export default function Stations() {
             />
           }
         />
-        {/* <StationsTable
-          stations={currentStations}
-          currentPage={currentPage}
-          totalPages={totalPages}
-          itemsPerPage={itemsPerPage}
-          totalItems={totalItems}
-          isLoading={isLoading}
-          onPageChange={handlePageChange}
-          onEdit={handleEditStation}
-          onDelete={handleDeleteStation}
-          onSettings={handleSettinsStation}
-        /> */}
-
         <DataTable
           data={stations}
           columns={columns}
@@ -427,6 +453,29 @@ export default function Stations() {
               setConfirmStatus(null);
             }}
             onCancel={() => setConfirmStatus(null)}
+          />
+        )}
+
+        {jobId && (
+          <JobProgressToast
+            jobId={jobId}
+            title="Station Creation"
+            onClose={() => setJobId(null)}
+            onJobComplete={() => {
+              // Cuando el trabajo esté completo, actualizamos la tabla final
+              setJobId(null);
+              fetchPaginatedStations({
+                ...currentFilter,
+                page: currentPage,
+                limit: itemsPerPage,
+              });
+              setToastMessage({
+                type: "success",
+                message: "Station created successfully!",
+              });
+              setTimeout(() => setToastMessage(null), 5000);
+            }}
+            fetchJobStatus={fetchstationJobId}
           />
         )}
       </div>
