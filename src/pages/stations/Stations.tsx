@@ -459,7 +459,7 @@ export default function Stations() {
         {jobId && (
           <JobProgressToast
             jobId={jobId}
-            title="Station Creation"
+            title="Outlet Creation"
             onClose={() => setJobId(null)}
             onJobComplete={() => {
               // Cuando el trabajo esté completo, actualizamos la tabla final
