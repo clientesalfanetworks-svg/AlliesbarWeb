@@ -18,6 +18,7 @@ export enum ReportType {
 }
 
 export type ExportFormat = "pdf" | "excel";
+export type ReportGroupType = "general" | "grouped";
 
 export function useReportExport() {
   const { user } = useUser();
@@ -61,6 +62,7 @@ export function useReportExport() {
   const [isExporting, setIsExporting] = useState(false);
   const [exportFormat, setExportFormat] = useState<ExportFormat>("pdf");
   const [dateRange, setDateRange] = useState<{ start?: Date; end?: Date }>({});
+  const [reportGroupType, setReportGroupType] = useState<ReportGroupType>("general");
 
   // Estado unificado para datos de reporte
   const [reportData, setReportData] = useState<any[]>([]);
@@ -123,27 +125,25 @@ export function useReportExport() {
 
     // Solo actualizar si los datos corresponden al reporte actual
     if (currentLoadingReport.current === selectedReport) {
-      console.log(`[reports] Syncing data for ${selectedReport}`);
       const { items, pagination } = getDataFromContext(selectedReport);
       setReportData(items);
       setReportPagination(pagination);
       setReportLoading(false);
       currentLoadingReport.current = null;
     }
-  }, [selectedReport, inventories, inventoryPagination, clients, clientPagination, 
-      pqrs, bottles, catalogPagination, isInitialized, getDataFromContext]);
+  }, [selectedReport, inventories, inventoryPagination, clients, clientPagination,
+    pqrs, bottles, catalogPagination, isInitialized, getDataFromContext]);
 
   // Función para cargar datos según el tipo de reporte
   const loadReportData = useCallback(async (reportType: ReportType, filters: any = {}) => {
     if (currentLoadingReport.current) {
-      console.log(`[reports] Already loading, skipping ${reportType}`);
       return;
     }
 
     currentLoadingReport.current = reportType;
     setReportLoading(true);
     setReportError(null);
-    
+
     try {
       const baseFilters = {
         activatePaginated: false,
@@ -153,14 +153,9 @@ export function useReportExport() {
       };
 
       // Auto-añadir clientId para usuarios no-admin en reportes de inventario
-      if (!isSuperAdmin && userClientId && 
-          [ReportType.INVENTORY, ReportType.INCOMING, ReportType.INVOICE].includes(reportType)) {
-        baseFilters.clientId = userClientId;
-        console.log(`[reports] adding clientId filter for ${reportType}:`, userClientId);
-      }
-
-      console.log(`[reports] loading ${reportType} with filters:`, baseFilters);
-
+      if (!isSuperAdmin && userClientId &&
+        [ReportType.INVENTORY, ReportType.INCOMING, ReportType.INVOICE].includes(reportType)) {
+        baseFilters.clientId = userClientId; }
       switch (reportType) {
         case ReportType.INVENTORY:
         case ReportType.INCOMING:
@@ -175,8 +170,7 @@ export function useReportExport() {
           break;
         case ReportType.CATALOG:
           // Para catálogo, ser más específico con los parámetros
-          console.log(`[reports] Calling refreshCatalog with specific params for ${reportType}`);
-          await refreshCatalog({
+        await refreshCatalog({
             activatePaginated: false,
             page: 1,
             limit: 50000,
@@ -189,12 +183,9 @@ export function useReportExport() {
       setTimeout(() => {
         if (currentLoadingReport.current === reportType) {
           const { items } = getDataFromContext(reportType);
-          console.log(`[reports] Verification for ${reportType}: ${items.length} items loaded`);
-          
           // Si solo se cargaron 20 elementos en catalog, intentar recargar
           if (reportType === ReportType.CATALOG && items.length === 20) {
-            console.log(`[reports] Only 20 items loaded for catalog, retrying...`);
-            // Retry con parámetros más explícitos
+             // Retry con parámetros más explícitos
             refreshCatalog({
               activatePaginated: false,
               page: 1,
@@ -213,8 +204,8 @@ export function useReportExport() {
       setReportLoading(false);
       currentLoadingReport.current = null;
     }
-  }, [fetchPaginatedInventories, fetchPaginatedClients, fetchPaginatedPqrs, refreshCatalog, 
-      isSuperAdmin, userClientId, getDataFromContext]);
+  }, [fetchPaginatedInventories, fetchPaginatedClients, fetchPaginatedPqrs, refreshCatalog,
+    isSuperAdmin, userClientId, getDataFromContext]);
 
   // Efecto de inicialización
   useEffect(() => {
@@ -240,8 +231,6 @@ export function useReportExport() {
   // Función controlada para cambiar el tipo de reporte
   const handleReportChange = useCallback(async (reportType: ReportType) => {
     if (!isInitialized || reportLoading) return;
-
-    console.log(`[reports] Changing to report: ${reportType}`);
     setSelectedReport(reportType);
     // Limpiar filtros al cambiar de reporte
     setAppliedFilters({});
@@ -262,7 +251,6 @@ export function useReportExport() {
   const handleDateRangeChange = useCallback(async (start?: Date, end?: Date) => {
     if (!isInitialized || reportLoading || selectedReport !== ReportType.INCOMING) return;
 
-    console.log(`[reports] Date range change:`, { start, end });
     setDateRange({ start, end });
 
     const filters: any = {};
@@ -276,22 +264,19 @@ export function useReportExport() {
   const handleFilterChange = useCallback(async (filterUpdates: any) => {
     if (!isInitialized || reportLoading) return;
 
-    console.log(`[reports] Filter change:`, filterUpdates);
-    
-    // Actualizar filtros aplicados
     setAppliedFilters((prev: Record<string, any>) => {
       const newFilters: Record<string, any> = { ...prev };
       Object.keys(filterUpdates as Record<string, any>).forEach((key: string) => {
-      const value = (filterUpdates as Record<string, any>)[key];
-      if (value === undefined || value === null || value === '') {
-        delete newFilters[key];
-      } else {
-        newFilters[key] = value;
-      }
+        const value = (filterUpdates as Record<string, any>)[key];
+        if (value === undefined || value === null || value === '') {
+          delete newFilters[key];
+        } else {
+          newFilters[key] = value;
+        }
       });
       return newFilters;
     });
-    
+
     await loadReportData(selectedReport, filterUpdates);
   }, [isInitialized, reportLoading, selectedReport, loadReportData]);
 
@@ -309,13 +294,17 @@ export function useReportExport() {
 
   // Exportar a Excel
   const exportToExcel = useCallback((data: any[], title: string) => {
-    return exportToExcelUtil(data, title, { getDisplayName, getLogo });
-  }, [getDisplayName, getLogo]);
+    return exportToExcelUtil(data, title, { 
+      getDisplayName, 
+      getLogo,
+      groupType: reportGroupType
+    });
+  }, [getDisplayName, getLogo, reportGroupType]);
 
   // Exportar a PDF mejorado
-  const exportToPdf = useCallback(async (data: any[], title: string) => {
-    return exportPdfUtil(data, title, { getLogo, getDisplayName });
-  }, [getLogo, getDisplayName]);
+  const exportToPdf = useCallback(async (data: any[], title: string, options: any, reportType: ReportType) => {
+    return exportPdfUtil(data, title, options, reportType);
+  }, []);
 
   // Manejar la exportación
   const handleExport = useCallback(async () => {
@@ -323,56 +312,78 @@ export function useReportExport() {
 
     setIsExporting(true);
     try {
-      let dataToExport: any[] = [];
+      let dataToExport: any[] | { groups: any[] };
       let reportTitle = "Report";
 
       switch (selectedReport) {
         case ReportType.INVENTORY:
-          dataToExport = reportData.map((item) => ({
-            ID: item.id,
-            Bottle: item.bottle?.name || "N/A",
-            Brand: item.bottle?.brand || "N/A",
-            Status: item.status,
-            "Current Cost": `$${item.cost || 0}`,
-            "Current Level": `${item.lastUseML || 0}%`,
-            Location: item.station?.type || "N/A",
-            "Last Updated": item.updatedAt
-              ? new Date(item.updatedAt).toLocaleDateString()
-              : "N/A",
-          }));
-          reportTitle = "General Inventory Report";
+          if (reportGroupType === "grouped") {
+            // Usar datos agrupados
+            dataToExport = createGroupedInventoryData(reportData);
+            reportTitle = "Grouped Inventory Report";
+          } else {
+            // Usar datos detallados
+            dataToExport = reportData.map((item) => ({
+              ID: item.id,
+              Bottle: item.bottle?.name || "N/A",
+              Brand: item.bottle?.brand || "N/A",
+              Status: item.status,
+              "Current Cost": `$${item.cost || 0}`,
+              "Current Level": `${item.lastUseML || 0}%`,
+              Location: item.station?.type || "N/A",
+              "Last Updated": item.updatedAt
+                ? new Date(item.updatedAt).toLocaleDateString()
+                : "N/A",
+            }));
+            reportTitle = "General Inventory Report";
+          }
           break;
 
         case ReportType.INCOMING:
-          dataToExport = reportData.map((item) => ({
-            ID: item.id,
-            Bottle: item.bottle?.name || "N/A",
-            Brand: item.bottle?.brand || "N/A",
-            "Initial Cost": `$${item.cost || 0}`,
-            "Arrival Date": item.createdAt
-              ? new Date(item.createdAt).toLocaleDateString()
-              : "N/A",
-            Location: item.station?.type || "N/A",
-          }));
-          reportTitle = `Incoming Inventory Report (${getDateRangeLabel()})`;
+          if (reportGroupType === "grouped") {
+            // Datos agrupados para Incoming
+            dataToExport = createGroupedIncomingData(reportData);
+            reportTitle = `Grouped Incoming Inventory Report (${getDateRangeLabel()})`;
+          } else {
+            // Datos detallados para Incoming
+            dataToExport = reportData.map((item) => ({
+              ID: item.id,
+              Bottle: item.bottle?.name || "N/A",
+              Brand: item.bottle?.brand || "N/A",
+              "Initial Cost": `$${item.cost || 0}`,
+              "Arrival Date": item.createdAt
+                ? new Date(item.createdAt).toLocaleDateString()
+                : "N/A",
+              Location: item.station?.type || "N/A",
+            }));
+            reportTitle = `Incoming Inventory Report (${getDateRangeLabel()})`;
+          }
           break;
 
         case ReportType.INVOICE:
-          dataToExport = reportData.map((item) => ({
-            ID: item.id,
-            Bottle: item.bottle?.name || "N/A",
-            Brand: item.bottle?.brand || "N/A",
-            Supplier: item.supplier?.name || "N/A",
-            "Invoice #": item.invoice_number || "N/A",
-            "Date Added": item.createdAt ? new Date(item.createdAt).toLocaleDateString() : "N/A",
-            "User Registered": item.user?.name || "N/A",
-            "Sale Price": `$${item.sale_price || 0}`,
-            "Current Cost": `$${item.current_cost || 0}`,
-            Cost: `$${item.cost || 0}`,
-          }));
-          reportTitle = "Invoice Report";
+          if (reportGroupType === "grouped") {
+            // Datos agrupados para Invoice
+            dataToExport = createGroupedInvoiceData(reportData);
+            reportTitle = "Grouped Invoice Report";
+          } else {
+            // Datos detallados para Invoice
+            dataToExport = reportData.map((item) => ({
+              ID: item.id,
+              Bottle: item.bottle?.name || "N/A",
+              Brand: item.bottle?.brand || "N/A",
+              Supplier: item.supplier?.name || "N/A",
+              "Invoice #": item.invoice_number || "N/A",
+              "Date Added": item.createdAt ? new Date(item.createdAt).toLocaleDateString() : "N/A",
+              "User Registered": item.user?.name || "N/A",
+              "Sale Price": `$${item.sale_price || 0}`,
+              "Current Cost": `$${item.current_cost || 0}`,
+              Cost: `$${item.cost || 0}`,
+            }));
+            reportTitle = "Invoice Report";
+          }
           break;
 
+        // Los demás casos se mantienen igual
         case ReportType.CLIENT:
           dataToExport = reportData.map((item) => ({
             ID: item.id,
@@ -394,7 +405,7 @@ export function useReportExport() {
             Description: item.description || "N/A",
             "Created Date": item.createdAt ? new Date(item.createdAt).toLocaleDateString() : "N/A",
           }));
-          reportTitle = "Registratition request Report";
+          reportTitle = "Registration Request Report";
           break;
 
         case ReportType.CATALOG:
@@ -412,9 +423,26 @@ export function useReportExport() {
       }
 
       if (exportFormat === "excel") {
-        exportToExcel(dataToExport, reportTitle);
+        const exportData = Array.isArray(dataToExport)
+          ? dataToExport
+          : dataToExport?.groups ?? [];
+
+        exportToExcel(exportData, reportTitle);
       } else {
-        await exportToPdf(dataToExport, reportTitle);
+        const exportData = Array.isArray(dataToExport)
+          ? dataToExport
+          : dataToExport?.groups ?? [];
+
+        await exportToPdf(
+          exportData, 
+          reportTitle, 
+          { 
+            getLogo, 
+            getDisplayName, 
+            groupType: reportGroupType
+          }, 
+          selectedReport
+        );
       }
     } catch (error) {
       console.error("Error exporting data:", error);
@@ -422,24 +450,271 @@ export function useReportExport() {
     } finally {
       setIsExporting(false);
     }
-  }, [reportLoading, isExporting, selectedReport, reportData, exportFormat, getDateRangeLabel, exportToExcel, exportToPdf]);
+  }, [
+    reportLoading,
+    isExporting,
+    selectedReport,
+    reportData,
+    reportGroupType,
+    exportFormat,
+    getDateRangeLabel,
+    exportToExcel,
+    exportToPdf,
+  ]);
+
+  // Función para crear datos agrupados del inventario
+  const createGroupedInventoryData = useCallback((inventoryData: any[]) => {
+    // Primero agrupar por fecha
+    const groupedByDate: Record<string, any[]> = {};
+
+    // Formato para fechas: "Enero 15, 2023"
+    const formatDate = (dateString: string) => {
+      if (!dateString) return "Unknown Date";
+      const date = new Date(dateString);
+      return date.toLocaleDateString('es-ES', {
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric'
+      });
+    };
+
+    // Agrupar elementos por fecha
+    inventoryData.forEach(item => {
+      const dateKey = formatDate(item.updatedAt || item.createdAt);
+
+      if (!groupedByDate[dateKey]) {
+        groupedByDate[dateKey] = [];
+      }
+
+      groupedByDate[dateKey].push(item);
+    });
+
+    // Crear estructura con groups
+    const groups = Object.entries(groupedByDate).map(([dateKey, items]) => {
+      // Agrupar por botella dentro de esta fecha
+      const groupedByBottleId: Record<string, {
+        count: number;
+        totalCost: number;
+        representative: any;
+      }> = {};
+
+      items.forEach(item => {
+        const bottleId = item.bottle?.id || item.id_bottle;
+        if (!bottleId) return;
+
+        const key = bottleId.toString();
+        const cost = parseFloat(item.cost?.toString() || '0');
+
+        if (!groupedByBottleId[key]) {
+          groupedByBottleId[key] = {
+            count: 1,
+            totalCost: cost,
+            representative: item
+          };
+        } else {
+          groupedByBottleId[key].count += 1;
+          groupedByBottleId[key].totalCost += cost;
+        }
+      });
+
+      // Agregar las entradas agrupadas por botella para esta fecha
+      const groupItems = Object.entries(groupedByBottleId).map(([bottleId, group]) => ({
+        "Bottle ID": bottleId,
+        "Name": group.representative.bottle?.name || "N/A",
+        "Brand": group.representative.bottle?.brand || "N/A",
+        "Category": group.representative.bottle?.category || "N/A",
+        "Type": group.representative.bottle?.type || "N/A",
+        "Total Cost": `$${group.totalCost.toFixed(2)}`,
+        "Quantity": group.count
+      }));
+
+      return {
+        header: dateKey,
+        count: items.length,
+        items: groupItems
+      };
+    });
+
+    return { groups };
+  }, []);
+
+  // Función para crear datos agrupados de Incoming Inventory
+  const createGroupedIncomingData = useCallback((inventoryData: any[]) => {
+    // Primero agrupar por fecha
+    const groupedByDate: Record<string, any[]> = {};
+
+    // Formato para fechas: "Enero 15, 2023"
+    const formatDate = (dateString: string) => {
+      if (!dateString) return "Unknown Date";
+      const date = new Date(dateString);
+      return date.toLocaleDateString('es-ES', {
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric'
+      });
+    };
+
+    // Agrupar elementos por fecha de llegada
+    inventoryData.forEach(item => {
+      const dateKey = formatDate(item.createdAt);
+
+      if (!groupedByDate[dateKey]) {
+        groupedByDate[dateKey] = [];
+      }
+
+      groupedByDate[dateKey].push(item);
+    });
+
+    // Crear estructura con groups
+    const groups = Object.entries(groupedByDate).map(([dateKey, items]) => {
+      // Agrupar por botella dentro de esta fecha
+      const groupedByBottleId: Record<string, {
+        count: number;
+        totalCost: number;
+        representative: any;
+      }> = {};
+
+      items.forEach(item => {
+        const bottleId = item.bottle?.id || item.id_bottle;
+        if (!bottleId) return;
+
+        const key = bottleId.toString();
+        const cost = parseFloat(item.cost?.toString() || '0');
+
+        if (!groupedByBottleId[key]) {
+          groupedByBottleId[key] = {
+            count: 1,
+            totalCost: cost,
+            representative: item
+          };
+        } else {
+          groupedByBottleId[key].count += 1;
+          groupedByBottleId[key].totalCost += cost;
+        }
+      });
+
+      // Agregar las entradas agrupadas por botella para esta fecha
+      const groupItems = Object.entries(groupedByBottleId).map(([bottleId, group]) => ({
+        "Bottle ID": bottleId,
+        "Name": group.representative.bottle?.name || "N/A",
+        "Brand": group.representative.bottle?.brand || "N/A",
+        "Category": group.representative.bottle?.category || "N/A",
+        "Type": group.representative.bottle?.type || "N/A",
+        "Total Cost": `$${group.totalCost.toFixed(2)}`,
+        "Quantity": group.count
+      }));
+
+      return {
+        header: dateKey,
+        count: items.length,
+        items: groupItems
+      };
+    });
+
+    return { groups };
+  }, []);
+
+  // Función para crear datos agrupados de Invoice Report
+  const createGroupedInvoiceData = useCallback((inventoryData: any[]) => {
+    // Primero agrupar por fecha
+    const groupedByDate: Record<string, any[]> = {};
+
+    // Formato para fechas: "Enero 15, 2023"
+    const formatDate = (dateString: string) => {
+      if (!dateString) return "Unknown Date";
+      const date = new Date(dateString);
+      return date.toLocaleDateString('es-ES', {
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric'
+      });
+    };
+
+    // Agrupar elementos por fecha de factura
+    inventoryData.forEach(item => {
+      const dateKey = formatDate(item.createdAt);
+
+      if (!groupedByDate[dateKey]) {
+        groupedByDate[dateKey] = [];
+      }
+
+      groupedByDate[dateKey].push(item);
+    });
+
+    // Crear estructura con groups
+    const groups = Object.entries(groupedByDate).map(([dateKey, items]) => {
+      // Agrupar por botella dentro de esta fecha
+      const groupedByBottleId: Record<string, {
+        count: number;
+        totalCost: number;
+        totalSalePrice: number;
+        representative: any;
+      }> = {};
+
+      items.forEach(item => {
+        const bottleId = item.bottle?.id || item.id_bottle;
+        if (!bottleId) return;
+
+        const key = bottleId.toString();
+        const cost = parseFloat(item.cost?.toString() || '0');
+        const salePrice = parseFloat(item.sale_price?.toString() || '0');
+
+        if (!groupedByBottleId[key]) {
+          groupedByBottleId[key] = {
+            count: 1,
+            totalCost: cost,
+            totalSalePrice: salePrice,
+            representative: item
+          };
+        } else {
+          groupedByBottleId[key].count += 1;
+          groupedByBottleId[key].totalCost += cost;
+          groupedByBottleId[key].totalSalePrice += salePrice;
+        }
+      });
+
+      // Agregar las entradas agrupadas por botella para esta fecha
+      const groupItems = Object.entries(groupedByBottleId).map(([bottleId, group]) => ({
+        "Bottle ID": bottleId,
+        "Name": group.representative.bottle?.name || "N/A",
+        "Brand": group.representative.bottle?.brand || "N/A",
+        "Supplier": group.representative.supplier?.name || "N/A",
+        "Total Cost": `$${group.totalCost.toFixed(2)}`,
+        "Total Sale Price": `$${group.totalSalePrice.toFixed(2)}`,
+        "Quantity": group.count
+      }));
+
+      return {
+        header: dateKey,
+        count: items.length,
+        items: groupItems
+      };
+    });
+
+    return { groups };
+  }, []);
 
   // Calcular loading total
   const loading = reportLoading || inventoryLoading || clientLoading || pqrLoading || catalogLoading;
-
   // Usar error del reporte o del contexto correspondiente
   const error = reportError || inventoryError;
 
+  // Función para determinar si mostrar opción de grupo basado en el tipo de reporte
+  const showGroupOption = [ReportType.INVENTORY, ReportType.INCOMING, ReportType.INVOICE].includes(selectedReport);
+
   return {
-    loading,
+    loading: reportLoading,
     isExporting,
-    error,
+    error: reportError,
     inventories: reportData,
     pagination: reportPagination,
     selectedReport,
     setSelectedReport: handleReportChange,
     exportFormat,
     setExportFormat,
+    reportGroupType,
+    setReportGroupType,
+    showGroupOption,
     dateRange,
     handleDateRangeChange,
     handleFilterChange,
