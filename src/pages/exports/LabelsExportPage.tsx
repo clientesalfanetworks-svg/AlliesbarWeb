@@ -1,5 +1,5 @@
 import React from 'react';
-import { useReportExport,ReportType } from '@/hooks/useReportsExports';
+import { useReportExport, ReportType } from '@/hooks/useReportsExports';
 import Loader from '@/components/ui/Loader';
 import { useUser } from '@/hooks/useUser';
 import {
@@ -27,6 +27,9 @@ const LabelsExportPage: React.FC = () => {
     setSelectedReport,
     exportFormat,
     setExportFormat,
+    reportGroupType,
+    setReportGroupType,
+    showGroupOption,
     dateRange,
     handleDateRangeChange,
     handleFilterChange,
@@ -78,6 +81,9 @@ const LabelsExportPage: React.FC = () => {
             <ExportFormatSelector
               exportFormat={exportFormat}
               onFormatChange={setExportFormat}
+              reportGroupType={reportGroupType}
+              onReportGroupTypeChange={setReportGroupType}
+              showGroupOption={showGroupOption}
             />
           </div>
 
@@ -85,6 +91,9 @@ const LabelsExportPage: React.FC = () => {
             <ReportSummary
               selectedReport={selectedReport}
               exportFormat={exportFormat}
+              reportGroupType={reportGroupType}
+              setReportGroupType={setReportGroupType}
+              showGroupOption={showGroupOption}
               itemCount={inventories.length}
               totalItems={pagination.totalItems}
               dateRangeLabel={getDateRangeLabel()}
@@ -105,7 +114,11 @@ const LabelsExportPage: React.FC = () => {
         ) : selectedReport === ReportType.PQR ? (
           <PqrPreview items={inventories} />
         ) : (
-          <ReportPreview inventories={inventories} selectedReport={selectedReport} />
+          <ReportPreview 
+            inventories={inventories} 
+            selectedReport={selectedReport} 
+            reportGroupType={reportGroupType} 
+          />
         )}
       </div>
     </div>
