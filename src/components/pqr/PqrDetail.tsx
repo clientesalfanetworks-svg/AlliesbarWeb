@@ -8,6 +8,7 @@ import {
   FaBarcode,
   FaBuilding,
   FaPlus,
+  FaEdit,
 } from "react-icons/fa";
 import { GiWineGlass } from "react-icons/gi";
 import { FaDollarSign } from "react-icons/fa";
@@ -15,7 +16,7 @@ import { BsChatDots, BsReplyFill } from "react-icons/bs";
 import { usePqr } from "@/context/PqrContext";
 import CreateBottleForm from "@/components/bottles/CreateBottleForm";
 import { PqrStatus } from "@/core/models/pqr";
-import { Toast } from "@/components/ui/Toast"; // Importar el componente Toast
+import { Toast } from "@/components/ui/Toast";
 
 // Define status colors and labels
 type StatusType = "PENDING" | "APROVED" | "REJECTED";
@@ -44,6 +45,9 @@ const PqrDetailsModal = ({ pqrId, onClose }: Props) => {
   // Estado para controlar el modal de creación de botella
   const [showBottleForm, setShowBottleForm] = useState(false);
   const [updatingStatus, setUpdatingStatus] = useState(false);
+
+  // Añadir estado para controlar si estamos en modo edición
+  const [editMode, setEditMode] = useState(false);
 
   // Estado para el toast
   const [toastConfig, setToastConfig] = useState<{
@@ -92,10 +96,37 @@ const PqrDetailsModal = ({ pqrId, onClose }: Props) => {
   const getInitialBottleData = () => {
     if (!currentPqr) return {};
 
+    // Si existe el objeto bottle dentro del currentPqr, usamos esos datos
+    if (currentPqr.bottle && Object.keys(currentPqr.bottle).length > 0) {
+      return {
+        id: currentPqr.bottle.id, // Importante para la edición
+        name: currentPqr.bottle.name || "",
+        brand: currentPqr.bottle.brand || "",
+        type: currentPqr.bottle.type || "DARK_BEER",
+        category: currentPqr.bottle.category || "WHISKEY",
+        color: currentPqr.bottle.color || "BLACK",
+        milliliters: currentPqr.bottle.milliliters || 750,
+        height: currentPqr.bottle.height || 25,
+        barcode: currentPqr.bottle.barcode || "",
+        countryOfOrigin: currentPqr.bottle.countryOfOrigin || "US",
+        manufacture: currentPqr.bottle.manufacture || "US",
+        retailPrice: currentPqr.bottle.retailPrice || 0,
+        cost: currentPqr.bottle.cost || 0,
+        container: currentPqr.bottle.container || "BOTTLE",
+        QRCode: currentPqr.bottle.QRCode || "",
+        productionDate: currentPqr.bottle.productionDate 
+          ? new Date(currentPqr.bottle.productionDate).toISOString().split('T')[0]
+          : new Date().toISOString().split('T')[0],
+        photo: currentPqr.bottle.photo || "",
+      };
+    }
+
+    // Si no existe bottle, seguimos usando los datos del PQR como fallback
+    console.log("Using PQR data as fallback");
+    
     return {
       name: currentPqr.bottle_name || "",
       brand: currentPqr.bottle_brand || "",
-      // Nota: Es posible que necesites convertir estos valores según tus enums
       type: currentPqr.bottle_type || "DARK_BEER",
       category: currentPqr.bottle_category || "WHISKEY",
       color: currentPqr.bottle_color || "BLACK",
@@ -110,24 +141,35 @@ const PqrDetailsModal = ({ pqrId, onClose }: Props) => {
     };
   };
 
-  const handleBottleCreated = async () => {
-    // Cerrar el formulario de creación de botella
+  const handleBottleCreated = async (bottle: any) => {
+    // Cerrar el formulario
     setShowBottleForm(false);
+    
     try {
-      // Actualizar el estado de la PQR a RESOLVED
-      if (currentPqr && currentPqr.id) {
-        await updatePqr(currentPqr.id, { status: PqrStatus.APROVED });
-
-        // Mostrar notificación
-        showToast("Bottle created and PQR approved successfully", "success");
-
-        // Recargar los datos de la PQR para mostrar el estado actualizado
-        await getPqrById(pqrId);
+      // Si ya estaba aprobada, mostrar mensaje de actualización
+      if (currentPqr.status === PqrStatus.APROVED) {
+        showToast("Bottle updated successfully", "success");
+      } else {
+        // Si no estaba aprobada, actualizar el estado de la PQR a APROVED
+        if (currentPqr && currentPqr.id) {
+          await updatePqr(currentPqr.id, { status: PqrStatus.APROVED });
+          showToast("Bottle created and Registration Request approved successfully", "success");
+        }
       }
+      
+      // Recargar los datos de la PQR para mostrar el estado actualizado
+      await getPqrById(pqrId);
     } catch (error) {
       console.error("Failed to update PQR status:", error);
-      showToast("Failed to approve PQR", "error");
+      showToast("Failed to update Registration Request", "error");
     }
+  };
+
+  // Modificar la función que maneja la apertura del modal
+  const handleOpenBottleForm = () => {
+    // Si la PQR está aprobada, activar modo edición
+    setEditMode(currentPqr.status === PqrStatus.APROVED);
+    setShowBottleForm(true);
   };
 
   // Función para manejar el cambio de estado
@@ -156,7 +198,7 @@ const PqrDetailsModal = ({ pqrId, onClose }: Props) => {
       await getPqrById(pqrId);
     } catch (error) {
       console.error("Failed to update PQR status:", error);
-      showToast("Failed to update PQR status", "error");
+      showToast("Failed to update Registration Request status", "error");
     } finally {
       setUpdatingStatus(false);
     }
@@ -166,7 +208,7 @@ const PqrDetailsModal = ({ pqrId, onClose }: Props) => {
     return (
       <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center">
         <div className="bg-white p-8 rounded-lg shadow-lg">
-          <p className="text-lg">Loading PQR details...</p>
+          <p className="text-lg">Loading Registration Request details...</p>
         </div>
       </div>
     );
@@ -320,21 +362,24 @@ const PqrDetailsModal = ({ pqrId, onClose }: Props) => {
                     <FaWineBottle className="mr-2 text-amber-600" />
                     Bottle Information
                   </h4>
-                  {/*
-                    Deshabilitar creación de botella si la PQR ya está aprobada
-                  */}
                   <button
                     type="button"
-                    onClick={() => currentPqr.status !== PqrStatus.APROVED && setShowBottleForm(true)}
-                    disabled={currentPqr.status === PqrStatus.APROVED}
-                    aria-disabled={currentPqr.status === PqrStatus.APROVED}
+                    onClick={handleOpenBottleForm}
                     className={`flex items-center px-3 py-1 text-xs rounded transition-colors
                       ${currentPqr.status === PqrStatus.APROVED
-                        ? "bg-gray-300 text-gray-600 cursor-not-allowed opacity-60"
+                        ? "bg-blue-600 text-white hover:bg-blue-700"
                         : "bg-green-600 text-white hover:bg-green-700"}
                     `}
                   >
-                    <FaPlus className="mr-1" /> Create Bottle
+                    {currentPqr.status === PqrStatus.APROVED ? (
+                      <>
+                        <FaEdit className="mr-1" /> Edit Bottle
+                      </>
+                    ) : (
+                      <>
+                        <FaPlus className="mr-1" /> Create Bottle
+                      </>
+                    )}
                   </button>
                 </div>
 
@@ -462,13 +507,14 @@ const PqrDetailsModal = ({ pqrId, onClose }: Props) => {
         </div>
       </div>
 
-      {/* Modal de creación de botella */}
+      {/* Modal de creación/edición de botella */}
       {showBottleForm && (
         <CreateBottleForm
           isOpen={showBottleForm}
           onClose={() => setShowBottleForm(false)}
           onSuccess={handleBottleCreated}
           initialValues={getInitialBottleData()}
+          editMode={editMode} // Pasar el modo de edición al formulario
         />
       )}
 

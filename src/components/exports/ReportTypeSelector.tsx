@@ -61,7 +61,7 @@ export const ReportTypeSelector: React.FC<ReportTypeSelectorProps> = ({
             >
               <FaCalendarAlt className="text-xl mr-3" />
               <div className="text-left">
-                <h3 className="font-medium">Incoming Bottles Report</h3>
+                <h3 className="font-medium">Receiving</h3>
                 <p className="text-sm opacity-80">
                   Bottles received by date range with costs
                 </p>
