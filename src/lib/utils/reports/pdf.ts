@@ -71,7 +71,7 @@ export async function exportToPdf(data: any[], title: string, helpers: PdfHelper
 
     const reportInfo = [
       `Generated on: ${new Date().toLocaleDateString()}`,
-      `Client: ${getDisplayName()}`,
+      `User: ${getDisplayName()}`,
       `Total Records: ${data.length}`,
       `Report Type: ${title}`,
     ];

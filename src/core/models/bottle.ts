@@ -44,6 +44,12 @@ export enum TypeBottleClient {
   SPARKLING = "SPARKLING",
 }
 
+export enum StatusCount {
+  IN_STOCK = "IN_STOCK",
+  LOW = "LOW",
+  EMPTY = "EMPTY"
+}
+
 export enum CategoryBottleClient {
   WHISKEY = "WHISKEY",
   WHISKY = "WHISKY",
