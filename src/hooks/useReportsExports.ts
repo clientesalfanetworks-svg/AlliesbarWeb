@@ -382,7 +382,7 @@ export function useReportExport() {
             Address: item.address || "N/A",
             "Created Date": item.createdAt ? new Date(item.createdAt).toLocaleDateString() : "N/A",
           }));
-          reportTitle = "Client Report";
+          reportTitle = "User Report";
           break;
 
         case ReportType.PQR:

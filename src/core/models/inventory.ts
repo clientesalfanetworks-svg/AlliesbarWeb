@@ -1,3 +1,5 @@
+import type { CategoryBottleClient, StatusCount } from "./bottle";
+
 export interface Inventory {
   id: number;
   id_bottle?: number;
@@ -39,9 +41,9 @@ export interface Inventory {
     id_user: number;
     global_id: number;
   };
-  supplier:{
+  supplier: {
     id: number;
-    name:string;
+    name: string;
   },
   station?: {
     id: number;
@@ -89,6 +91,8 @@ export interface FilterInventoryDto {
   id_bottle?: number;
   id_station?: number;
   status?: string;
+  statusCount?: StatusCount;
+  category?: CategoryBottleClient;
   discharge_date?: string;
   discharge_date_end?: string;
   search?: string;
