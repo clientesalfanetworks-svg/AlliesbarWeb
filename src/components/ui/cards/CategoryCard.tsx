@@ -26,12 +26,6 @@ const CategoryCard: React.FC<CategoryCardProps> = ({
   
   return (
     <div className={`bg-white p-5 rounded-lg shadow-md overflow-hidden relative ${className}`}>
-      {/* Borde decorativo superior */}
-      <div 
-        className="absolute top-0 left-0 w-full h-1" 
-        style={{ backgroundColor: color }}
-      ></div>
-      
       {/* Encabezado con título e icono */}
       <div className="flex justify-between items-center mb-5">
         <h3 className="text-lg font-bold text-gray-800">{title}</h3>
@@ -49,7 +43,7 @@ const CategoryCard: React.FC<CategoryCardProps> = ({
           <div className="text-sm font-medium text-gray-500">Total Inventory</div>
           <div className="text-2xl font-bold text-gray-900">{totalInventory}</div>
         </div>
-        <div className="h-1 bg-gray-100 rounded-full mt-2">
+        <div className="h-1 bg-gray-100 rounded-full mt-2 opacity-50">
           <div 
             className="h-1 rounded-full"
             style={{ 
@@ -90,7 +84,7 @@ const CategoryCard: React.FC<CategoryCardProps> = ({
       
       {/* Efecto visual */}
       <div 
-        className="absolute bottom-0 right-0 h-16 w-16 opacity-5"
+        className="absolute bottom-0 right-0 h-16 w-16 opacity-10"
         style={{ 
           backgroundColor: color,
           borderTopLeftRadius: '100%'

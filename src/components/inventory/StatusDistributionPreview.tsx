@@ -112,7 +112,7 @@ const StatusDistributionPreview: React.FC<StatusDistributionPreviewProps> = ({
     
     const statusFilter = statusFilterMap[status];
     if (statusFilter) {
-      window.location.href = `/inventory?mode=station-status-filter&stationId=${stationId}&status=${statusFilter}`;
+      window.location.href = `/inventory?mode=station-filter&stationId=${stationId}&status=${statusFilter}`;
     }
   };
   
