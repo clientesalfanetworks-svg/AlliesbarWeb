@@ -239,6 +239,13 @@ export default function Stations() {
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
+    
+    // Esta es la línea clave - llama a fetchPaginatedStations con la nueva página
+    fetchPaginatedStations({
+      ...currentFilter,
+      page: page, // Usa el nuevo valor de página, no currentPage
+      limit: itemsPerPage
+    });
   };
 
   const columns = [

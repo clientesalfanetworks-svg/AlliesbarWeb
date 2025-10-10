@@ -1,4 +1,5 @@
 import React, { type ReactNode } from "react";
+import { TbHandClick } from "react-icons/tb";
 
 interface SummaryCardProps {
   title: string;
@@ -10,6 +11,10 @@ interface SummaryCardProps {
   };
   icon?: ReactNode;
   className?: string;
+  hoverContent?: React.ReactElement<{ onClose?: () => void }>;
+  onClick?: () => void;
+  showDetails?: boolean;
+  isContentVisible?: boolean; // Nuevo prop para controlar visibilidad externamente
 }
 
 const SummaryCard: React.FC<SummaryCardProps> = ({
@@ -19,11 +24,18 @@ const SummaryCard: React.FC<SummaryCardProps> = ({
   trend,
   icon,
   className = "",
+  hoverContent,
+  onClick,
+  showDetails = false,
+  isContentVisible = false, // Por defecto está oculto
 }) => {
+  // Ya no necesitamos estado interno si lo controlamos desde fuera
+  
   return (
-    <div className={`relative overflow-hidden p-6 rounded-lg shadow-md border ${className || "bg-white border-gray-100"}`}>
-      {/* Decorative accent */}
-    
+    <div 
+      className={`relative overflow-visible p-6 rounded-lg shadow-md border ${className || "bg-white border-gray-100"} ${onClick ? 'cursor-pointer hover:shadow-lg transition-shadow duration-300' : ''}`}
+      onClick={onClick}
+    >
       <div className="flex justify-between items-start">
         <div className="flex-1">
           <h3 className="text-gray-600 font-medium text-sm uppercase tracking-wider mb-1">{title}</h3>
@@ -66,7 +78,16 @@ const SummaryCard: React.FC<SummaryCardProps> = ({
         )}
       </div>
       
-      {/* Optional visual indicator/sparkline could go here */}
+      {/* Indicador sutil de detalles disponibles */}
+      {showDetails && (
+        <div className="absolute top-2 right-1">
+          <div className="text-indigo-400 animate-pulse">
+            <TbHandClick size={20} />
+          </div>
+        </div>
+      )}
+      
+      {/* Visual indicator */}
       <div className="absolute bottom-0 left-0 w-full">
         <div 
           className={`h-1 bg-gradient-to-r ${trend && trend.isPositive 
@@ -80,6 +101,9 @@ const SummaryCard: React.FC<SummaryCardProps> = ({
           }}
         ></div>
       </div>
+      
+      {/* Content that shows on click - simplificado */}
+      {isContentVisible && hoverContent && React.cloneElement(hoverContent)}
     </div>
   );
 };
