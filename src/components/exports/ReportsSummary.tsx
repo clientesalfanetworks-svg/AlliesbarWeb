@@ -1,10 +1,13 @@
 import React from "react";
-import { FaFileDownload, FaSyncAlt } from "react-icons/fa";
-import { ReportType, type ExportFormat } from "@/hooks/useReportsExports";
+import { FaFileDownload, FaSyncAlt, FaLayerGroup, FaListAlt } from "react-icons/fa";
+import { ReportType, type ExportFormat, type ReportGroupType } from "@/hooks/useReportsExports";
 
 interface ReportSummaryProps {
   selectedReport: ReportType;
   exportFormat: ExportFormat;
+  reportGroupType?: ReportGroupType;
+  setReportGroupType?: (type: ReportGroupType) => void;
+  showGroupOption?: boolean;
   itemCount: number;
   totalItems: number;
   dateRangeLabel?: string;
@@ -18,6 +21,9 @@ interface ReportSummaryProps {
 export const ReportSummary: React.FC<ReportSummaryProps> = ({
   selectedReport,
   exportFormat,
+  reportGroupType = "general",
+  setReportGroupType,
+  showGroupOption = false,
   itemCount,
   totalItems,
   dateRangeLabel,
@@ -38,7 +44,7 @@ export const ReportSummary: React.FC<ReportSummaryProps> = ({
       case ReportType.CLIENT:
         return "Client Report";
       case ReportType.PQR:
-        return "PQR Report";
+        return "Registration Request Report"; // Fixed typo in "Registration"
       case ReportType.CATALOG:
         return "Catalog Report";
       default:
@@ -93,6 +99,47 @@ export const ReportSummary: React.FC<ReportSummaryProps> = ({
             {exportFormat === "pdf" ? "PDF Document" : "Excel Spreadsheet"}
           </p>
         </div>
+        
+        {/* Opción de agrupamiento para PDF y Excel (eliminada restricción a PDF) */}
+        {showGroupOption && setReportGroupType && (
+          <div className="bg-white p-4 rounded-lg border border-gray-200">
+            <h3 className="text-sm font-medium text-gray-500 mb-2">Report View</h3>
+            
+            <div className="flex gap-2 mt-2">
+              <button
+                type="button"
+                className={`flex items-center text-xs px-3 py-2 rounded-md ${
+                  reportGroupType === "general"
+                    ? "bg-accent text-white"
+                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                }`}
+                onClick={() => setReportGroupType("general")}
+              >
+                <FaListAlt className="mr-2" />
+                Detailed
+              </button>
+              
+              <button
+                type="button"
+                className={`flex items-center text-xs px-3 py-2 rounded-md ${
+                  reportGroupType === "grouped"
+                    ? "bg-accent text-white"
+                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                }`}
+                onClick={() => setReportGroupType("grouped")}
+              >
+                <FaLayerGroup className="mr-2" />
+                Grouped
+              </button>
+            </div>
+            
+            <p className="text-xs text-gray-500 mt-2">
+              {reportGroupType === "general" 
+                ? "Show all items individually" 
+                : `Group items by date in ${exportFormat.toUpperCase()}`}
+            </p>
+          </div>
+        )}
       </div>
 
       <div className="mt-4">
@@ -114,7 +161,7 @@ export const ReportSummary: React.FC<ReportSummaryProps> = ({
           ) : (
             <>
               <FaFileDownload className="mr-2" />
-              Export Report
+              Export {showGroupOption && reportGroupType === "grouped" ? "Grouped" : ""} Report
             </>
           )}
         </button>

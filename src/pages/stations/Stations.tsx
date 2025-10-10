@@ -3,6 +3,7 @@ import { useStations } from "@/context/StationContext";
 import { Toast } from "@/components/ui/Toast";
 import { StationModal } from "@/components/stations/StationModal";
 import { StationSettingsModal } from "@/components/stations/StationSettingsModal";
+import { JobProgressToast } from "@/components/ui/JobProgressToast";
 import type { Station } from "@/core/models/station";
 import Header from "@/components/ui/Header";
 import {
@@ -17,9 +18,7 @@ import HeaderFilters from "@/components/ui/HeaderFilter";
 import { useUser } from "@/hooks/useUser";
 import DataTable from "@/components/ui/tables/DataTable";
 import { IoMdSettings } from "react-icons/io";
-import {
-  MdOutlineChangeCircle,
-} from "react-icons/md";
+import { MdOutlineChangeCircle } from "react-icons/md";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 
 export default function Stations() {
@@ -38,6 +37,7 @@ export default function Stations() {
     station: Station;
     nextStatus: string;
   } | null>(null);
+  const [jobId, setJobId] = useState<string | null>(null);
 
   const {
     stations,
@@ -50,6 +50,7 @@ export default function Stations() {
     pagination,
     currentFilter,
     fetchPaginatedStations,
+    fetchstationJobId,
   } = useStations();
 
   // Filter stations by search term
@@ -65,8 +66,6 @@ export default function Stations() {
     : stations;
 
   // Pagination logic
-  const totalItems = filteredStations.length;
-  const totalPages = Math.ceil(totalItems / itemsPerPage);
   const currentStations = filteredStations.slice(
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage
@@ -105,13 +104,48 @@ export default function Stations() {
 
   const handleAddStation = async (stationData: any) => {
     try {
-      await createStation(stationData);
+      const response = await createStation(stationData);
+      
+      if (response && response.statusCode && response.statusCode !== 201) {
+        setToastMessage({
+          type: "error",
+          message: `${response.message}`,
+        });
+        setTimeout(() => setToastMessage(null), 5000);
+        return;
+      } 
+      
+      // Close the add modal
       setIsAddModalOpen(false);
-      setToastMessage({
-        type: "success",
-        message: "Station created successfully",
+      
+      // Refresh the stations table immediately to show the new station
+      await fetchPaginatedStations({
+        ...currentFilter,
+        page: currentPage,
+        limit: itemsPerPage,
       });
-      setTimeout(() => setToastMessage(null), 5000);
+      
+      // Get the job ID from the response
+      const responseJobId = response?.jobId;
+      
+      if (responseJobId) {
+        // Set the job ID to trigger the toast
+        setJobId(responseJobId);
+        
+        // Display a toast that we're creating the station
+        setToastMessage({
+          type: "success",
+          message: "Station creation in progress. You can track the progress in the notification.",
+        });
+        setTimeout(() => setToastMessage(null), 5000);
+      } else {
+        // If no job ID, just show success message
+        setToastMessage({
+          type: "success",
+          message: "Station created successfully",
+        });
+        setTimeout(() => setToastMessage(null), 5000);
+      }
     } catch (error: any) {
       let userMessage = "Unexpected error";
       if (error.response && error.response.data) {
@@ -205,6 +239,13 @@ export default function Stations() {
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
+    
+    // Esta es la línea clave - llama a fetchPaginatedStations con la nueva página
+    fetchPaginatedStations({
+      ...currentFilter,
+      page: page, // Usa el nuevo valor de página, no currentPage
+      limit: itemsPerPage
+    });
   };
 
   const columns = [
@@ -320,11 +361,21 @@ export default function Stations() {
           className="w-full flex items-center px-2 py-3 text-sm text-red-600 hover:bg-red-50"
         >
           <MdOutlineChangeCircle className="mr-3" />
-          {station.is_active ? "Disable": "Active"}
+          {station.is_active ? "Disable" : "Active"}
         </button>
       </div>
     </div>
   );
+
+  const handleSaveStationSettings = (changedSettings: any[]) => {
+    setToastMessage({
+      type: "success",
+      message: `Station settings updated successfully (${
+        changedSettings.length
+      } item${changedSettings.length !== 1 ? "s" : ""})`,
+    });
+    setTimeout(() => setToastMessage(null), 5000);
+  };
 
   return (
     <div className="p-4 bg-gray-50 min-h-screen">
@@ -333,6 +384,7 @@ export default function Stations() {
           title="Outlet Management"
           buttons={
             [
+              // Add station button
               hasPermision({ action: "create", resource: "station" }) && (
                 <button
                   key="Add Station"
@@ -361,19 +413,6 @@ export default function Stations() {
             />
           }
         />
-        {/* <StationsTable
-          stations={currentStations}
-          currentPage={currentPage}
-          totalPages={totalPages}
-          itemsPerPage={itemsPerPage}
-          totalItems={totalItems}
-          isLoading={isLoading}
-          onPageChange={handlePageChange}
-          onEdit={handleEditStation}
-          onDelete={handleDeleteStation}
-          onSettings={handleSettinsStation}
-        /> */}
-
         <DataTable
           data={stations}
           columns={columns}
@@ -394,7 +433,7 @@ export default function Stations() {
         )}
         {isSettingsModalOpen && (
           <StationSettingsModal
-            onSave={() => {}}
+            onSave={handleSaveStationSettings}
             onClose={() => {
               setIsSettingsModalOpen(false);
             }}
@@ -421,6 +460,29 @@ export default function Stations() {
               setConfirmStatus(null);
             }}
             onCancel={() => setConfirmStatus(null)}
+          />
+        )}
+
+        {jobId && (
+          <JobProgressToast
+            jobId={jobId}
+            title="Outlet Creation"
+            onClose={() => setJobId(null)}
+            onJobComplete={() => {
+              // Cuando el trabajo esté completo, actualizamos la tabla final
+              setJobId(null);
+              fetchPaginatedStations({
+                ...currentFilter,
+                page: currentPage,
+                limit: itemsPerPage,
+              });
+              setToastMessage({
+                type: "success",
+                message: "Station created successfully!",
+              });
+              setTimeout(() => setToastMessage(null), 5000);
+            }}
+            fetchJobStatus={fetchstationJobId}
           />
         )}
       </div>

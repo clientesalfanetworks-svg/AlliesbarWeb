@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { FaCalendarAlt, FaPlus, FaSearch, FaSyncAlt } from "react-icons/fa";
 import DataTable from "@/components/ui/tables/DataTable";
 import { useStations } from "@/context/StationContext";
@@ -17,6 +17,10 @@ import { IoMdEye } from "react-icons/io";
 import ImageView from "@/components/ui/ImageView";
 import { RiFileExcel2Fill } from "react-icons/ri";
 import { useCsvTemplate } from "@/hooks/useCsvTemplate";
+import { useLocation } from "react-router-dom";
+import { BiCheckCircle } from "react-icons/bi";
+import { MdWaterDrop, MdWarning } from "react-icons/md";
+import { GiWaterBottle } from "react-icons/gi";
 
 export default function Inventory() {
   const { stations, fetchStations } = useStations();
@@ -35,6 +39,8 @@ export default function Inventory() {
 
   const { hasPermision } = useUser();
 
+  const location = useLocation();
+
   // --- MODAL STATE PARA AGREGAR INVENTARIO ---
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
@@ -46,6 +52,12 @@ export default function Inventory() {
   const [currentInventory, setCurrentInventory] = useState<Inventory | null>(
     null
   );
+
+  // Usar un ref para evitar cargas duplicadas
+  const initialLoadDone = useRef(false);
+
+  // Usamos un ref adicional para controlar si los filtros se acaban de inicializar
+  const filtersJustInitialized = useRef(false);
 
   // Abrir flujo de agregar
   const handleOpenAddModal = () => {
@@ -99,25 +111,132 @@ export default function Inventory() {
     ) : null;
 
   useEffect(() => {
-    fetchStations();
-    // Si venimos de Reports u otro componente que dejó activatePaginated=false,
-    // forzamos los filtros de paginación por defecto aquí (no llamamos fetchPaginatedInventories
-    // directamente para evitar doble llamada; el segundo useEffect reaccionará a page/limit).
-    if (!currentFilters.activatePaginated) {
-      updateFilters({ activatePaginated: true, page: 1, limit: 10 });
-    } else {
-      fetchPaginatedInventories();
+    // Solo cargar estaciones una vez
+    if (!initialLoadDone.current) {
+      fetchStations();
+      initialLoadDone.current = true;
+
+      // Verificar si se deben aplicar filtros de paginación por defecto
+      if (!currentFilters.activatePaginated) {
+        filtersJustInitialized.current = true;
+        updateFilters({ page: 1, limit: 10 });
+        // No hacemos fetchPaginatedInventories() aquí porque el siguiente efecto lo hará
+      } else {
+        // Si ya tenemos filtros activos, hacemos la llamada inicial aquí
+        fetchPaginatedInventories();
+      }
     }
   }, []);
 
+  // Este efecto se ejecutará cuando los filtros cambien
   useEffect(() => {
-    fetchPaginatedInventories();
+    // Solo ejecutar si ya se ha completado la carga inicial
+    if (initialLoadDone.current) {
+      // Si los filtros acaban de ser inicializados en el efecto anterior,
+      // marcamos que ya no es el caso y hacemos la llamada
+      if (filtersJustInitialized.current) {
+        filtersJustInitialized.current = false;
+        fetchPaginatedInventories();
+      }
+      // Si los filtros cambian por otra razón (no la inicialización)
+      else if (currentFilters.activatePaginated) {
+        fetchPaginatedInventories();
+      }
+    }
   }, [
     currentFilters.page,
     currentFilters.limit,
     currentFilters.sortBy,
     currentFilters.search,
+    currentFilters.activatePaginated,
   ]);
+
+  // Modifica este efecto que maneja los parámetros de la URL
+  useEffect(() => {
+    const searchParams = new URLSearchParams(location.search);
+    if (searchParams.get("openAddBottle") === "true") {
+      handleOpenAddModal();
+
+      // Opcional: Limpiar el parámetro de la URL después de abrir el modal
+      const newSearchParams = new URLSearchParams(location.search);
+      newSearchParams.delete("openAddBottle");
+      const newSearch = newSearchParams.toString();
+      const newPath = newSearch
+        ? `${location.pathname}?${newSearch}`
+        : location.pathname;
+
+      // Reemplazar la URL sin el parámetro, sin añadir una nueva entrada al historial
+      window.history.replaceState({}, "", newPath);
+    }
+
+    // Manejar filtro de estación desde el Dashboard
+    if (searchParams.get("mode") === "station-filter") {
+      const stationId = searchParams.get("stationId");
+      const lowStockParam = searchParams.get("lowStock");
+      const statusParam = searchParams.get("status");
+
+      // Determinar si debemos aplicar el filtro lowStock
+      const applyLowStock = lowStockParam === "true";
+
+      // Preparamos los nuevos filtros
+      const newFilters: any = {
+        page: 1,
+        limit: 10,
+      };
+
+      // Añadir filtro de estación si existe
+      if (stationId) {
+        newFilters.id_station = parseInt(stationId);
+      }
+
+      // Añadir filtro lowStock si está activo
+      if (applyLowStock) {
+        newFilters.lowStock = true;
+      }
+
+      // Determinar qué estado de nivel aplicar
+      if (statusParam) {
+        switch (statusParam) {
+          case "good":
+            newFilters.goodLevel = true;
+            break;
+          case "low":
+            newFilters.lowLevel = true;
+            break;
+          case "critical":
+            newFilters.criticalLevel = true;
+            break;
+        }
+      }
+
+      // Actualizamos los filtros y llamamos a fetchPaginatedInventories
+      updateFilters(newFilters);
+      fetchPaginatedInventories(newFilters);
+
+      // Opcional: actualizar la URL para quitar los parámetros de filtro
+      const newPath = location.pathname;
+      window.history.replaceState({}, "", newPath);
+    }
+    // Verificar si hay un filtro de lowStock directo (sin station-filter)
+    else if (searchParams.get("lowStock") === "true") {
+      // Aplicar solo el filtro de lowStock
+      const newFilters = {
+        page: 1,
+        limit: 10,
+        lowStock: true,
+      };
+
+      // Actualizamos los filtros
+      updateFilters(newFilters);
+
+      // Llamamos a fetchPaginatedInventories inmediatamente
+      fetchPaginatedInventories(newFilters);
+
+      // Opcional: actualizar la URL
+      const newPath = location.pathname;
+      window.history.replaceState({}, "", newPath);
+    }
+  }, [location.search]);
 
   const applyFilters = () => {
     fetchPaginatedInventories();
@@ -130,7 +249,6 @@ export default function Inventory() {
       id_bottle: undefined,
       id_station: undefined,
       discharge_date: undefined,
-      sortBy: "updatedAt-desc",
       page: 1,
       limit: 10,
     });
@@ -139,6 +257,7 @@ export default function Inventory() {
 
   const handlePageChange = (page: number) => {
     updateFilters({ page });
+    fetchPaginatedInventories({ ...currentFilters, page });
   };
 
   const columns = [
@@ -286,7 +405,9 @@ export default function Inventory() {
     }, [])
     .sort((a, b) => a.name.localeCompare(b.name));
 
+  // Añadir el nuevo filtro lowStock a la lista de configuraciones de filtro
   const inventoryFilterConfigs: FilterConfig[] = [
+    // Los filtros existentes...
     {
       key: "status",
       type: "select",
@@ -302,6 +423,7 @@ export default function Inventory() {
       ],
       width: "w-full",
     },
+    // Otros filtros existentes...
     {
       key: "id_bottle",
       type: "select",
@@ -333,11 +455,61 @@ export default function Inventory() {
       icon: <FaCalendarAlt />,
       width: "w-full",
     },
+    {
+      key: "goodLevel",
+      type: "levelIndicator",
+      label: "Good Level",
+      description: "Show bottles with good inventory level",
+      levelColor: "green",
+      levelIcon: <BiCheckCircle className="h-4 w-4" />,
+      defaultValue: false,
+      width: "w-full",
+    },
+    {
+      key: "lowLevel",
+      type: "levelIndicator",
+      label: "Low Level",
+      description: "Show bottles with low inventory level",
+      levelColor: "yellow",
+      levelIcon: <MdWaterDrop className="h-4 w-4" />,
+      defaultValue: false,
+      width: "w-full",
+    },
+    {
+      key: "criticalLevel",
+      type: "levelIndicator",
+      label: "Critical Level",
+      description: "Show bottles with critical inventory level",
+      levelColor: "red",
+      levelIcon: <MdWarning className="h-4 w-4" />,
+      defaultValue: false,
+      width: "w-full",
+    },
+    {
+      key: "lowStock",
+      type: "levelIndicator", // Cambiamos de toggle a levelIndicator para consistencia
+      label: "Low Stock Only",
+      description: "Show only items with low stock levels",
+      levelColor: "blue",
+      levelIcon: <GiWaterBottle className="h-4 w-4" />,
+      defaultValue: false,
+      width: "w-full",
+    },
   ];
 
   const handleFiltersChange = (newFilters: any) => {
     // Reset page to 1 when filters change
-    updateFilters({ ...newFilters, page: 1 });
+    const deleteFilterFalseValues = (obj: any) => {
+      const cleanedObj: any = {};
+      Object.keys(obj).forEach((key) => {
+        if (obj[key] !== false && obj[key] !== "" && obj[key] !== null) {
+          cleanedObj[key] = obj[key];
+        }
+      });
+      return cleanedObj;
+    };
+    const newFiltersCleaned = deleteFilterFalseValues(newFilters);
+    updateFilters({ ...newFiltersCleaned, page: 1 });
   };
 
   const downloadTemplate = useCsvTemplate();
@@ -390,6 +562,19 @@ export default function Inventory() {
                 id_station: currentFilters.id_station,
                 discharge_date: currentFilters.discharge_date,
                 sortBy: currentFilters.sortBy,
+                // Solo incluyo los filtros de nivel que existen en currentFilters
+                ...(currentFilters.goodLevel !== undefined
+                  ? { goodLevel: currentFilters.goodLevel }
+                  : {}),
+                ...(currentFilters.lowLevel !== undefined
+                  ? { lowLevel: currentFilters.lowLevel }
+                  : {}),
+                ...(currentFilters.criticalLevel !== undefined
+                  ? { criticalLevel: currentFilters.criticalLevel }
+                  : {}),
+                ...(currentFilters.lowStock !== undefined
+                  ? { lowStock: currentFilters.lowStock }
+                  : {}),
               }}
               onFiltersChange={handleFiltersChange}
               onApplyFilters={applyFilters}

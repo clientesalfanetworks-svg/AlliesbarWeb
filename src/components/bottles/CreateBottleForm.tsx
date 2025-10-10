@@ -229,7 +229,7 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({
         // En edición, no requiere foto ni ningún campo
         const payload: any = { ...defaultValues, ...data };
         // si hay un archivo nuevo, enviar el File (no base64) para que el servicio lo adjunte como multipart/form-data
-        if (selectedFile) {
+    if (selectedFile) {
           payload.photo = selectedFile;
         }
         if (typeof initialValues?.id === "number") {

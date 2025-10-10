@@ -1,9 +1,10 @@
 import React, { useState } from "react";
 import { FaFilter, FaTimes } from "react-icons/fa";
+import { TbBottleFilled } from "react-icons/tb";
 
 export interface FilterConfig {
   key: string;
-  type: "input" | "select" | "date" | "daterange";
+  type: "input" | "select" | "date" | "daterange" | "toggle" | "levelIndicator";
   label: string;
   placeholder?: string;
   options?: { value: string | number; label: string }[];
@@ -11,6 +12,10 @@ export interface FilterConfig {
   width?: string;
   validation?: (value: any) => boolean;
   transform?: (value: any) => any;
+  defaultValue?: any;
+  description?: string;
+  levelColor?: string; 
+  levelIcon?: React.ReactNode; 
 }
 
 export interface HeaderFiltersProps<T = Record<string, any>> {
@@ -55,15 +60,16 @@ const HeaderFilters = <T extends Record<string, any>>({
   const [filtersOpen, setFiltersOpen] = useState(showExpandedByDefault);
 
   const handleFilterChange = (key: string, value: any, config?: FilterConfig) => {
+    // Preserve undefined (used to mean "not set") and avoid transforming/validating it.
     let processedValue = value;
 
-    // Apply transformation if provided
-    if (config?.transform) {
+    // Apply transformation only when value is not undefined
+    if (value !== undefined && config?.transform) {
       processedValue = config.transform(value);
     }
 
-    // Apply validation if provided
-    if (config?.validation && !config.validation(processedValue)) {
+    // Apply validation only when value is not undefined
+    if (value !== undefined && config?.validation && !config.validation(processedValue)) {
       return;
     }
 
@@ -79,23 +85,26 @@ const HeaderFilters = <T extends Record<string, any>>({
   const hasActiveFilters = () => {
     return filterConfigs.some(config => {
       const value = filters[config.key];
-      return value !== undefined && value !== "" && value !== null;
+      // Consideramos false como NO activo para evitar warnings y para tu lógica
+      return value !== undefined && value !== "" && value !== null && value !== false;
     });
   };
 
   const getActiveFiltersCount = () => {
     return filterConfigs.filter(config => {
       const value = filters[config.key];
-      return value !== undefined && value !== "" && value !== null;
+      return value !== undefined && value !== "" && value !== null && value !== false;
     }).length;
   };
 
   const renderFilterInput = (config: FilterConfig) => {
-    const value = filters[config.key] ?? "";
+    // NO forzamos un booleano por defecto aquí; gestionamos por tipo en cada case
+    const rawValue = filters[config.key];
     const inputId = `filter-${config.key}`;
 
     switch (config.type) {
-      case "input":
+      case "input": {
+        const value = (typeof rawValue === "string" || typeof rawValue === "number") ? String(rawValue) : "";
         return (
           <div className={`flex flex-col ${config.width || ""}`}>
             <label htmlFor={inputId} className="text-sm font-medium text-gray-700 mb-1">
@@ -121,8 +130,10 @@ const HeaderFilters = <T extends Record<string, any>>({
             </div>
           </div>
         );
+      }
 
-      case "select":
+      case "select": {
+        const value = (typeof rawValue === "string" || typeof rawValue === "number") ? String(rawValue) : "";
         return (
           <div className={`flex flex-col ${config.width || ""}`}>
             <label htmlFor={inputId} className="text-sm font-medium text-gray-700 mb-1">
@@ -144,8 +155,10 @@ const HeaderFilters = <T extends Record<string, any>>({
             </select>
           </div>
         );
+      }
 
-      case "date":
+      case "date": {
+        const value = (typeof rawValue === "string") ? rawValue : "";
         return (
           <div className={`flex flex-col ${config.width || ""}`}>
             <label htmlFor={inputId} className="text-sm font-medium text-gray-700 mb-1">
@@ -170,8 +183,11 @@ const HeaderFilters = <T extends Record<string, any>>({
             </div>
           </div>
         );
+      }
 
-      case "daterange":
+      case "daterange": {
+        const from = (rawValue && typeof rawValue.from === "string") ? rawValue.from : "";
+        const to = (rawValue && typeof rawValue.to === "string") ? rawValue.to : "";
         return (
           <div className={`flex flex-col ${config.width || ""}`}>
             <label className="text-sm font-medium text-gray-700 mb-1">
@@ -180,16 +196,16 @@ const HeaderFilters = <T extends Record<string, any>>({
             <div className="flex gap-2">
               <input
                 type="date"
-                value={value?.from || ""}
-                onChange={(e) => handleFilterChange(config.key, { ...value, from: e.target.value }, config)}
+                value={from}
+                onChange={(e) => handleFilterChange(config.key, { ...rawValue, from: e.target.value }, config)}
                 disabled={loading}
                 className="flex-1 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent"
                 placeholder="From"
               />
               <input
                 type="date"
-                value={value?.to || ""}
-                onChange={(e) => handleFilterChange(config.key, { ...value, to: e.target.value }, config)}
+                value={to}
+                onChange={(e) => handleFilterChange(config.key, { ...rawValue, to: e.target.value }, config)}
                 disabled={loading}
                 className="flex-1 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent"
                 placeholder="To"
@@ -197,6 +213,115 @@ const HeaderFilters = <T extends Record<string, any>>({
             </div>
           </div>
         );
+      }
+
+      case "toggle": {
+        // Tratar undefined como false (no usar defaultValue aquí)
+        const isActive = !!rawValue;
+        return (
+          <div className={`flex flex-col ${config.width || ""}`}>
+            <label htmlFor={inputId} className="flex items-center justify-between">
+              <span className="text-sm font-medium text-gray-700">{config.label}</span>
+              <div className="relative inline-block w-12 align-middle select-none">
+                <input
+                  id={inputId}
+                  type="checkbox"
+                  checked={isActive}
+                  // si está activo -> desactivar => enviar undefined
+                  // si está inactivo -> activar => enviar true
+                  onChange={() => handleFilterChange(config.key, isActive ? undefined : true, config)}
+                  disabled={loading}
+                  className="sr-only"
+                />
+                <div className={`block w-12 h-6 rounded-full transition-colors ${isActive ? 'bg-accent' : 'bg-gray-300'}`}></div>
+                <div 
+                  className={`absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform transform ${isActive ? 'translate-x-6' : ''}`}
+                ></div>
+              </div>
+            </label>
+            {config.description && (
+              <p className="text-xs text-gray-500 mt-1">{config.description}</p>
+            )}
+          </div>
+        );
+      }
+
+      case "levelIndicator": {
+        // Tratar undefined como false (no usar defaultValue aquí)
+        const isActive = !!rawValue;
+        const levelColors = {
+          green: { bg: "bg-emerald-50", border: "border-emerald-200", fill: "bg-emerald-500", text: "text-emerald-700" },
+          yellow: { bg: "bg-amber-50", border: "border-amber-200", fill: "bg-amber-500", text: "text-amber-700" },
+          red: { bg: "bg-red-50", border: "border-red-200", fill: "bg-red-500", text: "text-red-700" },
+          blue: { bg: "bg-blue-50", border: "border-blue-200", fill: "bg-blue-500", text: "text-blue-700" },
+          default: { bg: "bg-gray-50", border: "border-gray-200", fill: "bg-gray-500", text: "text-gray-700" },
+        };
+        
+        const levelColor = config.levelColor ? 
+          (levelColors[config.levelColor as keyof typeof levelColors] || levelColors.default) : 
+          levelColors.default;
+        
+        return (
+          <div className={`flex flex-col ${config.width || "w-full"}`}>
+            <button
+              type="button"
+              // si está activo -> desactivar => enviar undefined
+              // si está inactivo -> activar => enviar true
+              onClick={() => handleFilterChange(config.key, isActive ? undefined : true, config)}
+              disabled={loading}
+              className={`w-full flex items-center justify-between p-3 rounded-lg border transition-all duration-200 ${
+                isActive 
+                  ? `${levelColor.bg} ${levelColor.border} shadow-sm`
+                  : 'bg-white border-gray-200 hover:bg-gray-50'
+              }`}
+            >
+              <div className="flex items-center">
+                <div className={`
+                  mr-3 h-9 w-9 rounded-lg flex items-center justify-center
+                  ${isActive ? levelColor.fill : 'bg-gray-200'}
+                  transition-colors duration-300
+                `}>
+                  {config.levelIcon ? (
+                    <div className="text-white">{config.levelIcon}</div>
+                  ) : (
+                    <TbBottleFilled className="h-5 w-5 text-white" />
+                  )}
+                </div>
+                <div className="flex flex-col">
+                  <span className={`font-medium text-sm ${isActive ? levelColor.text : 'text-gray-700'}`}>
+                    {config.label}
+                  </span>
+                  {config.description && (
+                    <span className="text-xs text-gray-500">{config.description}</span>
+                  )}
+                </div>
+              </div>
+              
+              <div className="flex items-center">
+                <div className="mr-3 flex items-center">
+                  <span className={`text-xs ${isActive ? levelColor.text : 'text-gray-500'}`}>
+                    {isActive ? 'On' : 'Off'}
+                  </span>
+                </div>
+                <div className="relative inline-block w-10 align-middle select-none">
+                  <input
+                    id={inputId}
+                    type="checkbox"
+                    checked={isActive}
+                    onChange={() => handleFilterChange(config.key, isActive ? undefined : true, config)}
+                    disabled={loading}
+                    className="sr-only"
+                  />
+                  <div className={`block w-10 h-5 rounded-full transition-colors ${isActive ? levelColor.fill : 'bg-gray-300'}`}></div>
+                  <div 
+                    className={`absolute left-0.5 top-0.5 bg-white w-4 h-4 rounded-full transition-transform transform ${isActive ? 'translate-x-5' : ''}`}
+                  ></div>
+                </div>
+              </div>
+            </button>
+          </div>
+        );
+      }
 
       default:
         return null;
@@ -215,7 +340,6 @@ const HeaderFilters = <T extends Record<string, any>>({
               className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent"
               value={filters[searchConfig.key] ?? ""}
               onChange={(e) => handleFilterChange(searchConfig.key as string, e.target.value)}
-            //   disabled={loading}
             />
             <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400">
               {searchConfig.icon}

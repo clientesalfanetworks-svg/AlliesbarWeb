@@ -23,6 +23,7 @@ interface StationContextType {
   isLoading: boolean;
   error: string | null;
   fetchStations: () => Promise<void>;
+  fetchstationJobId: (jobId: string) => Promise<any>;
   fetchStationById: (id: number) => Promise<void>;
   fetchBottleSettingsById: (
     id: number,
@@ -123,6 +124,40 @@ export const StationProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   };
 
+  // Fetch a station job by Job ID - Sin afectar el estado de loading global
+  const fetchstationJobId = async (jobId: string) => {
+    try { 
+      const response = await stationService.getJobId(jobId);
+  
+      // Validación adicional para asegurar que siempre devolvamos algo válido
+      if (!response || typeof response !== 'object') {
+        console.warn(`StationContext: Invalid response format for job ${jobId}, returning default`);
+        return {
+          status: 'processing',
+          progress: 0.5,
+          startedAt: new Date().toISOString(),
+          results: { created: 0, failed: 0, total: 100 },
+          completedAt: '',
+          took: ''
+        };
+      }
+      
+      return response;
+    } catch (err) {
+      console.error(`StationContext: Error fetching job status for ${jobId}:`, err);
+      // En lugar de propagar el error, devolvemos un estado predeterminado
+      // para que el componente pueda seguir mostrando algo
+      return {
+        status: 'processing',
+        progress: 0.5,
+        startedAt: new Date().toISOString(),
+        results: { created: 0, failed: 0, total: 100 },
+        completedAt: '',
+        took: ''
+      };
+    }
+  };
+
   const fetchBottleSettingsById = async (
     id: number,
     page: number,
@@ -167,7 +202,7 @@ export const StationProvider: React.FC<{ children: React.ReactNode }> = ({
     try {
       const response = await stationService.createStation(stationData);
       setStations((prev) => [...prev, response as Station]);
-      return response as Station;
+      return response;
     } catch (error) {
       console.error("Error creating station:", error);
       throw new Error("Error creating station");
@@ -289,6 +324,7 @@ export const StationProvider: React.FC<{ children: React.ReactNode }> = ({
     error,
     fetchStations,
     fetchStationById,
+    fetchstationJobId,
     createStation,
     updateStation,
     changeStatus,

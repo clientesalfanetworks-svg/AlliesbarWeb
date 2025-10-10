@@ -100,7 +100,6 @@ function App() {
                     features={[
                       Feature.INVENTORY,
                       Feature.STATION,
-                      Feature.INVENTORY_LABEL,
                       Feature.BOTTLES_CLIENT,
                       Feature.SUPPLIERS,
                     ]}

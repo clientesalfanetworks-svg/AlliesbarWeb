@@ -10,7 +10,7 @@ import {
   type SetStateAction,
   type Dispatch,
 } from "react";
-import { FaLock, FaLockOpen, FaRedo, FaCog } from "react-icons/fa";
+import { FaLock, FaLockOpen} from "react-icons/fa";
 import BottleImage from "./BottleImage";
 import BottleLimits from "./BottleLimits";
 import LiquidOverlay from "./LiquidOverlay";
@@ -47,7 +47,6 @@ const ResultView = ({
 
   // Usar el contexto del sensor para los nuevos estados
   const {
-    readingMode,
     isLevelLocked,
     setIsLevelLocked,
     setReadingModeToManual,
@@ -239,7 +238,7 @@ const ResultView = ({
                 left: `${
                   imageBounds.left +
                   liquidLevel.boundingBox.x1 *
-                    (imageBounds.width / imageRef.current.naturalWidth || 1)
+                    (imageBounds.width / (imageRef.current?.naturalWidth || 1))
                 }px`,
                 top: `${
                   imageBounds.top +

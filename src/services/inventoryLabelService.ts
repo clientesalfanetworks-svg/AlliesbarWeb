@@ -23,6 +23,7 @@ function mapInventoryFromApi(apiInv: any): Inventory {
     station: apiInv.station ?? null, // Assuming station is an object with type
     bottle: apiInv.bottle ?? null, // null si no viene
     user: apiInv.user ?? null, // Assuming user is an object with id, name, email
+    supplier: apiInv.supplier ?? null, // Adding the required supplier property
 };
 }
 

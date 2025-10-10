@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   FaArrowLeft,
   FaCheckCircle,
@@ -22,6 +22,9 @@ interface CheckinFlowProps {
   setStep: (step: number) => void;
   onSetActionType?: (actionType: "checkin" | "broken" | "restore") => void;
   actionType?: "checkin" | "broken" | "restore" | null;
+  autoStartMeasure?: boolean;
+  autoEmpty?: boolean;
+  autoBroken?: boolean;
 }
 
 export default function CheckinFlow({
@@ -32,6 +35,9 @@ export default function CheckinFlow({
   setStep,
   onSetActionType,
   actionType,
+  autoStartMeasure = false,
+  autoEmpty = false,
+  autoBroken = false
 }: CheckinFlowProps) {
   const { checkinInventory, brokenInventory, restoreInventory } = useInventories();
   const { hasPermision } = useUser();
@@ -257,6 +263,56 @@ export default function CheckinFlow({
       console.error("Failed to capture cropped photo for broken bottle");
     }
   };
+
+  useEffect(() => {
+    if (step === 3 && actionType === "checkin" && !captureMode && !capturedImage) {
+      // Iniciar automáticamente la detección de nivel
+      handleStartLevelDetection();
+    }
+  }, [step, actionType]);
+
+  // Efecto para iniciar la medición automáticamente si se requiere
+  useEffect(() => {
+    // Si tenemos autoStartMeasure y no hemos iniciado la cámara todavía
+    if (autoStartMeasure && !captureMode && !capturedImage && step === 2) {
+      // Pequeño timeout para asegurar que la UI se ha renderizado
+      const timer = setTimeout(() => {
+        handleStartLevelDetection();
+      }, 300);
+      
+      return () => clearTimeout(timer);
+    }
+  }, [autoStartMeasure, step, captureMode, capturedImage]);
+
+  // Efecto para activar automáticamente el botón "Removed" (Empty)
+  useEffect(() => {
+    if (autoEmpty && inventory.status === InventoryStatus.CHECK_OUT && step === 2) {
+      // Pequeño timeout para asegurar que la UI se ha renderizado
+      const timer = setTimeout(() => {
+        handleFinish(); // Llamar directamente a la función que vacía la botella
+      }, 300);
+      
+      return () => clearTimeout(timer);
+    }
+  }, [autoEmpty, inventory?.status, step]);
+
+  // Añadir un nuevo useEffect para activar automáticamente la cámara para broken
+  useEffect(() => {
+    // Si estamos en modo autoBroken y estamos en el paso correcto
+    if (autoBroken && !captureMode && !capturedImage) {
+      const timer = setTimeout(() => {
+        // Primero establecer el action type si no está establecido
+        if (!actionType || actionType !== "broken") {
+          onSetActionType?.("broken");
+        }
+        
+        // Activar directamente la cámara para tomar foto
+        handleTakePhotoForBroken();
+      }, 300);
+      
+      return () => clearTimeout(timer);
+    }
+  }, [autoBroken, captureMode, capturedImage, actionType]);
 
     // Step 5: Success
     if (step === 5) {
@@ -513,7 +569,7 @@ export default function CheckinFlow({
         {
             inventory.status === InventoryStatus.CHECK_OUT && (
                 <>
-                    <Button
+                    {/* <Button
                         type="button"
                         variant="primary"
                         size="lg"
@@ -568,7 +624,7 @@ export default function CheckinFlow({
                         ) : (
                             "Removed"
                         )}
-                    </Button>
+                    </Button> */}
                 </>
             )
 

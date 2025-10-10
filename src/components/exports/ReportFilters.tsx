@@ -1,7 +1,7 @@
 import React from "react";
 import { FaTimes, FaSearch, FaFileAlt, FaTag, FaInfoCircle, FaUser, FaCalendarAlt, FaTrashAlt } from "react-icons/fa";
 import { ReportType } from "@/hooks/useReportsExports";
-import { bottleCategories, bottleTypes } from "@/core/models/bottle";
+import { bottleCategories, bottleTypes, StatusCount } from "@/core/models/bottle";
 import { PqrStatus } from "@/core/models/pqr";
 
 interface ReportFiltersProps {
@@ -52,6 +52,18 @@ export const ReportFilters: React.FC<ReportFiltersProps> = ({
         return `Category: ${bottleCategories[value] || value}`;
       case "type":
         return `Type: ${bottleTypes[value] || value}`;
+      case "statusCount":
+        // Agregar etiquetas legibles para el stock status
+        switch(value) {
+          case StatusCount.IN_STOCK:
+            return "Stock Status: In Stock";
+          case StatusCount.LOW:
+            return "Stock Status: Low Stock";
+          case StatusCount.EMPTY:
+            return "Stock Status: Empty";
+          default:
+            return `Stock Status: ${value}`;
+        }
       case "status":
         if (reportType === ReportType.PQR) {
           // Safely index PqrStatus using a typed key to avoid 'any' indexing errors
@@ -213,6 +225,48 @@ export const ReportFilters: React.FC<ReportFiltersProps> = ({
           <option value="CHECK_IN">Checked In</option>
           <option value="CHECK_OUT">Checked Out</option>
           <option value="BROKEN">Broken</option>
+        </select>
+      </div>
+
+      {/* Stock Status filter - Nuevo filtro */}
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">
+          Stock Status
+        </label>
+        <select
+          className="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-accent focus:border-accent block w-full p-2.5"
+          value={currentFilters.statusCount || ""}
+          onChange={(e) =>
+            onFilterChange({ statusCount: e.target.value || undefined })
+          }
+          disabled={isLoading}
+        >
+          <option value="">All Stock Status</option>
+          <option value={StatusCount.IN_STOCK}>In Stock</option>
+          <option value={StatusCount.LOW}>Low Stock</option>
+          <option value={StatusCount.EMPTY}>Empty</option>
+        </select>
+      </div>
+
+      {/* Category filter - Nuevo filtro agregado */}
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">
+          Category
+        </label>
+        <select
+          className="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-accent focus:border-accent block w-full p-2.5"
+          value={currentFilters.category || ""}
+          onChange={(e) =>
+            onFilterChange({ category: e.target.value || undefined })
+          }
+          disabled={isLoading}
+        >
+          <option value="">All Categories</option>
+          {Object.entries(bottleCategories).map(([key, label]) => (
+            <option key={key} value={key}>
+              {label}
+            </option>
+          ))}
         </select>
       </div>
 

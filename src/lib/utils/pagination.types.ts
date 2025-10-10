@@ -11,4 +11,5 @@ export interface PaginationState {
   others: number;
   totalValue?: number;
   currentCost?: number;
+  nextPages?: number;
 }

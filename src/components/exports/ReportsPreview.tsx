@@ -1,16 +1,23 @@
 import React from 'react';
-import { ReportType } from '@/hooks/useReportsExports';
+import { ReportType, type ReportGroupType } from '@/hooks/useReportsExports';
 import { type Inventory, InventoryStatus } from '@/core/models/inventory';
 
 interface ReportPreviewProps {
   inventories: Inventory[];
   selectedReport: ReportType;
+  reportGroupType?: ReportGroupType; // Agregar esta prop
 }
 
-export const ReportPreview: React.FC<ReportPreviewProps> = ({ inventories, selectedReport }) => {
+export const ReportPreview: React.FC<ReportPreviewProps> = ({ 
+  inventories, 
+  selectedReport,
+  reportGroupType = "general" // Valor por defecto
+}) => {
   return (
     <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 w-full min-w-0">
-      <h2 className="text-lg font-medium text-gray-700 mb-4">Report Preview</h2>
+      <h2 className="text-lg font-medium text-gray-700 mb-4">
+        Report Preview {reportGroupType === 'grouped' && '(Grouped)'}
+      </h2>
 
       {inventories.length > 0 ? (
         <div className="overflow-x-auto w-full min-w-0">

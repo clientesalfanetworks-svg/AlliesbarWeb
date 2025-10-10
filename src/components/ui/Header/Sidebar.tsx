@@ -20,11 +20,17 @@ import {
   FaQrcode,
   FaTruckLoading,
   FaExternalLinkAlt,
+  FaExchangeAlt,
+  FaTimesCircle,
+  FaSmile,
+  FaRuler,
 } from "react-icons/fa";
 import type { IconType } from "react-icons";
 import { useUser } from "@/hooks/useUser";
 import { GrShieldSecurity } from "react-icons/gr";
 import type { Permission } from "@/core/models/permission";
+import { MdDelete } from "react-icons/md";
+
 
 // Definir interfaces para los tipos
 interface MenuItem {
@@ -50,7 +56,11 @@ interface SidebarProps {
 // Función para verificar si el usuario tiene acceso
 const hasAccess = (
   userPermissions: Permission[],
-  allowedPermissions: { action: string; resource: string; isSuperAdmin?: boolean }[],
+  allowedPermissions: {
+    action: string;
+    resource: string;
+    isSuperAdmin?: boolean;
+  }[],
   isSuperAdmin?: boolean
 ): boolean => {
   // Si no hay permisos definidos (array vacío), solo permitir a usuarios NO super admin
@@ -58,7 +68,7 @@ const hasAccess = (
     return !isSuperAdmin; // Solo usuarios regulares pueden acceder
   }
 
-  return allowedPermissions.some(allowed => {
+  return allowedPermissions.some((allowed) => {
     // PRIORIDAD 1: Si el permiso especifica isSuperAdmin
     if (allowed.isSuperAdmin !== undefined) {
       // Si requiere ser superAdmin (true) y el usuario ES superAdmin
@@ -76,8 +86,9 @@ const hasAccess = (
     // PRIORIDAD 2: Si no hay especificación de isSuperAdmin, verificar permisos normales
     // Solo para usuarios NO superAdmin
     if (!isSuperAdmin) {
-      return userPermissions.some(user =>
-        user.action === allowed.action && user.resource === allowed.resource
+      return userPermissions.some(
+        (user) =>
+          user.action === allowed.action && user.resource === allowed.resource
       );
     }
 
@@ -91,9 +102,11 @@ const sectionHasAccessibleItems = (
   userPermissions: Permission[],
   isSuperAdmin?: boolean
 ): boolean => {
-  const accessibleItems = section.items.filter(item => {
+  const accessibleItems = section.items.filter((item) => {
     if (item.children) {
-      const hasChildAccess = item.children.some(child => hasAccess(userPermissions, child.permissions, isSuperAdmin));
+      const hasChildAccess = item.children.some((child) =>
+        hasAccess(userPermissions, child.permissions, isSuperAdmin)
+      );
       return hasChildAccess;
     }
     const access = hasAccess(userPermissions, item.permissions, isSuperAdmin);
@@ -138,10 +151,16 @@ const MenuSectionComponent = ({
 }) => {
   // Verificar si la sección tiene permisos explícitos y si el usuario los tiene
   const sectionHasPermissions = section.permissions.length > 0;
-  const hasAccessToSection = sectionHasPermissions ? hasAccess(userPermissions, section.permissions, isSuperAdmin) : true;
+  const hasAccessToSection = sectionHasPermissions
+    ? hasAccess(userPermissions, section.permissions, isSuperAdmin)
+    : true;
 
   // Verificar si la sección tiene items accesibles
-  const hasAccessibleItems = sectionHasAccessibleItems(section, userPermissions, isSuperAdmin);
+  const hasAccessibleItems = sectionHasAccessibleItems(
+    section,
+    userPermissions,
+    isSuperAdmin
+  );
 
   // Si no tiene acceso a la sección O no tiene items accesibles, no mostrar
   if (!hasAccessToSection || !hasAccessibleItems) {
@@ -151,7 +170,9 @@ const MenuSectionComponent = ({
   // Filtrar items según los permisos del usuario
   const filteredItems = section.items.filter((item) => {
     if (item.children) {
-      return item.children.some(child => hasAccess(userPermissions, child.permissions, isSuperAdmin));
+      return item.children.some((child) =>
+        hasAccess(userPermissions, child.permissions, isSuperAdmin)
+      );
     }
     return hasAccess(userPermissions, item.permissions, isSuperAdmin);
   });
@@ -168,7 +189,7 @@ const MenuSectionComponent = ({
         return item.children.some((child) => child.path === currentPath);
       }
       return item.path === currentPath;
-    }),
+    })
   );
 
   // Manage dropdown state for all items with children
@@ -176,7 +197,7 @@ const MenuSectionComponent = ({
   filteredItems.forEach((item, idx) => {
     if (item.children) {
       const isChildActive = item.children.some(
-        (child) => child.path === currentPath,
+        (child) => child.path === currentPath
       );
       initialDropdownState[idx] = isChildActive;
     }
@@ -210,8 +231,9 @@ const MenuSectionComponent = ({
 
       {/* Lista de elementos que se muestra/oculta */}
       <div
-        className={`overflow-hidden transition-all duration-300 ${isExpanded ? "max-h-[500px]" : "max-h-0"
-          }`}
+        className={`overflow-hidden transition-all duration-300 ${
+          isExpanded ? "max-h-[500px]" : "max-h-0"
+        }`}
       >
         <div className="pl-4 ml-2 mt-2 space-y-1">
           {filteredItems.map((item, index) => {
@@ -220,7 +242,7 @@ const MenuSectionComponent = ({
 
             if (item.children) {
               // Filtrar hijos accesibles
-              const accessibleChildren = item.children.filter(child =>
+              const accessibleChildren = item.children.filter((child) =>
                 hasAccess(userPermissions, child.permissions, isSuperAdmin)
               );
 
@@ -231,20 +253,23 @@ const MenuSectionComponent = ({
 
               // Renderizar dropdown para items con hijos
               const isChildActive = accessibleChildren.some(
-                (child) => child.path === currentPath,
+                (child) => child.path === currentPath
               );
               const isOpen = dropdownOpen[index] || false;
               return (
                 <div key={index} className="mb-1">
                   <button
-                    className={`flex items-center px-4 py-2.5 rounded-lg w-full transition-all ${isChildActive
-                      ? "bg-amber-500 text-white shadow-md"
-                      : "text-white/90 hover:bg-primary-600 hover:text-white hover:shadow"
-                      }`}
+                    className={`flex items-center px-4 py-2.5 rounded-lg w-full transition-all ${
+                      isChildActive
+                        ? "bg-amber-500 text-white shadow-md"
+                        : "text-white/90 hover:bg-primary-600 hover:text-white hover:shadow"
+                    }`}
                     onClick={() => handleDropdownToggle(index)}
                   >
                     <Icon
-                      className={`mr-3 ${isChildActive ? "text-white" : "text-amber-400"}`}
+                      className={`mr-3 ${
+                        isChildActive ? "text-white" : "text-amber-400"
+                      }`}
                     />
                     <span className="font-medium flex-1 text-left">
                       {item.name}
@@ -265,14 +290,18 @@ const MenuSectionComponent = ({
                             key={cidx}
                             to={child.path}
                             onClick={onClose}
-                            className={`flex items-center px-4 py-2 rounded-lg transition-all ${currentPath === child.path
-                              ? "bg-amber-500 text-white font-semibold"
-                              : "text-white/90 hover:bg-primary-600 hover:text-white"
-                              }`}
+                            className={`flex items-center px-4 py-2 rounded-lg transition-all ${
+                              currentPath === child.path
+                                ? "bg-amber-500 text-white font-semibold"
+                                : "text-white/90 hover:bg-primary-600 hover:text-white"
+                            }`}
                           >
                             <ChildIcon
-                              className={`mr-3 ${currentPath === child.path ? "text-white" : "text-amber-500"
-                                }`}
+                              className={`mr-3 ${
+                                currentPath === child.path
+                                  ? "text-white"
+                                  : "text-amber-500"
+                              }`}
                             />
                             <span className="font-medium">{child.name}</span>
                           </Link>
@@ -289,6 +318,7 @@ const MenuSectionComponent = ({
               return null;
             }
 
+            // Si no, renderiza como Link normal
             return (
               <Link
                 key={index}
@@ -297,15 +327,17 @@ const MenuSectionComponent = ({
                   if (isExpanded) setIsExpanded(false);
                   onClose();
                 }}
-                className={`flex items-center px-4 py-2.5 rounded-lg transition-all ${currentPath === item.path
-                  ? "bg-amber-500 text-white shadow-md transform scale-[1.02]"
-                  : "text-white/90 hover:bg-primary-600 hover:text-white hover:shadow"
-                  }`}
+                className={`flex items-center px-4 py-2.5 rounded-lg transition-all ${
+                  currentPath === item.path
+                    ? "bg-amber-500 text-white shadow-md transform scale-[1.02]"
+                    : "text-white/90 hover:bg-primary-600 hover:text-white hover:shadow"
+                }`}
               >
                 {/* Icono a la izquierda */}
                 <Icon
-                  className={`mr-3 ${currentPath === item.path ? "text-white" : "text-amber-400"
-                    }`}
+                  className={`mr-3 ${
+                    currentPath === item.path ? "text-white" : "text-amber-400"
+                  }`}
                 />
 
                 {/* Nombre del elemento */}
@@ -325,11 +357,23 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
   const { user, loading } = useUser();
 
   const userPermissions = useMemo(() => {
-    const permissions = user?.roles?.map(role => role.permissions).flat() as Permission[] || [];
+    const permissions =
+      (user?.roles?.map((role) => role.permissions).flat() as Permission[]) ||
+      [];
     return permissions;
   }, [loading, user]);
 
   const isSuperAdmin = user?.isSuperAdmin;
+
+  const dashboardItem = {
+    name: "Dashboard",
+    path: "/dashboard",
+    icon: FaHome,
+    permissions: [
+      { action: "read", resource: "dashboard", isSuperAdmin: true },
+      { action: "read", resource: "dashboard", isSuperAdmin: false },
+    ],
+  };
 
   // Opciones del menú lateral con permisos definidos
   const menuSections: MenuSection[] = [
@@ -339,13 +383,40 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
       permissions: [],
       items: [
         {
-          name: "Dashboard",
-          path: "/dashboard",
-          icon: FaHome,
-          permissions: [
-            {action: "read", resource: "dashboard", isSuperAdmin: true}, 
-            {action: "read", resource: "dashboard", isSuperAdmin: false}
-          ]
+          name: "Receiving",
+          path: "/inventory?openAddBottle=true",
+          icon: FaTruckLoading,
+          permissions: [{ action: "read", resource: "inventory" }],
+        },
+        {
+          name: "Transfer or move",
+          path: "/checkout?mode=transfer",
+          icon: FaExchangeAlt,
+          permissions: [{ action: "read", resource: "inventory" }],
+        },
+        {
+          name: "Measure",
+          path: "/checkout?mode=measure",
+          icon: FaRuler,
+          permissions: [{ action: "read", resource: "inventory" }],
+        },
+          {
+          name: "Empty",
+          path: "/checkout?mode=empty",
+          icon: MdDelete,
+          permissions: [{ action: "read", resource: "inventory" }],
+        },
+        {
+          name: "Courtesy",
+          path: "/checkout?mode=courtesy",
+          icon: FaSmile,
+          permissions: [{ action: "courtesy", resource: "inventory" }],
+        },
+        {
+          name: "Broken",
+          path: "/checkout?mode=broken",
+          icon: FaTimesCircle,
+          permissions: [{ action: "read", resource: "inventory" }],
         },
         {
           name: "Inventory",
@@ -357,47 +428,58 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
           name: "Catalog",
           path: "/catalog",
           icon: FaWineBottle,
-          permissions: [{ action: "read", resource: "bottle", isSuperAdmin: true }],
+          permissions: [
+            { action: "read", resource: "bottle", isSuperAdmin: true },
+          ],
         },
         {
           name: "Registration Request",
           path: "/pqr",
           icon: FaUsers,
-          permissions: [{ action: "read", resource: "pqr", isSuperAdmin: true }],
+          permissions: [
+            { action: "read", resource: "pqr", isSuperAdmin: true },
+          ],
         },
         {
           name: "Clients",
           path: "/client",
           icon: FaUsers,
-          permissions: [{ action: "read", resource: "client", isSuperAdmin: true }],
-        },
-        {
-          name: "Bottle scanner",
-          path: "/checkout",
-          icon: FaQrcode,
-          permissions: [{ action: "checkout", resource: "inventory" }, { action: "checkin", resource: "inventory" }, {
-            action: "broken", resource: "inventory"
-          }, { action: "courtesy", resource: "inventory" }],
-        },
-        {
-          name: "Labels",
-          path: "#",
-          icon: FaTag,
-          permissions: [],
-          children: [
-            {
-              name: "Bottle Labels",
-              path: "/labels",
-              icon: FaTag,
-              permissions: [{ action: "read", resource: "bottle" }],
-            },
-            {
-              name: "Inventory Labels",
-              path: "/labels/inventory",
-              icon: FaTag,
-              permissions: [{ action: "read", resource: "inventory" }],
-            },
+          permissions: [
+            { action: "read", resource: "client", isSuperAdmin: true },
           ],
+        },
+        // {
+        //   name: "Bottle scanner",
+        //   path: "/checkout",
+        //   icon: FaQrcode,
+        //   permissions: [
+        //     { action: "checkout", resource: "inventory" },
+        //     { action: "checkin", resource: "inventory" },
+        //     {
+        //       action: "broken",
+        //       resource: "inventory",
+        //     },
+        //     { action: "courtesy", resource: "inventory" },
+        //   ],
+        // },
+      ],
+    },
+    {
+      title: "Labels",
+      icon: FaTag,
+      permissions: [],
+      items: [
+        {
+          name: "Bottle Labels",
+          path: "/labels",
+          icon: FaTag,
+          permissions: [{ action: "read", resource: "bottle" }],
+        },
+        {
+          name: "Inventory Labels",
+          path: "/labels/inventory",
+          icon: FaTag,
+          permissions: [{ action: "read", resource: "inventory" }],
         },
       ],
     },
@@ -440,10 +522,12 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
           name: "Roles",
           path: "/roles",
           icon: GrShieldSecurity,
-          permissions: [{
-            action: "read",
-            resource: "role"
-          }],
+          permissions: [
+            {
+              action: "read",
+              resource: "role",
+            },
+          ],
         },
       ],
     },
@@ -451,24 +535,27 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
       title: "Reports",
       icon: FaChartPie,
       permissions: [
-            {action: "read", resource: "dashboard", isSuperAdmin: true}, 
-            {action: "read", resource: "dashboard", isSuperAdmin: false}],
+        { action: "read", resource: "dashboard", isSuperAdmin: true },
+        { action: "read", resource: "dashboard", isSuperAdmin: false },
+      ],
       items: [
         {
           name: "Exports",
           path: "/exports",
           icon: FaFileExport,
           permissions: [
-            {action: "read", resource: "dashboard", isSuperAdmin: true}, 
-            {action: "read", resource: "dashboard", isSuperAdmin: false}],
+            { action: "read", resource: "dashboard", isSuperAdmin: true },
+            { action: "read", resource: "dashboard", isSuperAdmin: false },
+          ],
         },
         {
           name: "Analytics",
           path: "/analytics",
           icon: FaChartBar,
           permissions: [
-            {action: "read", resource: "dashboard", isSuperAdmin: true}, 
-            {action: "read", resource: "dashboard", isSuperAdmin: false}],
+            { action: "read", resource: "dashboard", isSuperAdmin: true },
+            { action: "read", resource: "dashboard", isSuperAdmin: false },
+          ],
         },
       ],
     },
@@ -476,10 +563,13 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
 
   // Filtrar secciones que tienen items accesibles
   const filteredSections = menuSections.filter((section) => {
-    const hasItems = sectionHasAccessibleItems(section, userPermissions, isSuperAdmin);
+    const hasItems = sectionHasAccessibleItems(
+      section,
+      userPermissions,
+      isSuperAdmin
+    );
     return hasItems;
   });
-
 
   return (
     <>
@@ -517,6 +607,24 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
                 <span className="font-medium">Smart AlliesBar</span>
               </a>
             </div>
+          )}
+          {hasAccess(userPermissions, dashboardItem.permissions, isSuperAdmin) && (
+            <Link
+              to={dashboardItem.path}
+              onClick={onClose}
+              className={`flex items-center px-4 py-2.5 rounded-lg transition-all ${
+                currentPath === dashboardItem.path
+                  ? "bg-amber-500 text-white shadow-md transform scale-[1.02]"
+                  : "text-white/90 hover:bg-primary-600 hover:text-white hover:shadow"
+              } mb-4`}
+            >
+              <dashboardItem.icon
+                className={`mr-3 ${
+                  currentPath === dashboardItem.path ? "text-white" : "text-amber-400"
+                }`}
+              />
+              <span className="font-medium">{dashboardItem.name}</span>
+            </Link>
           )}
           {filteredSections.map((section, index) => (
             <MenuSectionComponent

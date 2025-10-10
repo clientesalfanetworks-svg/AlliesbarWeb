@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useCallback } from "react";
 import { useBottleLabelManager } from "@/hooks/useBottleLabelManager";
 import BottleLabelHeader from "./BottleLabelHeader";
 import BottleLabelSearch from "./BottleLabelSearch";
@@ -57,6 +57,19 @@ const BottleLabelManager: React.FC = () => {
   };
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toastType, setToastType] = useState<'success' | 'error' | 'info'>('success');
+
+  const handleUpcSuccess = useCallback(() => {
+    setToastType('success');
+    setToastMessage("UPC lookup successful!");
+    refreshData();
+  }, [refreshData]);
+
+  const handleUpcError = useCallback((message: string) => {
+    setToastType('error');
+    setToastMessage(message);
+  }, []);
+
   const [selectedLabel, setSelectedLabel] = useState<BottleLabel | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isUpcModalOpen, setIsUpcModalOpen] = useState(false);
@@ -78,7 +91,8 @@ const BottleLabelManager: React.FC = () => {
     <UpcLookupModal
       open={isUpcModalOpen}
       onClose={() => setIsUpcModalOpen(false)}
-      onSuccess={() => setToastMessage("UPC lookup successful!")}
+      onSuccess={handleUpcSuccess}
+      onError={handleUpcError}
     />
   );
 
@@ -285,12 +299,17 @@ const BottleLabelManager: React.FC = () => {
   return (
     <div className="bg-white rounded-lg shadow-md">
       {toastMessage && (
-        <Toast
-          message={toastMessage}
-          type="success"
-          duration={1800}
-          onClose={() => setToastMessage(null)}
-        />
+        <div className="fixed top-4 right-4 z-[9999]">
+          <Toast
+            message={toastMessage}
+            type={toastType}
+            duration={1800}
+            onClose={() => {
+              setToastMessage(null);
+              setToastType('info');
+            }}
+          />
+        </div>
       )}
 
       {/* NUEVA IMPLEMENTACIÓN: alerta flotante con opción de minimizar */}
@@ -498,6 +517,7 @@ const BottleLabelManager: React.FC = () => {
           return resp;
         }}
         onSuccess={() => {
+          setToastType('success');
           setToastMessage("Bottle updated successfully");
         }}
       />

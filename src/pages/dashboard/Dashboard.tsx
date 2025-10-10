@@ -1,56 +1,30 @@
 import { useEffect, useState } from "react";
 import { useInventories } from "@/context/InventoryContext";
-import { InventoryStatus } from "@/core/models/inventory";
 import SummaryCard from "@/components/ui/cards/SummaryCard";
-import InventoryLevelCard from "@/components/ui/cards/InventoryLevelCard";
-import ActivityCard from "@/components/ui/cards/ActivityCard";
 import {
   FaBoxOpen,
   FaExclamationTriangle,
-  FaDollarSign,
   FaWineBottle,
   FaChartLine,
   FaSyncAlt,
+  FaWarehouse,
+  FaWineGlass,
+  FaBeer,
+  FaCocktail,
+  FaBoxes,
+  FaDollarSign,
 } from "react-icons/fa";
-import {
-  Tooltip,
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-} from "recharts";
 import { useUser } from "@/hooks/useUser";
 import { useBottlesCatalog } from "@/context/BottlesCatalogProvider";
 import { useClients } from "@/context/ClientContext";
 import { usePqr } from "@/context/PqrContext";
-
-// Constantes para colores
-const COLORS = {
-  good: "#10b981", // Verde
-  low: "#f59e0b", // Ámbar
-  critical: "#ef4444", // Rojo
-  blue: "#3b82f6",
-  primary: "#8884d8",
-  secondary: "#82ca9d",
-};
-
-// Simple full-screen / container loader used while dashboard data loads
-const PageLoader: React.FC<{ message?: string }> = ({ message = "Loading dashboard..." }) => (
-  <div className="absolute inset-0 z-50 flex items-center justify-center bg-white/60 backdrop-blur-sm">
-    <div className="flex flex-col items-center">
-      <svg
-        className="animate-spin h-12 w-12 text-indigo-500"
-        xmlns="http://www.w3.org/2000/svg"
-        fill="none"
-        viewBox="0 0 24 24"
-      >
-        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
-      </svg>
-      <div className="mt-3 text-sm text-slate-700">{message}</div>
-    </div>
-  </div>
-);
+import InventoryStatusChart from "@/components/charts/InventoryStatusChart";
+import StationInventoryChart from "@/components/charts/StationInventoryChart";
+import CategoryCard from "@/components/ui/cards/CategoryCard";
+import PageLoader from "@/components/ui/PageLoader";
+import StationDistributionPreview, {
+  type StationData,
+} from "@/components/inventory/StationPreview";
 
 export default function Dashboard() {
   const { user, loading: userLoading } = useUser();
@@ -67,252 +41,43 @@ export default function Dashboard() {
   });
 
   const [isLoadingAdminData, setIsLoadingAdminData] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
-  const {
-    inventories,
-    fetchPaginatedInventories,
-    pagination,
-    loading,
-    updateFilters,
-  } = useInventories();
+  // Implementa variables separadas de estado para cada tarjeta
+  const [showInventoryPreview, setShowInventoryPreview] = useState(false);
+  const [showLowStockPreview, setShowLowStockPreview] = useState(false);
 
-  const [recentActivity, setRecentActivity] = useState<any[]>([]);
-  const [bottleLevels, setBottleLevels] = useState<Record<string, any>>({});
-  const [statusDistribution, setStatusDistribution] = useState<any[]>([]);
+  const { dashboardData, fetchDashboard, loading } = useInventories();
 
+  // Cargar datos del dashboard cuando cambia el usuario
   useEffect(() => {
     if (userLoading) {
       return;
     }
 
     if (user !== null && !user.isSuperAdmin) {
-      updateFilters({
-        limit: 10,
-        page: 1,
-        activatePaginated: false,
-      });
-      fetchPaginatedInventories({activatePaginated: false});
+      fetchDashboard();
     } else if (user !== null && user.isSuperAdmin) {
-      // Para super admin, limpiar los datos del dashboard
-
-      setRecentActivity([]);
-      setBottleLevels({});
-      setStatusDistribution([]);
+      loadAdminDashboardData();
     }
   }, [user, userLoading]);
 
-  useEffect(() => {
-    // Solo calcular si hay inventarios Y el usuario NO es super admin
-    if (inventories?.length > 0 && user && !user.isSuperAdmin) {
-      calculateInventoryValues();
-      generateRecentActivity();
-      calculateBottleLevels();
-      prepareChartData();
-    } else if (user?.isSuperAdmin) {
-      // Si es super admin, asegurar que no hay datos mostrados
-      setRecentActivity([]);
-      setBottleLevels({});
-      setStatusDistribution([]);
+  // Función para actualizar datos del dashboard
+  const refreshDashboard = async () => {
+    setIsRefreshing(true);
+    try {
+      await fetchDashboard();
+    } finally {
+      setIsRefreshing(false);
     }
-  }, [inventories, user, userLoading]);
-
-  useEffect(() => {
-    if (Object.keys(bottleLevels).length > 0 && user && !user.isSuperAdmin) {
-      prepareChartData();
-    }
-  }, [bottleLevels, user]);
-
-  useEffect(() => {
-    if (!userLoading && user?.isSuperAdmin) {
-      loadAdminDashboardData();
-    }
-  }, [userLoading, user?.isSuperAdmin]);
-
-  // Preparar datos para gráficas
-  const prepareChartData = () => {
-    // Datos para el gráfico de distribución de estado
-    let good = 0,
-      low = 0,
-      critical = 0;
-
-    Object.values(bottleLevels).forEach((item) => {
-      if (item.status === "Critical") critical++;
-      else if (item.status === "Low") low++;
-      else good++;
-    });
-
-    setStatusDistribution([
-      { name: "Good level", value: good, color: COLORS.good },
-      { name: "Low level", value: low, color: COLORS.low },
-      { name: "Critical level", value: critical, color: COLORS.critical },
-    ]);
-
   };
-
-  // Calculate both total value and current cost based on remaining liquid
-  const calculateInventoryValues = () => {
-    let total = 0;
-    let current = 0;
-
-    inventories.forEach((item) => {
-      // Full bottle price
-      const itemPrice = item.sale_price || 0;
-      total += itemPrice;
-
-      // Calculate remaining value based on percentage of liquid left
-      const totalCapacity = item.bottle?.milliliters || 750;
-      const remaining = item.remainingML || 0;
-      const percentageRemaining = remaining / totalCapacity;
-      const remainingValue = itemPrice * percentageRemaining;
-
-      current += remainingValue;
-    });
-  };
-
-  // Generate recent activity based on loaded data (which is already sorted)
-  const generateRecentActivity = () => {
-    const activities = inventories.map((item) => {
-      // Determine action based on status
-      let action = "Updated";
-      let actionColor = "bg-blue-100 text-blue-800";
-      let quantity = "";
-
-      if (item.status === InventoryStatus.NEW) {
-        action = "Restocked";
-        actionColor = "bg-green-100 text-green-800";
-        quantity = `+${item.remainingML || 0}ml`;
-      } else if (item.status === InventoryStatus.CHECK_OUT) {
-        action = "Used";
-        actionColor = "bg-red-100 text-red-800";
-        quantity = `-${item.lastUseML || 0}ml`;
-      }
-
-      // Format date
-      const date = new Date(item.updatedAt || new Date());
-      const today = new Date();
-
-      let formattedDate;
-      if (date.toDateString() === today.toDateString()) {
-        formattedDate = `Today, ${date
-          .getHours()
-          .toString()
-          .padStart(2, "0")}:${date.getMinutes().toString().padStart(2, "0")} ${
-          date.getHours() >= 12 ? "PM" : "AM"
-        }`;
-      } else {
-        formattedDate = `${date.toLocaleDateString()}, ${date
-          .getHours()
-          .toString()
-          .padStart(2, "0")}:${date.getMinutes().toString().padStart(2, "0")} ${
-          date.getHours() >= 12 ? "PM" : "AM"
-        }`;
-      }
-
-      return {
-        item: item.bottle?.name || `Bottle #${item.id_bottle}`,
-        action,
-        actionColor,
-        quantity,
-        user: item.user?.name || `User #${item.userId}`,
-        date: formattedDate,
-      };
-    });
-
-    // Keep only the most recent 10 items
-    setRecentActivity(activities.slice(0, 10));
-  };
-
-  // Calculate bottle levels grouped by type/ID
-  const calculateBottleLevels = () => {
-    const bottleGroups: Record<string, any> = {};
-
-    // Group by bottle ID since complete relationships may not be available
-    inventories.forEach((item) => {
-      const bottleId = item.id_bottle;
-      if (bottleId === undefined || bottleId === null) {
-        // Skip items with undefined/null bottleId
-        return;
-      }
-      const bottleIdKey = String(bottleId);
-      const bottleName = item.bottle?.name || `Bottle #${bottleIdKey}`;
-
-      if (!bottleGroups[bottleIdKey]) {
-        bottleGroups[bottleIdKey] = {
-          name: bottleName,
-          totalCapacity: 0,
-          remaining: 0,
-          count: 0,
-          lastUpdated: new Date(item.updatedAt || new Date()),
-        };
-      }
-
-      // Assume each bottle has a standard capacity of 750ml if no data
-      const bottleCapacity = item.bottle?.milliliters || 750;
-
-      bottleGroups[bottleIdKey].totalCapacity += bottleCapacity;
-      bottleGroups[bottleIdKey].remaining += item.remainingML || 0;
-      bottleGroups[bottleIdKey].count += 1;
-
-      // Update date if more recent
-      const itemDate = new Date(item.updatedAt || new Date());
-      if (itemDate > bottleGroups[bottleIdKey].lastUpdated) {
-        bottleGroups[bottleIdKey].lastUpdated = itemDate;
-      }
-    });
-
-    // Convert to percentages and determine status
-    const processedLevels: Record<string, any> = {};
-
-    Object.keys(bottleGroups).forEach((bottleId) => {
-      const { name, totalCapacity, remaining, lastUpdated, count } =
-        bottleGroups[bottleId];
-      const percentage = Math.round((remaining / totalCapacity) * 100);
-
-      let status: "Good" | "Low" | "Critical" = "Good";
-      if (percentage < 20) status = "Critical";
-      else if (percentage < 40) status = "Low";
-
-      const today = new Date();
-      const formattedDate =
-        lastUpdated.toDateString() === today.toDateString()
-          ? "Today"
-          : lastUpdated.toLocaleDateString();
-
-      processedLevels[name] = {
-        percentage,
-        status,
-        lastUpdated: formattedDate,
-        count,
-        remaining: Math.round(remaining),
-        totalCapacity: Math.round(totalCapacity),
-      };
-    });
-
-    setBottleLevels(processedLevels);
-  };
-
-  // Count low stock items
-  const getLowStockCount = () => {
-    return inventories.filter((item) => {
-      const totalCapacity = item.bottle?.milliliters || 750;
-      const percentage = ((item.remainingML || 0) / totalCapacity) * 100;
-      return percentage < 40; // 40% or less is considered low stock
-    }).length;
-  };
-
-  // Extract popular categories to show levels (up to 3)
-  const topCategories = Object.keys(bottleLevels).slice(0, 3);
-
-  // Formateador para valores monetarios
-  const formatCurrency = (value: number) =>
-    `$${Math.round(value).toLocaleString()}`;
 
   // Función para cargar datos del dashboard admin
   const loadAdminDashboardData = async () => {
     if (!user?.isSuperAdmin) return;
 
     setIsLoadingAdminData(true);
-    
+
     try {
       // PQRs
       let pqrsTotal = "—";
@@ -321,15 +86,18 @@ export default function Dashboard() {
         const respTotal = (resp as any)?.pagination?.totalItems;
         pqrsTotal = String(respTotal || 0);
       } catch (e) {
-        console.error("Error loading Registratition request:", e);
+        console.error("Error loading Registration request:", e);
       }
 
       // Clients
       let clientsTotal = "—";
       try {
-        const resp = await clientsCtx.fetchPaginatedClients?.({ page: 1, limit: 1 });
+        const resp = await clientsCtx.fetchPaginatedClients?.({
+          page: 1,
+          limit: 1,
+        });
         const respTotal = (resp as any)?.pagination?.totalItems;
-        clientsTotal = String(respTotal|| 0);
+        clientsTotal = String(respTotal || 0);
       } catch (e) {
         console.error("Error loading clients:", e);
       }
@@ -357,36 +125,84 @@ export default function Dashboard() {
     }
   };
 
+  // Transformar datos de estaciones para el gráfico de barras
+  const transformStationDataForChart = () => {
+    if (!dashboardData?.stationInventory) return [];
+
+    const colors = [
+      "#4f46e5",
+      "#06b6d4",
+      "#10b981",
+      "#f59e0b",
+      "#ef4444",
+      "#8b5cf6",
+    ];
+
+    return dashboardData.stationInventory.map((item, index) => ({
+      name: item.station,
+      bottles: item.bottleCount,
+      fill: colors[index % colors.length],
+    }));
+  };
+
+  // Función de navegación para las estaciones
+  const handleStationClick = (
+    stationId: number,
+    stationName: string,
+    isLowStock?: boolean
+  ) => {
+    // Redirigir a la página de inventario filtrada por estación usando el enfoque de 'mode'
+    const lowStockParam = isLowStock ? "&lowStock=true" : "";
+    window.location.href = `/inventory?mode=station-filter&stationId=${stationId}${lowStockParam}`;
+  };
+
   // Renderizado condicional basado en el rol del usuario
   if (user?.isSuperAdmin) {
     return (
       <div className="relative bg-gray-50 min-h-screen p-4 sm:p-6">
         {/* show loader overlay while user/inventories/admin data is loading */}
-        {(loading || userLoading || isLoadingAdminData) && <PageLoader message="Loading dashboard..." />}
+        {(loading || userLoading || isLoadingAdminData) && (
+          <PageLoader message="Loading dashboard..." />
+        )}
         <div className="max-w-7xl mx-auto">
           <div className="flex justify-between items-center mb-6">
             <div>
               <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">
                 Admin Dashboard
               </h1>
-              <p className="text-gray-600">
-                System overview
-              </p>
+              <p className="text-gray-600">System overview</p>
             </div>
-            <button 
+            <button
               onClick={loadAdminDashboardData}
               disabled={isLoadingAdminData}
               className={`px-4 py-2 rounded-md text-white transition flex items-center justify-center space-x-2
-                ${isLoadingAdminData 
-                  ? "bg-gray-400 cursor-not-allowed" 
-                  : "bg-navy hover:brightness-90"
+                ${
+                  isLoadingAdminData
+                    ? "bg-gray-400 cursor-not-allowed"
+                    : "bg-navy-700 hover:brightness-90"
                 }`}
             >
               {isLoadingAdminData ? (
                 <span className="flex items-center">
-                  <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  <svg
+                    className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                  >
+                    <circle
+                      className="opacity-25"
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      strokeWidth="4"
+                    ></circle>
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                    ></path>
                   </svg>
                   <span>Refreshing...</span>
                 </span>
@@ -401,9 +217,25 @@ export default function Dashboard() {
 
           {isLoadingAdminData && (
             <div className="mb-4 bg-blue-50 text-blue-700 p-3 rounded-md flex items-center">
-              <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              <svg
+                className="animate-spin -ml-1 mr-3 h-5 w-5 text-blue-500"
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+              >
+                <circle
+                  className="opacity-25"
+                  cx="12"
+                  cy="12"
+                  r="10"
+                  stroke="currentColor"
+                  strokeWidth="4"
+                ></circle>
+                <path
+                  className="opacity-75"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                ></path>
               </svg>
               Loading system data...
             </div>
@@ -418,15 +250,15 @@ export default function Dashboard() {
               icon={<FaChartLine className="text-indigo-500" size={20} />}
               className="bg-gradient-to-br from-indigo-50 to-indigo-100 border-indigo-200"
             />
-            
+
             <SummaryCard
-              title="Total Registratition request"
+              title="Total Registration request"
               value={adminStats.totalPqrs}
               subtitle="Support requests"
               icon={<FaBoxOpen className="text-emerald-500" size={20} />}
               className="bg-gradient-to-br from-emerald-50 to-emerald-100 border-emerald-200"
             />
-            
+
             <SummaryCard
               title="Total Bottles"
               value={adminStats.totalBottles}
@@ -442,33 +274,54 @@ export default function Dashboard() {
               Quick Access
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <a href="/client" className="bg-white p-4 rounded-lg shadow-md border border-gray-100 hover:border-indigo-300 transition flex items-center">
+              <a
+                href="/client"
+                className="bg-white p-4 rounded-lg shadow-md border border-gray-100 hover:border-indigo-300 transition flex items-center"
+              >
                 <div className="bg-indigo-100 p-3 rounded-full mr-4">
                   <FaChartLine className="text-indigo-500" size={20} />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-gray-800">Manage Clients</h3>
-                  <p className="text-sm text-gray-500">Manage users and companies</p>
+                  <h3 className="font-semibold text-gray-800">
+                    Manage Clients
+                  </h3>
+                  <p className="text-sm text-gray-500">
+                    Manage users and companies
+                  </p>
                 </div>
               </a>
-              
-              <a href="/pqr" className="bg-white p-4 rounded-lg shadow-md border border-gray-100 hover:border-emerald-300 transition flex items-center">
+
+              <a
+                href="/pqr"
+                className="bg-white p-4 rounded-lg shadow-md border border-gray-100 hover:border-emerald-300 transition flex items-center"
+              >
                 <div className="bg-emerald-100 p-3 rounded-full mr-4">
                   <FaBoxOpen className="text-emerald-500" size={20} />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-gray-800">Manage Registratition request</h3>
-                  <p className="text-sm text-gray-500">Review support requests</p>
+                  <h3 className="font-semibold text-gray-800">
+                    Manage Registration request
+                  </h3>
+                  <p className="text-sm text-gray-500">
+                    Review support requests
+                  </p>
                 </div>
               </a>
-              
-              <a href="/catalog" className="bg-white p-4 rounded-lg shadow-md border border-gray-100 hover:border-purple-300 transition flex items-center">
+
+              <a
+                href="/catalog"
+                className="bg-white p-4 rounded-lg shadow-md border border-gray-100 hover:border-purple-300 transition flex items-center"
+              >
                 <div className="bg-purple-100 p-3 rounded-full mr-4">
                   <FaWineBottle className="text-purple-500" size={20} />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-gray-800">Manage Bottles</h3>
-                  <p className="text-sm text-gray-500">Manage product catalog</p>
+                  <h3 className="font-semibold text-gray-800">
+                    Manage Bottles
+                  </h3>
+                  <p className="text-sm text-gray-500">
+                    Manage product catalog
+                  </p>
                 </div>
               </a>
             </div>
@@ -481,179 +334,236 @@ export default function Dashboard() {
   // Dashboard normal para usuarios no superAdmin
   return (
     <div className="relative bg-gray-50 min-h-screen p-4 sm:p-6">
-      {/* show loader overlay while user/inventories/admin data is loading */}
-      {(loading || userLoading || isLoadingAdminData) && <PageLoader message="Loading dashboard..." />}
+      {/* show loader overlay while data is loading */}
+      {(loading || userLoading) && (
+        <PageLoader message="Loading dashboard..." />
+      )}
       <div className="max-w-7xl mx-auto">
-        {/* Contenido existente para usuarios normales */}
-        <div className="mb-6">
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">
-            Inventory Dashboard
-          </h1>
-          <p className="text-gray-600">
-            Welcome back to your inventory overview.
-          </p>
+        <div className="flex justify-between items-center mb-6">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">
+              Inventory Dashboard
+            </h1>
+            <p className="text-gray-600">
+              Welcome back to your inventory overview.
+            </p>
+          </div>
+          <button
+            onClick={refreshDashboard}
+            disabled={isRefreshing}
+            className={`px-4 py-2 rounded-md text-white transition flex items-center justify-center space-x-2
+              ${
+                isRefreshing
+                  ? "bg-gray-400 cursor-not-allowed"
+                  : "bg-navy-700 hover:brightness-90"
+              }`}
+          >
+            {isRefreshing ? (
+              <span className="flex items-center">
+                <svg
+                  className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                >
+                  <circle
+                    className="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                  ></circle>
+                  <path
+                    className="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                  ></path>
+                </svg>
+                <span>Refreshing...</span>
+              </span>
+            ) : (
+              <span className="flex items-center">
+                <FaSyncAlt className="mr-2" />
+                <span>Refresh data</span>
+              </span>
+            )}
+          </button>
         </div>
 
-        {/* Summary Cards with enhanced styling */}
+        {/* Summary Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           <SummaryCard
             title="Total Inventory"
-            value={pagination.totalItems}
-            trend={{ value: "+12% from last month", isPositive: true }}
+            value={dashboardData?.summary.totalItems || 0}
+            subtitle="Items in inventory"
             icon={<FaBoxOpen className="text-blue-500" size={20} />}
             className="bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200"
+            showDetails={true}
+            isContentVisible={showInventoryPreview}
+            onClick={() => {
+              setShowInventoryPreview(!showInventoryPreview);
+              setShowLowStockPreview(false); // Cerrar el otro preview
+            }}
+            hoverContent={
+              dashboardData?.stationInventory &&
+              dashboardData.stationInventory.length > 0 &&
+              showInventoryPreview ? ( // Solo mostrar si showInventoryPreview es true
+                <StationDistributionPreview
+                  stations={dashboardData.stationInventory as StationData[]}
+                  onStationClick={handleStationClick}
+                  title="Inventory by Station"
+                  showOnlyActive={true}
+                  filterByLowStock={false}
+                  onClose={() => setShowInventoryPreview(false)}
+                />
+              ) : undefined
+            }
           />
 
           <SummaryCard
-            title="Low Stock Items"
-            value={getLowStockCount()}
-            subtitle="Needs attention"
-            icon={
-              <FaExclamationTriangle className="text-amber-500" size={20} />
-            }
+            title="Stations"
+            value={dashboardData?.summary.stationCount || 0}
+            subtitle="Active stations"
+            icon={<FaWarehouse className="text-amber-500" size={20} />}
             className="bg-gradient-to-br from-amber-50 to-amber-100 border-amber-200"
           />
 
           <SummaryCard
-            title="Total Value"
-            value={formatCurrency(pagination.totalValue || 0)}
-            subtitle="Original inventory value"
-            icon={<FaChartLine className="text-indigo-500" size={20} />}
-            className="bg-gradient-to-br from-indigo-50 to-indigo-100 border-indigo-200"
-          />
-
-          <SummaryCard
             title="Current Cost"
-            value={formatCurrency(pagination.currentCost || 0)}
-            subtitle={`${Math.round(
-              ((pagination.currentCost || 0) / (pagination.totalValue || 0)) * 100 || 0
-            )}% of original value`}
+            value={(dashboardData?.summary.currentCost ?? 0).toLocaleString(
+              "en-US",
+              {
+                style: "currency",
+                currency: "USD",
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              }
+            )}
+            subtitle="Product categories"
             icon={<FaDollarSign className="text-emerald-500" size={20} />}
             className="bg-gradient-to-br from-emerald-50 to-emerald-100 border-emerald-200"
           />
-        </div>
 
-        {/* Gráficas */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-          {/* Gráfico 1: Distribución de inventario por estado */}
-          <div className="bg-white p-4 rounded-lg shadow-md border border-gray-100  overflow-visible">
-            <h3 className="text-lg font-semibold mb-4 text-gray-800">
-              Inventory Status
-            </h3>
-            
-            {/* Chart area with responsive legend (grid keeps legend inside card on all sizes) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
-              {/* ensure chart has explicit height on small screens so ResponsiveContainer can render */}
-              <div className="w-full h-64 sm:h-[220px]">
-                {statusDistribution && statusDistribution.length > 0 ? (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={statusDistribution}
-                        cx="50%"
-                        cy="50%"
-                        // numeric radiuses work more reliably on small containers
-                        innerRadius={32}
-                        outerRadius={84}
-                        dataKey="value"
-                        // small percent label inside slices
-                        label={({ percent }) =>
-                          percent && percent > 0 ? `${Math.round(percent * 100)}%` : ""
-                        }
-                        labelLine={false}
-                      >
-                        {statusDistribution.map((entry, index) => (
-                          // add white stroke to separate slices on light backgrounds
-                          <Cell key={`cell-${index}`} fill={entry.color} stroke="#ffffff" strokeWidth={2} />
-                        ))}
-                      </Pie>
-                      <Tooltip formatter={(value) => [`${value} bottles`, "Quantity"]} />
-                    </PieChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <div className="h-full flex items-center justify-center text-sm text-slate-500 bg-slate-50 rounded-md">
-                    No data to display
-                  </div>
-                )}
-              </div>
-              
-              {/* Accessible, responsive legend: stacked on small screens, column on sm+ */}
-              <div className="w-full sm:w-56">
-                {/* compute total for percentages */}
-                {(() => {
-                  const total = statusDistribution.reduce((s, e) => s + (e.value || 0), 0);
-                  return (
-                    <ul className="flex flex-wrap sm:flex-col gap-2">
-                      {statusDistribution.map((entry) => {
-                        const pct = total > 0 ? Math.round((entry.value / total) * 100) : 0;
-                        return (
-                          <li
-                            key={entry.name}
-                            className="flex items-center gap-3 bg-slate-50 px-3 py-2 rounded-md shadow-sm"
-                            aria-label={`${entry.name}: ${entry.value} (${pct}%)`}
-                          >
-                            <span
-                              className="w-3 h-3 rounded-full flex-shrink-0"
-                              style={{ backgroundColor: entry.color }}
-                            />
-                            <div className="text-sm">
-                              <div className="font-medium text-slate-800">{entry.name}</div>
-                              <div className="text-xs text-slate-500">{entry.value} bottles • {pct}%</div>
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  );
-                })()}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Bottle Inventory Levels with enhanced styling */}
-        <div className="mb-6">
-          <h2 className="text-xl font-bold text-gray-800 mb-4 flex items-center">
-            <FaWineBottle className="mr-2 text-purple-500" />
-            Bottle Levels
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {topCategories.map((category) => (
-              <InventoryLevelCard
-                key={category}
-                title={category}
-                percentage={bottleLevels[category].percentage}
-                status={bottleLevels[category].status}
-                lastUpdated={bottleLevels[category].lastUpdated}
-                count={bottleLevels[category].count}
-                remaining={bottleLevels[category].remaining}
-                total={bottleLevels[category].totalCapacity}
-              />
-            ))}
-          </div>
-        </div>
-
-        {/* Recent Activity with enhanced styling */}
-        <div className="mb-6">
-          <h2 className="text-xl font-bold text-gray-800 mb-4 flex items-center">
-            <span className="w-6 h-6 bg-indigo-500 rounded-full mr-2 flex items-center justify-center">
-              <span className="text-white text-xs font-bold">⚡</span>
-            </span>
-            Recent Activity
-          </h2>
-          <ActivityCard
-            title="Activity Timeline"
-            activities={recentActivity}
-            className="bg-white shadow-md rounded-lg border border-gray-100 overflow-hidden"
+          <SummaryCard
+            title="Low Stock Items"
+            value={dashboardData?.summary.totalLowStockItems || 0}
+            subtitle="Needs attention"
+            icon={<FaExclamationTriangle className="text-red-500" size={20} />}
+            className="bg-gradient-to-br from-red-50 to-red-100 border-red-200"
+            showDetails={true}
+            isContentVisible={showLowStockPreview}
+            onClick={() => {
+              setShowLowStockPreview(!showLowStockPreview);
+              setShowInventoryPreview(false); // Cerrar el otro preview
+            }}
+            hoverContent={
+              dashboardData?.stationInventory &&
+              dashboardData.stationInventory.length > 0 &&
+              showLowStockPreview ? ( // Solo mostrar si showLowStockPreview es true
+                <StationDistributionPreview
+                  stations={dashboardData.stationInventory as StationData[]}
+                  onStationClick={handleStationClick}
+                  title="Low Stock by Station"
+                  showOnlyActive={false}
+                  filterByLowStock={true}
+                  onClose={() => setShowLowStockPreview(false)}
+                />
+              ) : undefined
+            }
           />
         </div>
 
-        {/* Loading indicator */}
-        {loading && (
-          <div className="flex justify-center my-8">
-            <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-accent"></div>
+        {/* Inventory Status Chart */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+          {/* Gráfico 1: Distribución de inventario por estado */}
+          {dashboardData?.statusDistribution && (
+            <InventoryStatusChart
+              data={dashboardData.statusDistribution}
+              stationData={dashboardData.stationInventory}
+            />
+          )}
+
+          {/* Gráfico 2: Distribución por estación */}
+          {dashboardData?.stationInventory && (
+            <StationInventoryChart
+              data={transformStationDataForChart()}
+              originalData={dashboardData.stationInventory}
+            />
+          )}
+        </div>
+
+        {/* Category Cards */}
+        <div className="mb-8">
+          <h2 className="text-xl font-bold text-gray-800 mb-4">
+            Inventory by Category
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            {dashboardData?.categories && (
+              <>
+                <CategoryCard
+                  title="Liquor"
+                  totalInventory={
+                    dashboardData.categories["Liquor"]?.totalInventory || 0
+                  }
+                  lowStockItems={
+                    dashboardData.categories["Liquor"]?.lowStockItems || 0
+                  }
+                  currentCost={
+                    dashboardData.categories["Liquor"]?.currentCost || 0
+                  }
+                  icon={<FaCocktail size={22} />}
+                  color="#8b5cf6" // Purple
+                />
+
+                <CategoryCard
+                  title="Beer"
+                  totalInventory={
+                    dashboardData.categories["Beer"]?.totalInventory || 0
+                  }
+                  lowStockItems={
+                    dashboardData.categories["Beer"]?.lowStockItems || 0
+                  }
+                  currentCost={
+                    dashboardData.categories["Beer"]?.currentCost || 0
+                  }
+                  icon={<FaBeer size={22} />}
+                  color="#f59e0b" // Amber
+                />
+
+                <CategoryCard
+                  title="Wine"
+                  totalInventory={
+                    dashboardData.categories["Wine"]?.totalInventory || 0
+                  }
+                  lowStockItems={
+                    dashboardData.categories["Wine"]?.lowStockItems || 0
+                  }
+                  currentCost={
+                    dashboardData.categories["Wine"]?.currentCost || 0
+                  }
+                  icon={<FaWineGlass size={22} />}
+                  color="#ef4444" // Red
+                />
+
+                <CategoryCard
+                  title="Supplies"
+                  totalInventory={
+                    dashboardData.categories["Supplies"]?.totalInventory || 0
+                  }
+                  lowStockItems={
+                    dashboardData.categories["Supplies"]?.lowStockItems || 0
+                  }
+                  currentCost={
+                    dashboardData.categories["Supplies"]?.currentCost || 0
+                  }
+                  icon={<FaBoxes size={22} />}
+                  color="#3b82f6" // Blue
+                />
+              </>
+            )}
           </div>
-        )}
+        </div>
       </div>
     </div>
   );

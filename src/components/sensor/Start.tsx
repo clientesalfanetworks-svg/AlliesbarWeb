@@ -5,6 +5,8 @@ interface StartScreenProps {
   onStartCamera: () => void;
   onFileSelect: (file: File) => void;
   cameraError: string | null;
+  bottleCapacity?: number;
+  setBottleCapacity?: React.Dispatch<React.SetStateAction<number>>;
 }
 
 const StartScreen = ({
