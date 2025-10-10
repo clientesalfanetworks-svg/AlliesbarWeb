@@ -66,6 +66,7 @@ export interface DashboardData {
     stationCount: number;
     totalCategories: number;
     currentCost: number;
+    totalLowStockItems: number;
   };
   statusDistribution: Array<{
     name: string;
@@ -97,6 +98,10 @@ export interface FilterInventoryDto {
   discharge_date_end?: string;
   search?: string;
   activatePaginated?: boolean;
+  lowStock?: boolean;
+  goodLevel?: boolean;
+  lowLevel?: boolean;
+  criticalLevel?: boolean;
   invoice_number?: string;
 }
 

@@ -1,9 +1,10 @@
 import React, { useState } from "react";
 import { FaFilter, FaTimes } from "react-icons/fa";
+import { TbBottleFilled } from "react-icons/tb";
 
 export interface FilterConfig {
   key: string;
-  type: "input" | "select" | "date" | "daterange";
+  type: "input" | "select" | "date" | "daterange" | "toggle"; // Añadimos el tipo "toggle"
   label: string;
   placeholder?: string;
   options?: { value: string | number; label: string }[];
@@ -11,6 +12,8 @@ export interface FilterConfig {
   width?: string;
   validation?: (value: any) => boolean;
   transform?: (value: any) => any;
+  defaultValue?: any; // Para valores por defecto
+  description?: string; // Para mostrar una descripción adicional en toggles
 }
 
 export interface HeaderFiltersProps<T = Record<string, any>> {
@@ -91,7 +94,7 @@ const HeaderFilters = <T extends Record<string, any>>({
   };
 
   const renderFilterInput = (config: FilterConfig) => {
-    const value = filters[config.key] ?? "";
+    const value = filters[config.key] ?? config.defaultValue ?? false;
     const inputId = `filter-${config.key}`;
 
     switch (config.type) {
@@ -195,6 +198,32 @@ const HeaderFilters = <T extends Record<string, any>>({
                 placeholder="To"
               />
             </div>
+          </div>
+        );
+
+      case "toggle":
+        return (
+          <div className={`flex flex-col ${config.width || ""}`}>
+            <label htmlFor={inputId} className="flex items-center justify-between">
+              <span className="text-sm font-medium text-gray-700">{config.label}</span>
+              <div className="relative inline-block w-12 align-middle select-none">
+                <input 
+                  id={inputId}
+                  type="checkbox" 
+                  checked={!!value}
+                  onChange={() => handleFilterChange(config.key, !value, config)}
+                  disabled={loading}
+                  className="sr-only"
+                />
+                <div className={`block w-12 h-6 rounded-full transition-colors ${value ? 'bg-accent' : 'bg-gray-300'}`}></div>
+                <div 
+                  className={`absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform transform ${value ? 'translate-x-6' : ''}`}
+                ></div>
+              </div>
+            </label>
+            {config.description && (
+              <p className="text-xs text-gray-500 mt-1">{config.description}</p>
+            )}
           </div>
         );
 

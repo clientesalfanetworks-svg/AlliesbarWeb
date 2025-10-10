@@ -21,37 +21,10 @@ import { usePqr } from "@/context/PqrContext";
 import InventoryStatusChart from "@/components/charts/InventoryStatusChart";
 import StationInventoryChart from "@/components/charts/StationInventoryChart";
 import CategoryCard from "@/components/ui/cards/CategoryCard";
-
-// Simple full-screen / container loader used while dashboard data loads
-const PageLoader: React.FC<{ message?: string }> = ({
-  message = "Loading dashboard...",
-}) => (
-  <div className="absolute inset-0 z-50 flex items-center justify-center bg-white/60 backdrop-blur-sm">
-    <div className="flex flex-col items-center">
-      <svg
-        className="animate-spin h-12 w-12 text-indigo-500"
-        xmlns="http://www.w3.org/2000/svg"
-        fill="none"
-        viewBox="0 0 24 24"
-      >
-        <circle
-          className="opacity-25"
-          cx="12"
-          cy="12"
-          r="10"
-          stroke="currentColor"
-          strokeWidth="4"
-        ></circle>
-        <path
-          className="opacity-75"
-          fill="currentColor"
-          d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
-        ></path>
-      </svg>
-      <div className="mt-3 text-sm text-slate-700">{message}</div>
-    </div>
-  </div>
-);
+import PageLoader from "@/components/ui/PageLoader";
+import StationDistributionPreview, {
+  type StationData,
+} from "@/components/inventory/StationPreview";
 
 export default function Dashboard() {
   const { user, loading: userLoading } = useUser();
@@ -69,6 +42,10 @@ export default function Dashboard() {
 
   const [isLoadingAdminData, setIsLoadingAdminData] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+
+  // Implementa variables separadas de estado para cada tarjeta
+  const [showInventoryPreview, setShowInventoryPreview] = useState(false);
+  const [showLowStockPreview, setShowLowStockPreview] = useState(false);
 
   const { dashboardData, fetchDashboard, loading } = useInventories();
 
@@ -168,6 +145,17 @@ export default function Dashboard() {
     }));
   };
 
+  // Función de navegación para las estaciones
+  const handleStationClick = (
+    stationId: number,
+    stationName: string,
+    isLowStock?: boolean
+  ) => {
+    // Redirigir a la página de inventario filtrada por estación usando el enfoque de 'mode'
+    const lowStockParam = isLowStock ? "&lowStock=true" : "";
+    window.location.href = `/inventory?mode=station-filter&stationId=${stationId}${lowStockParam}`;
+  };
+
   // Renderizado condicional basado en el rol del usuario
   if (user?.isSuperAdmin) {
     return (
@@ -191,7 +179,7 @@ export default function Dashboard() {
                 ${
                   isLoadingAdminData
                     ? "bg-gray-400 cursor-not-allowed"
-                    : "bg-navy hover:brightness-90"
+                    : "bg-navy-700 hover:brightness-90"
                 }`}
             >
               {isLoadingAdminData ? (
@@ -367,7 +355,7 @@ export default function Dashboard() {
               ${
                 isRefreshing
                   ? "bg-gray-400 cursor-not-allowed"
-                  : "bg-navy hover:brightness-90"
+                  : "bg-navy-700 hover:brightness-90"
               }`}
           >
             {isRefreshing ? (
@@ -411,6 +399,26 @@ export default function Dashboard() {
             subtitle="Items in inventory"
             icon={<FaBoxOpen className="text-blue-500" size={20} />}
             className="bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200"
+            showDetails={true}
+            isContentVisible={showInventoryPreview}
+            onClick={() => {
+              setShowInventoryPreview(!showInventoryPreview);
+              setShowLowStockPreview(false); // Cerrar el otro preview
+            }}
+            hoverContent={
+              dashboardData?.stationInventory &&
+              dashboardData.stationInventory.length > 0 &&
+              showInventoryPreview ? ( // Solo mostrar si showInventoryPreview es true
+                <StationDistributionPreview
+                  stations={dashboardData.stationInventory as StationData[]}
+                  onStationClick={handleStationClick}
+                  title="Inventory by Station"
+                  showOnlyActive={true}
+                  filterByLowStock={false}
+                  onClose={() => setShowInventoryPreview(false)}
+                />
+              ) : undefined
+            }
           />
 
           <SummaryCard
@@ -439,13 +447,30 @@ export default function Dashboard() {
 
           <SummaryCard
             title="Low Stock Items"
-            value={Object.values(dashboardData?.categories || {}).reduce(
-              (total, category) => total + (category.lowStockItems || 0),
-              0
-            )}
+            value={dashboardData?.summary.totalLowStockItems || 0}
             subtitle="Needs attention"
             icon={<FaExclamationTriangle className="text-red-500" size={20} />}
             className="bg-gradient-to-br from-red-50 to-red-100 border-red-200"
+            showDetails={true}
+            isContentVisible={showLowStockPreview}
+            onClick={() => {
+              setShowLowStockPreview(!showLowStockPreview);
+              setShowInventoryPreview(false); // Cerrar el otro preview
+            }}
+            hoverContent={
+              dashboardData?.stationInventory &&
+              dashboardData.stationInventory.length > 0 &&
+              showLowStockPreview ? ( // Solo mostrar si showLowStockPreview es true
+                <StationDistributionPreview
+                  stations={dashboardData.stationInventory as StationData[]}
+                  onStationClick={handleStationClick}
+                  title="Low Stock by Station"
+                  showOnlyActive={false}
+                  filterByLowStock={true}
+                  onClose={() => setShowLowStockPreview(false)}
+                />
+              ) : undefined
+            }
           />
         </div>
 
@@ -453,7 +478,10 @@ export default function Dashboard() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
           {/* Gráfico 1: Distribución de inventario por estado */}
           {dashboardData?.statusDistribution && (
-            <InventoryStatusChart data={dashboardData.statusDistribution} />
+            <InventoryStatusChart
+              data={dashboardData.statusDistribution}
+              stationData={dashboardData.stationInventory}
+            />
           )}
 
           {/* Gráfico 2: Distribución por estación */}

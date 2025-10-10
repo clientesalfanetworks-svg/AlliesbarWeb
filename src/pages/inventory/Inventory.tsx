@@ -148,6 +148,7 @@ export default function Inventory() {
     currentFilters.activatePaginated
   ]);
 
+  // Modifica este efecto que maneja los parámetros de la URL
   useEffect(() => {
     const searchParams = new URLSearchParams(location.search);
     if (searchParams.get("openAddBottle") === "true") {
@@ -162,6 +163,54 @@ export default function Inventory() {
         : location.pathname;
 
       // Reemplazar la URL sin el parámetro, sin añadir una nueva entrada al historial
+      window.history.replaceState({}, "", newPath);
+    }
+    
+    // Manejar filtro de estación desde el Dashboard
+    if (searchParams.get("mode") === "station-filter") {
+      const stationId = searchParams.get("stationId");
+      const lowStockParam = searchParams.get("lowStock");
+      
+      // Determinar si debemos aplicar el filtro lowStock
+      const applyLowStock = lowStockParam === "true";
+      if (stationId) {
+        // Preparamos los nuevos filtros
+        const newFilters = {
+          id_station: parseInt(stationId),
+          page: 1,
+          limit: 10,
+          lowStock: applyLowStock // Añadimos el filtro lowStock basado en el parámetro URL
+        };
+        
+        // Actualizamos los filtros
+        updateFilters(newFilters);
+        
+        // IMPORTANTE: Llamamos directamente a fetchPaginatedInventories con los nuevos filtros
+        // para que se actualice inmediatamente sin esperar al efecto
+        fetchPaginatedInventories(newFilters);
+        
+        // Opcional: actualizar la URL para quitar los parámetros de filtro
+        const newPath = location.pathname;
+        window.history.replaceState({}, "", newPath);
+      }
+    }
+    // Verificar si hay un filtro de lowStock directo (sin station-filter)
+    else if (searchParams.get("lowStock") === "true") {
+      // Aplicar solo el filtro de lowStock
+      const newFilters = {
+        page: 1,
+        limit: 10,
+        lowStock: true
+      };
+      
+      // Actualizamos los filtros
+      updateFilters(newFilters);
+      
+      // Llamamos a fetchPaginatedInventories inmediatamente
+      fetchPaginatedInventories(newFilters);
+      
+      // Opcional: actualizar la URL
+      const newPath = location.pathname;
       window.history.replaceState({}, "", newPath);
     }
   }, [location.search]);
@@ -185,6 +234,7 @@ export default function Inventory() {
 
   const handlePageChange = (page: number) => {
     updateFilters({ page });
+    fetchPaginatedInventories({ ...currentFilters, page });
   };
 
   const columns = [
@@ -332,7 +382,9 @@ export default function Inventory() {
     }, [])
     .sort((a, b) => a.name.localeCompare(b.name));
 
+  // Añadir el nuevo filtro lowStock a la lista de configuraciones de filtro
   const inventoryFilterConfigs: FilterConfig[] = [
+    // Los filtros existentes...
     {
       key: "status",
       type: "select",
@@ -348,6 +400,7 @@ export default function Inventory() {
       ],
       width: "w-full",
     },
+    // Otros filtros existentes...
     {
       key: "id_bottle",
       type: "select",
@@ -379,6 +432,15 @@ export default function Inventory() {
       icon: <FaCalendarAlt />,
       width: "w-full",
     },
+    {
+      key: "lowStock",
+      type: "toggle",
+      label: "Show Low Stock Only",
+      defaultValue: false,
+      description: "Filter to show only items with low stock levels",
+      width: "w-full",
+    },
+    
   ];
 
   const handleFiltersChange = (newFilters: any) => {
@@ -436,6 +498,7 @@ export default function Inventory() {
                 id_station: currentFilters.id_station,
                 discharge_date: currentFilters.discharge_date,
                 sortBy: currentFilters.sortBy,
+                lowStock: currentFilters.lowStock, // Añadir aquí
               }}
               onFiltersChange={handleFiltersChange}
               onApplyFilters={applyFilters}
