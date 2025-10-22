@@ -20,7 +20,6 @@ const SupplierSearch: React.FC<SupplierSearchProps> = ({
   setStatusFilter,
   countryFilter,
   setCountryFilter,
-  sortOption,
   setSortOption,
   supplierCountries,
 }) => {
@@ -65,22 +64,6 @@ const SupplierSearch: React.FC<SupplierSearchProps> = ({
             <option value="">All Status</option>
             <option value="active">Active</option>
             <option value="inactive">Inactive</option>
-          </select>
-        </div>
-
-        {/* Sort option */}
-        <div className="w-full md:w-1/6">
-          <select
-            value={sortOption}
-            onChange={(e) => setSortOption(e.target.value)}
-            className="w-full p-2 rounded-lg border border-gray-300 focus:ring-accent focus:border-accent"
-          >
-            <option value="name-asc">Name (A-Z)</option>
-            <option value="name-desc">Name (Z-A)</option>
-            <option value="country-asc">Country (A-Z)</option>
-            <option value="country-desc">Country (Z-A)</option>
-            <option value="createdAt-desc">Date (Newest)</option>
-            <option value="createdAt-asc">Date (Oldest)</option>
           </select>
         </div>
       </div>

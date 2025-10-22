@@ -14,6 +14,8 @@ import { ClientProvider } from "./ClientContext";
 import { EventsProvider } from "./EventContext";
 import { ConfigurationProvider } from "./ConfigurationContext";
 import { SuppliersProvider } from "./SupplierContext";
+import { SuppliesProvider } from "./SuppliesContext";
+import { CocktailProvider } from "./CocktailContext";
 
 export enum Feature {
   SENSOR = "sensor",
@@ -31,6 +33,8 @@ export enum Feature {
   EVENT = "event",
   CONFIGURATION = "configuration",
   SUPPLIERS = "suppliers",
+  SUPPLIES = "supplies",
+  COCKTAIL = "cocktail",
 }
 
 type FeatureType = Feature;
@@ -88,6 +92,12 @@ export function LayeredProviders({
         break;
       case Feature.EVENT:
         content = <EventsProvider>{content}</EventsProvider>;
+        break;
+      case Feature.SUPPLIES:
+        content = <SuppliesProvider>{content}</SuppliesProvider>;
+        break;
+      case Feature.COCKTAIL:
+        content = <CocktailProvider>{content}</CocktailProvider>;
         break;
       case Feature.STATION:
         content = <StationProvider>{content}</StationProvider>;
