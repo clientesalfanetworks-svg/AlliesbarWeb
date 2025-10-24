@@ -9,8 +9,8 @@ export default function ConfirmDialog({ isOpen, onClose, onConfirm, message }: C
     if (!isOpen) return null;
 
     return (
-        <div className="absolute z-50 inset-0 bg-gray-900/60 overflow-y-auto h-full w-full px-4 ">
-            <div className="relative top-40 mx-auto shadow-xl rounded-md bg-white max-w-md">
+        <div className="fixed z-50 inset-0 bg-gray-900/60 flex items-center justify-center px-4">
+            <div className="shadow-xl rounded-md bg-white max-w-md w-full">
 
                 <div className="flex justify-end p-2">
                     <button onClick={onClose} type="button"

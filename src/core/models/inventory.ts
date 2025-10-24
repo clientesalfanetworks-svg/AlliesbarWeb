@@ -91,7 +91,7 @@ export interface DashboardData {
 export interface FilterInventoryDto {
   id_bottle?: number;
   id_station?: number;
-  status?: string;
+  status?: InventoryStatus | string;
   statusCount?: StatusCount;
   category?: CategoryBottleClient;
   discharge_date?: string;

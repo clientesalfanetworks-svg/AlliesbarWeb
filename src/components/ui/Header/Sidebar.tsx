@@ -17,20 +17,19 @@ import {
   FaUsersCog,
   FaChartPie,
   FaChevronDown,
-  FaQrcode,
   FaTruckLoading,
   FaExternalLinkAlt,
   FaExchangeAlt,
   FaTimesCircle,
   FaSmile,
   FaRuler,
+  FaCashRegister,
 } from "react-icons/fa";
 import type { IconType } from "react-icons";
 import { useUser } from "@/hooks/useUser";
 import { GrShieldSecurity } from "react-icons/gr";
 import type { Permission } from "@/core/models/permission";
 import { MdDelete } from "react-icons/md";
-
 
 // Definir interfaces para los tipos
 interface MenuItem {
@@ -400,7 +399,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
           icon: FaRuler,
           permissions: [{ action: "read", resource: "inventory" }],
         },
-          {
+        {
           name: "Empty",
           path: "/checkout?mode=empty",
           icon: MdDelete,
@@ -532,6 +531,31 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
       ],
     },
     {
+      title: "Point of Sale",
+      icon: FaCashRegister,
+      permissions: [],
+      items: [
+        {
+          name: "Supplies",
+          path: "/supplies",
+          icon: FaBoxOpen,
+          permissions: [],
+        },
+        {
+          name: "Cocktails",
+          path: "/cocktail",
+          icon: FaWineBottle,
+          permissions: [],
+        },
+        {
+          name: "Sales",
+          path: "/sales",
+          icon: FaTag,
+          permissions: [],
+        },
+      ],
+    },
+    {
       title: "Reports",
       icon: FaChartPie,
       permissions: [
@@ -608,7 +632,11 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
               </a>
             </div>
           )}
-          {hasAccess(userPermissions, dashboardItem.permissions, isSuperAdmin) && (
+          {hasAccess(
+            userPermissions,
+            dashboardItem.permissions,
+            isSuperAdmin
+          ) && (
             <Link
               to={dashboardItem.path}
               onClick={onClose}
@@ -620,7 +648,9 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
             >
               <dashboardItem.icon
                 className={`mr-3 ${
-                  currentPath === dashboardItem.path ? "text-white" : "text-amber-400"
+                  currentPath === dashboardItem.path
+                    ? "text-white"
+                    : "text-amber-400"
                 }`}
               />
               <span className="font-medium">{dashboardItem.name}</span>

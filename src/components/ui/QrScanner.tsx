@@ -17,44 +17,72 @@ const QrScanner: React.FC<QrScannerModalProps> = ({
   matcher = /bottles\/(\d+)/,
 }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [error, setError] = useState<string | null>(null);
   const controlsRef = useRef<IScannerControls | null>(null);
+  const codeReaderRef = useRef<BrowserQRCodeReader | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  // Limpieza total de cámara y ZXing
+  const stopAll = () => {
+    try { controlsRef.current?.stop(); } catch {}
+    try {
+      const s = streamRef.current ?? (videoRef.current?.srcObject as MediaStream | null);
+      if (s) s.getTracks().forEach((t) => { try { t.stop(); } catch {} });
+    } catch {}
+    try { if (videoRef.current) videoRef.current.srcObject = null; } catch {}
+    controlsRef.current = null;
+    codeReaderRef.current = null;
+    streamRef.current = null;
+  };
 
   useEffect(() => {
     if (!open) return;
+
     setError(null);
-    const codeReader = new BrowserQRCodeReader();
-    codeReader.decodeFromVideoDevice(
-      undefined,
-      videoRef.current!,
-      (result, err, controls) => {
-        controlsRef.current = controls;
-        if (result) {
-          // Example QR: allies-bar://bottles/2
-          const match = result.getText().match(matcher);
-          if (match) {
-            controls.stop();
-            onResult(match[1]);
-          } else {
-            setError("Invalid QR code format");
-          }
+    codeReaderRef.current = new BrowserQRCodeReader();
+
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
+      .then((stream) => {
+        streamRef.current = stream;
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          videoRef.current.play().catch(() => {});
         }
-        if (err && !(err instanceof DOMException)) {
-          // Filtrar errores normales de ZXing
-          if (
-            err.name !== "NotFoundException2" &&
-            err.name !== "ChecksumException2" &&
-            err.name !== "FormatException2"
-          ) {
-            setError("QR scan error");
+        codeReaderRef.current?.decodeFromVideoElement(
+          videoRef.current!,
+          (result, err, controls) => {
+            controlsRef.current = controls;
+            if (result) {
+              const match = result.getText().match(matcher as unknown as RegExp);
+              if (match) {
+                stopAll();
+                onResult(match[1]);
+              } else {
+                setError("Invalid QR code format");
+              }
+            }
+            if (err && !(err instanceof DOMException)) {
+              // Silenciar error de play interrumpido
+              if ((err as any)?.name === "AbortError") return;
+              const name = (err as any)?.name;
+              if (name !== "NotFoundException2" && name !== "ChecksumException2" && name !== "FormatException2") {
+                setError("QR scan error");
+              }
+            }
           }
-        }
-      },
-    );
+        );
+      })
+      .catch(() => setError("Camera access denied or not available"));
+
     return () => {
-      controlsRef.current?.stop();
+      stopAll();
     };
-  }, [open, onResult]);
+  }, [open, matcher, onResult]);
+
+  const handleClose = () => {
+    stopAll();
+    onClose();
+  };
 
   if (!open) return null;
   return (
@@ -68,7 +96,7 @@ const QrScanner: React.FC<QrScannerModalProps> = ({
             <h2 className="text-xl font-bold text-white">Scan QR Code</h2>
           </div>
           <button
-            onClick={onClose}
+            onClick={handleClose}
             className="text-white hover:text-gray-200 text-2xl font-bold focus:outline-none"
           >
             ×
@@ -93,6 +121,7 @@ const QrScanner: React.FC<QrScannerModalProps> = ({
             className="w-full h-64 bg-black rounded mb-4 object-cover"
             autoPlay
             muted
+            playsInline
           />
           {/* Overlay de recuadro para escanear */}
           <div
@@ -112,7 +141,7 @@ const QrScanner: React.FC<QrScannerModalProps> = ({
         )}
         <div className="w-full flex justify-end px-6 pb-4 pt-2">
           <button
-            onClick={onClose}
+            onClick={handleClose}
             className="px-4 py-2 bg-navy-700 text-white rounded hover:bg-navy-800 font-medium"
           >
             Cancel
