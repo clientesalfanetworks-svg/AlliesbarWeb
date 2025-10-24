@@ -11,9 +11,11 @@ import { Toast } from "../ui/Toast";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import PointSaleGridItem from "./PointSaleGridItem";
 import PointSaleDetail from "./PointSaleDetail";
+import { useStations } from "@/context/StationContext";
 
 const PointSaleManager: React.FC = () => {
   const manager = usePointSaleManager();
+  const { stations, fetchStations } = useStations();
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [toastType, setToastType] = useState<"success" | "error">("success");
@@ -26,6 +28,7 @@ const PointSaleManager: React.FC = () => {
   const [isDetailOpen, setIsDetailOpen] = useState(false);
 
   useEffect(() => {
+    fetchStations();
     manager.refreshData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -281,6 +284,9 @@ const PointSaleManager: React.FC = () => {
               setTaxPresent={manager.setTaxPresent}
               sortOption={manager.sortOption}
               setSortOption={manager.setSortOption}
+              stationId={manager.stationId}
+              setStationId={manager.setStationId}
+              stations={stations}
             />
           </div>
 
