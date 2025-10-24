@@ -27,6 +27,7 @@ import Client from "./pages/client/Client";
 import Suppliers from "./pages/suppliers/Suppliers";
 import Supplies from "./pages/supplies/Supplies";
 import Cocktail from "./pages/cocktail/Cocktail";
+import PointSale from "./pages/point-sale/PointSale";
 
 function App() {
   const { user } = useUser();
@@ -167,6 +168,24 @@ function App() {
                   ]}
                 >
                   <Cocktail />
+                </LayeredProviders>
+              }
+            />
+
+            <Route
+              path="/sales"
+              element={
+                <LayeredProviders
+                  features={[
+                    Feature.COCKTAIL,
+                    Feature.POINT_SALE,
+                    Feature.BOTTLES_CLIENT,
+                    Feature.STATION,
+                    Feature.INVENTORY,
+                    Feature.SUPPLIES
+                  ]}
+                >
+                  <PointSale />
                 </LayeredProviders>
               }
             />

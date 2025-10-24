@@ -1,5 +1,5 @@
 export interface Station {
-  id?: number;
+  id: number;
   type: string;
   id_user: number;
   shedule: string;
