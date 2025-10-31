@@ -1,8 +1,23 @@
 import React from "react";
-import { FaTimes, FaSearch, FaFileAlt, FaTag, FaInfoCircle, FaUser, FaCalendarAlt, FaTrashAlt } from "react-icons/fa";
+import {
+  FaTimes,
+  FaSearch,
+  FaFileAlt,
+  FaTag,
+  FaInfoCircle,
+  FaUser,
+  FaCalendarAlt,
+  FaTrashAlt,
+} from "react-icons/fa";
 import { ReportType } from "@/hooks/useReportsExports";
-import { bottleCategories, bottleTypes, StatusCount } from "@/core/models/bottle";
+import {
+  bottleCategories,
+  bottleTypes,
+  StatusCount,
+} from "@/core/models/bottle";
 import { PqrStatus } from "@/core/models/pqr";
+import {  PaymentMethodLabels } from "@/core/models/point-sale";
+import type { Station } from "@/core/models/station";
 
 interface ReportFiltersProps {
   reportType: ReportType;
@@ -13,6 +28,7 @@ interface ReportFiltersProps {
   isLoading: boolean;
   isSuperAdmin?: boolean;
   userClientId?: string | number | null;
+  stations: Station[];
 }
 
 export const ReportFilters: React.FC<ReportFiltersProps> = ({
@@ -22,6 +38,7 @@ export const ReportFilters: React.FC<ReportFiltersProps> = ({
   onFilterChange,
   onDateRangeChange,
   isLoading,
+  stations,
 }) => {
   const [invoiceInput, setInvoiceInput] = React.useState<string>(
     currentFilters?.invoice_number || ""
@@ -42,7 +59,7 @@ export const ReportFilters: React.FC<ReportFiltersProps> = ({
   // Helper para mostrar label legible para cada filtro
   const getFilterLabel = (key: string, value: any) => {
     if (!value && value !== 0 && value !== false) return null;
-    
+
     switch (key) {
       case "search":
         return `Search: "${value}"`;
@@ -54,7 +71,7 @@ export const ReportFilters: React.FC<ReportFiltersProps> = ({
         return `Type: ${bottleTypes[value] || value}`;
       case "statusCount":
         // Agregar etiquetas legibles para el stock status
-        switch(value) {
+        switch (value) {
           case StatusCount.IN_STOCK:
             return "Stock Status: In Stock";
           case StatusCount.LOW:
@@ -130,7 +147,7 @@ export const ReportFilters: React.FC<ReportFiltersProps> = ({
 
   const renderActiveFilters = () => {
     if (!currentFilters) return null;
-    
+
     const activeFilters = Object.entries(currentFilters).filter(
       ([key, value]) =>
         value !== undefined &&
@@ -140,7 +157,7 @@ export const ReportFilters: React.FC<ReportFiltersProps> = ({
     );
 
     const hasDateFilter = dateRange.start || dateRange.end;
-    
+
     if (activeFilters.length === 0 && !hasDateFilter) return null;
 
     return (
@@ -150,7 +167,7 @@ export const ReportFilters: React.FC<ReportFiltersProps> = ({
             const label = getFilterLabel(key, value);
             if (!label) return null;
             const Icon = iconForFilter(key);
-            
+
             return (
               <span
                 key={key}
@@ -169,7 +186,7 @@ export const ReportFilters: React.FC<ReportFiltersProps> = ({
               </span>
             );
           })}
-          
+
           {hasDateFilter && (
             <span className="inline-flex items-center bg-emerald-50 text-emerald-800 text-sm font-medium px-3 py-1 rounded-full shadow-sm">
               <FaCalendarAlt className="w-3 h-3 mr-2 text-emerald-600" />
@@ -190,14 +207,15 @@ export const ReportFilters: React.FC<ReportFiltersProps> = ({
             </span>
           )}
         </div>
-        
+
         {(activeFilters.length > 0 || hasDateFilter) && (
           <button
             onClick={clearAllFilters}
             disabled={isLoading}
             className="inline-flex items-center text-sm text-gray-600 hover:text-gray-800 hover:underline transition-colors"
           >
-            <FaTrashAlt className="w-4 h-4 mr-2 text-gray-500" /> Clear all filters
+            <FaTrashAlt className="w-4 h-4 mr-2 text-gray-500" /> Clear all
+            filters
           </button>
         )}
       </div>
@@ -636,6 +654,184 @@ export const ReportFilters: React.FC<ReportFiltersProps> = ({
     </div>
   );
 
+  const renderPointSaleFilters = () => (
+    <div className="space-y-4">
+      {/* Cliente */}
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">
+          Client
+        </label>
+        <input
+          type="text"
+          className="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-accent focus:border-accent block w-full p-2.5"
+          placeholder="Search by client name..."
+          value={currentFilters.client || ""}
+          onChange={(e) =>
+            onFilterChange({ client: e.target.value || undefined })
+          }
+          disabled={isLoading}
+        />
+      </div>
+
+      {/* Método de pago */}
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">
+          Payment Method
+        </label>
+        <select
+          className="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-accent focus:border-accent block w-full p-2.5"
+          value={currentFilters.payment_method || ""}
+          onChange={(e) =>
+            onFilterChange({ payment_method: e.target.value || undefined })
+          }
+          disabled={isLoading}
+        >
+          <option value="">All Methods</option>
+          {Object.entries(PaymentMethodLabels).map(([key, label]) => (
+            <option key={key} value={key}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* ¿Incluye impuesto? */}
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">
+          Tax Included
+        </label>
+        <select
+          className="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-accent focus:border-accent block w-full p-2.5"
+          value={
+            currentFilters.taxPresent === undefined
+              ? ""
+              : currentFilters.taxPresent
+              ? "true"
+              : "false"
+          }
+          onChange={(e) =>
+            onFilterChange({
+              taxPresent:
+                e.target.value === "" ? undefined : e.target.value === "true",
+            })
+          }
+          disabled={isLoading}
+        >
+          <option value="">All</option>
+          <option value="true">With Tax</option>
+          <option value="false">No Tax</option>
+        </select>
+      </div>
+
+      {/* Estación */}
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">
+          Station
+        </label>
+        <select
+          className="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-accent focus:border-accent block w-full p-2.5"
+          value={currentFilters.id_station || ""}
+          onChange={(e) =>
+            onFilterChange({
+              id_station: e.target.value ? Number(e.target.value) : undefined,
+            })
+          }
+          disabled={isLoading}
+        >
+          <option value="">All Stations</option>
+          {stations?.map((station) => (
+            <option key={station.id} value={station.id}>
+              {station.type}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* Total mínimo */}
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">
+          Min Total
+        </label>
+        <input
+          type="number"
+          className="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-accent focus:border-accent block w-full p-2.5"
+          placeholder="Min total"
+          value={currentFilters.totalMin ?? ""}
+          onChange={(e) =>
+            onFilterChange({
+              totalMin: e.target.value ? Number(e.target.value) : undefined,
+            })
+          }
+          disabled={isLoading}
+          min={0}
+        />
+      </div>
+
+      {/* Total máximo */}
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">
+          Max Total
+        </label>
+        <input
+          type="number"
+          className="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-accent focus:border-accent block w-full p-2.5"
+          placeholder="Max total"
+          value={currentFilters.totalMax ?? ""}
+          onChange={(e) =>
+            onFilterChange({
+              totalMax: e.target.value ? Number(e.target.value) : undefined,
+            })
+          }
+          disabled={isLoading}
+          min={0}
+        />
+      </div>
+
+      {/* Buscar */}
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">
+          Search
+        </label>
+        <input
+          type="text"
+          className="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-accent focus:border-accent block w-full p-2.5"
+          placeholder="Search by client, bottle, cocktail..."
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+          onKeyPress={(e) => {
+            if (e.key === "Enter") {
+              onFilterChange({ search: searchInput.trim() || undefined });
+            }
+          }}
+          disabled={isLoading}
+        />
+        <div className="flex gap-2 mt-2">
+          <button
+            className="bg-accent text-white px-4 py-2 rounded-lg text-sm disabled:opacity-70"
+            onClick={() =>
+              onFilterChange({ search: searchInput.trim() || undefined })
+            }
+            disabled={isLoading}
+          >
+            Search
+          </button>
+          {searchInput && (
+            <button
+              className="flex items-center px-3 py-2 text-sm text-gray-600 hover:text-gray-800"
+              onClick={() => {
+                setSearchInput("");
+                onFilterChange({ search: undefined });
+              }}
+              disabled={isLoading}
+            >
+              <FaTimes className="mr-1" /> Clear
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
   const getFilterContent = () => {
     switch (reportType) {
       case ReportType.INVENTORY:
@@ -650,6 +846,8 @@ export const ReportFilters: React.FC<ReportFiltersProps> = ({
         return renderPqrFilters();
       case ReportType.CATALOG:
         return renderCatalogFilters();
+      case ReportType.POINTSALE: // 👈 AGREGA ESTE CASO
+        return renderPointSaleFilters();
       default:
         return (
           <div className="text-gray-500 text-sm">

@@ -7,6 +7,7 @@ import { useUser } from '@/hooks/useUser';
 import { useUserData } from '@/hooks/useUserData';
 import { exportToExcel as exportToExcelUtil } from '@/lib/utils/reports/excel';
 import { exportToPdf as exportPdfUtil } from '@/lib/utils/reports/pdf';
+import { usePointSales } from "@/context/PointSaleContext";
 
 export enum ReportType {
   INVENTORY = "inventory",
@@ -15,6 +16,7 @@ export enum ReportType {
   CLIENT = "client",
   PQR = "pqr",
   CATALOG = "catalog",
+  POINTSALE = "pointsale",
 }
 
 export type ExportFormat = "pdf" | "excel";
@@ -28,32 +30,35 @@ export function useReportExport() {
 
   // Contextos
   const {
-    loading: inventoryLoading,
-    error: inventoryError,
     fetchPaginatedInventories,
     inventories,
     pagination: inventoryPagination,
   } = useInventories();
 
+
+
   const {
-    loading: clientLoading,
     fetchPaginatedClients,
     clients,
     pagination: clientPagination,
   } = useClients();
 
   const {
-    loading: pqrLoading,
     fetchPaginatedPqrs,
     pqrs,
   } = usePqr();
 
   const {
-    loading: catalogLoading,
     bottles,
     refreshData: refreshCatalog,
     pagination: catalogPagination,
   } = useBottlesCatalog();
+
+  const {
+    fetchPaginatedPointSales,
+    pointSales,
+    pagination: pointSalePagination,
+  } = usePointSales();
 
   // Estado para la configuración de exportación
   const [selectedReport, setSelectedReport] = useState<ReportType>(
@@ -105,6 +110,10 @@ export function useReportExport() {
         items = bottles || [];
         pagination = catalogPagination || {};
         break;
+      case ReportType.POINTSALE:
+        items = pointSales || [];
+        pagination = pointSalePagination || {};
+        break;
       default:
         items = [];
         pagination = {};
@@ -117,22 +126,36 @@ export function useReportExport() {
     };
 
     return { items, pagination: normalizedPagination };
-  }, [inventories, inventoryPagination, clients, clientPagination, pqrs, bottles, catalogPagination]);
+  }, [inventories, inventoryPagination, clients, clientPagination, pqrs, bottles, catalogPagination, pointSales, pointSalePagination]);
 
   // Efecto para sincronizar datos cuando cambian los contextos
   useEffect(() => {
     if (!isInitialized) return;
 
-    // Solo actualizar si los datos corresponden al reporte actual
+    // Siempre sincroniza los datos del contexto con el estado local
+    const { items, pagination } = getDataFromContext(selectedReport);
+    setReportData(items);
+    setReportPagination(pagination);
+
+    // Si estabas cargando, termina el loading
     if (currentLoadingReport.current === selectedReport) {
-      const { items, pagination } = getDataFromContext(selectedReport);
-      setReportData(items);
-      setReportPagination(pagination);
       setReportLoading(false);
       currentLoadingReport.current = null;
     }
-  }, [selectedReport, inventories, inventoryPagination, clients, clientPagination,
-    pqrs, bottles, catalogPagination, isInitialized, getDataFromContext]);
+  }, [
+    selectedReport,
+    inventories,
+    inventoryPagination,
+    clients,
+    clientPagination,
+    pqrs,
+    bottles,
+    catalogPagination,
+    pointSales,
+    pointSalePagination,
+    isInitialized,
+    getDataFromContext
+  ]);
 
   // Función para cargar datos según el tipo de reporte
   const loadReportData = useCallback(async (reportType: ReportType, filters: any = {}) => {
@@ -155,7 +178,8 @@ export function useReportExport() {
       // Auto-añadir clientId para usuarios no-admin en reportes de inventario
       if (!isSuperAdmin && userClientId &&
         [ReportType.INVENTORY, ReportType.INCOMING, ReportType.INVOICE].includes(reportType)) {
-        baseFilters.clientId = userClientId; }
+        baseFilters.clientId = userClientId;
+      }
       switch (reportType) {
         case ReportType.INVENTORY:
         case ReportType.INCOMING:
@@ -170,11 +194,19 @@ export function useReportExport() {
           break;
         case ReportType.CATALOG:
           // Para catálogo, ser más específico con los parámetros
-        await refreshCatalog({
+          await refreshCatalog({
             activatePaginated: false,
             page: 1,
             limit: 50000,
             filters: baseFilters, // Los filtros deben ir dentro de 'filters'
+          });
+          break;
+        case ReportType.POINTSALE:
+          await fetchPaginatedPointSales({
+            ...filters,
+            activatePaginated: false,
+            page: 1,
+            limit: 9999,
           });
           break;
       }
@@ -185,7 +217,7 @@ export function useReportExport() {
           const { items } = getDataFromContext(reportType);
           // Si solo se cargaron 20 elementos en catalog, intentar recargar
           if (reportType === ReportType.CATALOG && items.length === 20) {
-             // Retry con parámetros más explícitos
+            // Retry con parámetros más explícitos
             refreshCatalog({
               activatePaginated: false,
               page: 1,
@@ -205,7 +237,7 @@ export function useReportExport() {
       currentLoadingReport.current = null;
     }
   }, [fetchPaginatedInventories, fetchPaginatedClients, fetchPaginatedPqrs, refreshCatalog,
-    isSuperAdmin, userClientId, getDataFromContext]);
+    isSuperAdmin, userClientId, getDataFromContext, fetchPaginatedPointSales]);
 
   // Efecto de inicialización
   useEffect(() => {
@@ -294,8 +326,8 @@ export function useReportExport() {
 
   // Exportar a Excel
   const exportToExcel = useCallback((data: any[], title: string) => {
-    return exportToExcelUtil(data, title, { 
-      getDisplayName, 
+    return exportToExcelUtil(data, title, {
+      getDisplayName,
       getLogo,
       groupType: reportGroupType
     });
@@ -303,7 +335,7 @@ export function useReportExport() {
 
   // Exportar a PDF mejorado
   const exportToPdf = useCallback(async (data: any[], title: string, options: any, reportType: ReportType) => {
-    return exportPdfUtil(data, title, options, reportType);
+    return exportPdfUtil(data, title, options);
   }, []);
 
   // Manejar la exportación
@@ -420,6 +452,26 @@ export function useReportExport() {
           }));
           reportTitle = "Catalog Report";
           break;
+        case ReportType.POINTSALE:
+          if (reportGroupType === "grouped") {
+            dataToExport = createGroupedPointSaleData(reportData);
+            reportTitle = "Grouped Point Sale Report";
+          } else {
+            dataToExport = reportData.map((item) => ({
+              ID: item.id,
+              Client: item.client,
+              Payment: item.payment_method,
+              Total: `$${item.total}`,
+              Tax: item.tax > 0 ? "Yes" : "No",
+              Station: item.id_station,
+              User: item.user?.name || "",
+              Date: item.cretedAt ? new Date(item.cretedAt).toLocaleDateString() : "",
+              Bottles: item.DetailtPointSaleInventory?.map((d: any) => d.inventory?.bottle?.name).join(", "),
+              Cocktails: item.DetailtPointSaleCocktail?.map((d: any) => d.cocktailMenu?.name).join(", "),
+            }));
+            reportTitle = "Point Sale Report";
+          }
+          break;
       }
 
       if (exportFormat === "excel") {
@@ -434,13 +486,13 @@ export function useReportExport() {
           : dataToExport?.groups ?? [];
 
         await exportToPdf(
-          exportData, 
-          reportTitle, 
-          { 
-            getLogo, 
-            getDisplayName, 
+          exportData,
+          reportTitle,
+          {
+            getLogo,
+            getDisplayName,
             groupType: reportGroupType
-          }, 
+          },
           selectedReport
         );
       }
@@ -694,13 +746,61 @@ export function useReportExport() {
     return { groups };
   }, []);
 
-  // Calcular loading total
-  const loading = reportLoading || inventoryLoading || clientLoading || pqrLoading || catalogLoading;
-  // Usar error del reporte o del contexto correspondiente
-  const error = reportError || inventoryError;
+  const createGroupedPointSaleData = useCallback((pointSaleData: any[]) => {
+    // Agrupar por botella
+    const groupedByBottleId: Record<string, {
+      count: number;
+      totalSale: number;
+      clients: Set<string>;
+      stations: Set<number>;
+      bottle: any;
+    }> = {};
+
+    pointSaleData.forEach(sale => {
+      // Recorre cada detalle de inventario vendido en la venta
+      (sale.DetailtPointSaleInventory || []).forEach((detail: any) => {
+        const bottle = detail.inventory?.bottle;
+        if (!bottle) return;
+        const bottleId = bottle.id.toString();
+
+        if (!groupedByBottleId[bottleId]) {
+          groupedByBottleId[bottleId] = {
+            count: 0,
+            totalSale: 0,
+            clients: new Set(),
+            stations: new Set(),
+            bottle,
+          };
+        }
+        groupedByBottleId[bottleId].count += detail.quantity || 1;
+        groupedByBottleId[bottleId].totalSale += detail.inventory?.sale_price || 0;
+        groupedByBottleId[bottleId].clients.add(sale.client);
+        groupedByBottleId[bottleId].stations.add(detail.inventory?.id_station);
+      });
+    });
+
+    // Formatea los grupos para exportar
+    const groups = Object.entries(groupedByBottleId).map(([bottleId, group]) => ({
+      header: `${group.bottle.name} (${group.bottle.brand || ""})`,
+      count: group.count,
+      items: [{
+        "Bottle ID": bottleId,
+        "Name": group.bottle.name,
+        "Brand": group.bottle.brand || "N/A",
+        "Type": group.bottle.type || "N/A",
+        "Category": group.bottle.category || "N/A",
+        "Total Sold": group.count,
+        "Total Sale": `$${group.totalSale.toFixed(2)}`,
+        "Clients": Array.from(group.clients).join(", "),
+        "Stations": Array.from(group.stations).join(", "),
+      }]
+    }));
+
+    return { groups };
+  }, []);
 
   // Función para determinar si mostrar opción de grupo basado en el tipo de reporte
-  const showGroupOption = [ReportType.INVENTORY, ReportType.INCOMING, ReportType.INVOICE].includes(selectedReport);
+  const showGroupOption = [ReportType.INVENTORY, ReportType.INCOMING, ReportType.INVOICE, ReportType.POINTSALE].includes(selectedReport);
 
   return {
     loading: reportLoading,

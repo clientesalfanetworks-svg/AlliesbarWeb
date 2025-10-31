@@ -44,9 +44,11 @@ export const ReportSummary: React.FC<ReportSummaryProps> = ({
       case ReportType.CLIENT:
         return "Client Report";
       case ReportType.PQR:
-        return "Registration Request Report"; // Fixed typo in "Registration"
+        return "Registration Request Report";
       case ReportType.CATALOG:
         return "Catalog Report";
+      case ReportType.POINTSALE:
+        return "Point Sale Report";
       default:
         return "Report";
     }

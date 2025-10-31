@@ -1,5 +1,5 @@
 import React from 'react';
-import { FaTable, FaCalendarAlt, FaReceipt, FaUsers, FaQuestionCircle, FaBook } from 'react-icons/fa';
+import { FaTable, FaCalendarAlt, FaReceipt, FaUsers, FaQuestionCircle, FaBook, FaShoppingCart } from 'react-icons/fa';
 import { ReportType } from '@/hooks/useReportsExports';
 
 interface ReportTypeSelectorProps {
@@ -83,6 +83,25 @@ export const ReportTypeSelector: React.FC<ReportTypeSelectorProps> = ({
                 <h3 className="font-medium">Invoice Report</h3>
                 <p className="text-sm opacity-80">
                   All bottles associated to a specific invoice number
+                </p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              className={`w-full flex items-center p-4 rounded-lg border ${
+                selectedReport === ReportType.POINTSALE
+                  ? "bg-accent text-white border-accent"
+                  : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
+              }`}
+              onClick={() => onReportChange(ReportType.POINTSALE)}
+              disabled={isLoading}
+            >
+              <FaShoppingCart className="text-xl mr-3" />
+              <div className="text-left">
+                <h3 className="font-medium">Point Sale Report</h3>
+                <p className="text-sm opacity-80">
+                  All sales by station, bottles and cocktails
                 </p>
               </div>
             </button>
