@@ -1,6 +1,7 @@
 import React from "react";
-import { FaSearch, FaTimes, FaDollarSign, FaCreditCard } from "react-icons/fa";
+import { FaSearch, FaTimes, FaDollarSign, FaCreditCard, FaServer } from "react-icons/fa";
 import { PaymentMethod, PaymentMethodLabels } from "@/core/models/point-sale";
+import type { Station } from "@/core/models/station";
 
 interface PointSaleSearchProps {
   searchTerm: string;
@@ -13,8 +14,11 @@ interface PointSaleSearchProps {
   setMaxTotal: (value: number) => void;
   taxPresent: boolean | undefined;
   setTaxPresent: (value: boolean | undefined) => void;
+  stationId: number | undefined;
+  setStationId: (value: number | undefined) => void;
   sortOption: string;
   setSortOption: (value: string) => void;
+  stations: Station[];
 }
 
 const PointSaleSearch: React.FC<PointSaleSearchProps> = ({
@@ -27,14 +31,17 @@ const PointSaleSearch: React.FC<PointSaleSearchProps> = ({
   setMinTotal,
   setMaxTotal,
   taxPresent,
+  stationId,
+  setStationId,
   setTaxPresent,
   sortOption,
   setSortOption,
+  stations,
 }) => {
-  const hasActiveFilters = 
-    searchTerm || 
-    paymentMethodFilter || 
-    minTotal > 0 || 
+  const hasActiveFilters =
+    searchTerm ||
+    paymentMethodFilter ||
+    minTotal > 0 ||
     maxTotal < 10000 ||
     taxPresent !== undefined;
 
@@ -115,7 +122,9 @@ const PointSaleSearch: React.FC<PointSaleSearchProps> = ({
             Tax Status
           </label>
           <select
-            value={taxPresent === undefined ? "" : taxPresent ? "true" : "false"}
+            value={
+              taxPresent === undefined ? "" : taxPresent ? "true" : "false"
+            }
             onChange={(e) => {
               const value = e.target.value;
               setTaxPresent(value === "" ? undefined : value === "true");
@@ -125,6 +134,28 @@ const PointSaleSearch: React.FC<PointSaleSearchProps> = ({
             <option value="">All</option>
             <option value="true">With Tax</option>
             <option value="false">No Tax</option>
+          </select>
+        </div>
+
+        <div className="relative">
+          <label className="block text-sm font-medium text-gray-700 mb-1.5">
+            <FaServer className="inline mr-1.5 text-gray-400" size={14}  />
+            Outlet / Station
+          </label>
+          <select
+            value={stationId ?? ""}
+            onChange={e => {
+              const value = e.target.value;
+              setStationId(value === "" ? undefined : Number(value));
+            }}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-navy-500 focus:border-navy-500 bg-white"
+          >
+            <option value="">All Stations</option>
+            {stations.map(station => (
+              <option key={station.id} value={station.id}>
+                {station.type}
+              </option>
+            ))}
           </select>
         </div>
 

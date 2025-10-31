@@ -12,6 +12,8 @@ import {
 import { ClientsPreview } from '@/components/exports/ClientsPreview';
 import { CatalogPreview } from '@/components/exports/CatalogPreview';
 import { PqrPreview } from '@/components/exports/PqrPreview';
+import { PointSalePreview } from '@/components/exports/PointSalePreview';
+import { useStations } from "@/context/StationContext";
 
 const LabelsExportPage: React.FC = () => {
   const { user } = useUser();
@@ -37,6 +39,12 @@ const LabelsExportPage: React.FC = () => {
     currentFilters,
     getDateRangeLabel
   } = useReportExport();
+
+  const { stations, fetchStations } = useStations();
+
+  React.useEffect(() => {
+    fetchStations();
+  }, []);
 
   if (loading && inventories.length === 0) {
     return <Loader />;
@@ -76,6 +84,7 @@ const LabelsExportPage: React.FC = () => {
               isLoading={loading}
               isSuperAdmin={isSuperAdmin}
               userClientId={user?.clientId}
+              stations={stations}
             />
 
             <ExportFormatSelector
@@ -113,6 +122,8 @@ const LabelsExportPage: React.FC = () => {
           <CatalogPreview items={inventories} />
         ) : selectedReport === ReportType.PQR ? (
           <PqrPreview items={inventories} />
+        ) : selectedReport === ReportType.POINTSALE ? (
+          <PointSalePreview items={inventories} />
         ) : (
           <ReportPreview 
             inventories={inventories} 

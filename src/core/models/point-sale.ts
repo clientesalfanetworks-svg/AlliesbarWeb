@@ -45,6 +45,7 @@ export interface FilterPointSalesDto {
     totalMin?: number;
     totalMax?: number;
     taxPresent?: boolean;
+    id_station?: number;
     cocktail_id?: number;
     inventory_id?: number;
     search?: string;

@@ -379,6 +379,8 @@ function App() {
                       Feature.CLIENT,
                       Feature.CATALOG,
                       Feature.PQR,
+                      Feature.POINT_SALE,
+                      Feature.STATION,
                     ]}
                   >
                     <Exports />
