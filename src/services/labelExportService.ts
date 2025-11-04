@@ -73,12 +73,12 @@ class LabelExportService {
             }
             html, body { font-family: Arial, sans-serif; margin: 0; padding: 0; color: #000; width: 58mm; max-width: 58mm; }
             .labels-wrapper { display: block; width: 58mm; }
-            .label-container { width: 58mm; margin: 0 auto; box-sizing: border-box; overflow: hidden; }
-            .label { padding: 1mm; }
-            .label-content { display: flex; border: 1.5px dashed #000; border-radius: 4mm; padding: 1mm; align-items: center; box-sizing: border-box; }
+            .label-container { width: 58mm; margin: 0 auto; box-sizing: border-box; overflow: hidden; border: none; }
+            .label { padding: 1mm; border: none; }
+            .label-content { display: flex; border: none; border-radius: 4mm; padding: 1mm; align-items: center; box-sizing: border-box; }
             .qr-code { width: 16mm; height: 16mm; margin-right: 2mm; flex-shrink: 0; }
             .qr-image { width: 100%; height: 100%; object-fit: contain; }
-            .qr-placeholder { width: 100%; height: 100%; border: 1px solid #ccc; display: flex; justify-content: center; align-items: center; font-size: 6pt; }
+            .qr-placeholder { width: 100%; height: 100%; border: none; display: flex; justify-content: center; align-items: center; font-size: 6pt; }
             .label-text { flex: 1; text-align: right; line-height: 1.1; }
             .label-sn { font-size: 8pt; font-weight: bold; margin-bottom: 0.5mm; }
             .label-category { font-size: 9pt; font-weight: bold; }
