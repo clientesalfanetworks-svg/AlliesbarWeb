@@ -86,7 +86,7 @@ const SettingsFormModal: React.FC<Props> = ({
               <h3 className="text-lg font-semibold">
                 {initialValues?.id ? "Edit Configuration" : "Configuration"}
               </h3>
-              <p className="text-sm opacity-80">Ajusta los valores por defecto para este cliente</p>
+              <p className="text-sm opacity-80">Adjust the default values ​​for this client</p>
             </div>
           </div>
 
@@ -138,7 +138,7 @@ const SettingsFormModal: React.FC<Props> = ({
                   className="w-full p-3 border rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-accent"
                   placeholder="Gracias por su compra"
                 />
-                <p className="text-xs text-gray-400 mt-1">Mensaje mostrado al cliente tras la venta</p>
+                <p className="text-xs text-gray-400 mt-1">Message shown to the customer after the sale</p>
               </div>
             </div>
 
@@ -158,8 +158,8 @@ const SettingsFormModal: React.FC<Props> = ({
                 </div>
 
                 <div className="pt-3">
-                  <div className="text-gray-500 text-xs">Notas</div>
-                  <div className="text-sm text-gray-600 mt-1">Estas configuraciones se generan al crear el cliente. Solo se editan desde aquí.</div>
+                  <div className="text-gray-500 text-xs">Note</div>
+                  <div className="text-sm text-gray-600 mt-1">These settings are generated when the client is created. They can only be edited from here.</div>
                 </div>
               </div>
             </aside>

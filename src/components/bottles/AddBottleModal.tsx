@@ -519,7 +519,7 @@ export function AddBottleModal({
               )}
 
               {/* Step 2: Details modal */}
-              {currentStep === 2 && detailsOpen && selectedBottleId && (
+              {detailsOpen && selectedBottleId && (
                 <AddBottleDetailsModal
                   open={detailsOpen}
                   onClose={handlePreviousStep}
@@ -531,7 +531,6 @@ export function AddBottleModal({
                     id_station: confirmationData?.id_station,
                     id_supplier: selectedSupplierId,
                     invoice_number: invoiceNumber,
-                    // si no está en confirmationData, prellenar con último precio/costo conocido
                     sale_price:
                       confirmationData?.sale_price ??
                       (lastSalePrice != null ? lastSalePrice : undefined),
@@ -699,23 +698,41 @@ export function AddBottleModal({
         labelsToPrint={labelsToPrint}
         createdInventoryIds={createdInventoryIds}
         onPrint={() => {
-          // Imprimir y cerrar solo el modal de impresión.
           inventoryLabelExportService.printLabels(
             labelsToPrint.filter((l) => l && l.inventory)
           );
           setPrintModalOpen(false);
-          // limpiar solo estados relacionados con la impresión
           setCreatedInventoryIds([]);
           setLabelsToPrint([]);
           setLabelsLoading(false);
-          // NO llamar a handleReset() aquí para no perder pendingLoads ni inputs del modal principal
         }}
         onClose={() => {
-          // Cerrar el modal de impresión sin resetear todo el formulario/pending loads
           setPrintModalOpen(false);
           setLabelsLoading(false);
         }}
       />
+      
+      {/* Step 2: Details modal - renderizado fuera del modal padre */}
+      {detailsOpen && selectedBottleId && (
+        <AddBottleDetailsModal
+          open={detailsOpen}
+          onClose={handlePreviousStep}
+          idBottle={selectedBottleId}
+          stations={stations}
+          onNext={handleDetailsNext}
+          initialData={{
+            ...(confirmationData || {}),
+            id_station: confirmationData?.id_station,
+            id_supplier: selectedSupplierId,
+            invoice_number: invoiceNumber,
+            sale_price:
+              confirmationData?.sale_price ??
+              (lastSalePrice != null ? lastSalePrice : undefined),
+            cost:
+              confirmationData?.cost ?? (lastCost != null ? lastCost : undefined),
+          }}
+        />
+      )}
     </>
   );
 }

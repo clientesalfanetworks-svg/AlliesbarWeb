@@ -1,6 +1,12 @@
 import { useState, useEffect, useRef } from "react";
 import { IoClose } from "react-icons/io5";
-import { FaSave, FaUserPlus, FaSpinner, FaArrowRight, FaArrowLeft } from "react-icons/fa";
+import {
+  FaSave,
+  FaUserPlus,
+  FaSpinner,
+  FaArrowRight,
+  FaArrowLeft,
+} from "react-icons/fa";
 import type { CreateUserDto, Status } from "@/core/models/user";
 import { useRoles } from "@/context/RoleContext";
 
@@ -12,7 +18,13 @@ interface AddUserModalProps {
   clientId?: number;
 }
 
-export function AddUserModal({ isOpen, onClose, onAddUser, isLoading, clientId = 1 }: AddUserModalProps) {
+export function AddUserModal({
+  isOpen,
+  onClose,
+  onAddUser,
+  isLoading,
+  clientId = 1,
+}: AddUserModalProps) {
   // Estado para manejar los pasos del formulario
   const [currentStep, setCurrentStep] = useState(1);
   const totalSteps = 2;
@@ -33,7 +45,7 @@ export function AddUserModal({ isOpen, onClose, onAddUser, isLoading, clientId =
     emergency_number: "",
     password: "",
     client_id: clientId,
-    id_role: -1
+    id_role: -1,
   });
 
   const [errors, setErrors] = useState<{
@@ -57,7 +69,7 @@ export function AddUserModal({ isOpen, onClose, onAddUser, isLoading, clientId =
 
   useEffect(() => {
     fetchRoles();
-  }, [])
+  }, []);
 
   // Efecto para manejar el scroll cuando se cambia de paso
   useEffect(() => {
@@ -149,17 +161,19 @@ export function AddUserModal({ isOpen, onClose, onAddUser, isLoading, clientId =
     }
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+  ) => {
     const { name, value } = e.target;
     let fmtValue: any = value;
-    if(name === "id_role"){
-        fmtValue = +value;
+    if (name === "id_role") {
+      fmtValue = +value;
     }
-    setUserData(prev => ({ ...prev, [name]: fmtValue }));
+    setUserData((prev) => ({ ...prev, [name]: fmtValue }));
 
     // Limpiar error del campo cuando se modifica
     if (errors[name]) {
-      setErrors(prev => ({ ...prev, [name]: "" }));
+      setErrors((prev) => ({ ...prev, [name]: "" }));
     }
   };
 
@@ -167,7 +181,7 @@ export function AddUserModal({ isOpen, onClose, onAddUser, isLoading, clientId =
     e.preventDefault();
 
     if (currentStep === totalSteps && validateStep2()) {
-        console.log("Data to add", userData)
+      console.log("Data to add", userData);
       onAddUser(userData);
     }
   };
@@ -187,7 +201,7 @@ export function AddUserModal({ isOpen, onClose, onAddUser, isLoading, clientId =
       emergency_number: "",
       id_role: -1,
       password: "",
-      client_id: clientId
+      client_id: clientId,
     });
 
     setErrors({
@@ -213,7 +227,7 @@ export function AddUserModal({ isOpen, onClose, onAddUser, isLoading, clientId =
         <div className="bg-navy-700 rounded-t-lg px-4 py-3 flex justify-between items-center text-white sticky top-0 z-10">
           <h3 className="text-lg font-bold flex items-center">
             <FaUserPlus className="mr-2" />
-            Añadir Nuevo Usuario
+            Add New User
           </h3>
           <button
             onClick={handleClose}
@@ -227,23 +241,33 @@ export function AddUserModal({ isOpen, onClose, onAddUser, isLoading, clientId =
         <div className="px-6 pt-4 pb-0 sticky top-[52px] bg-white z-10 border-b border-gray-100">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center">
-              <span className={`w-8 h-8 rounded-full flex items-center justify-center ${currentStep >= 1 ? "bg-[#092360] text-white" : "bg-gray-200 text-gray-600"
-                }`}>
+              <span
+                className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                  currentStep >= 1
+                    ? "bg-[#092360] text-white"
+                    : "bg-gray-200 text-gray-600"
+                }`}
+              >
                 1
               </span>
               <div className="mx-2 h-1 w-12 bg-gray-200 relative overflow-hidden">
                 <div
                   className="absolute inset-y-0 left-0 bg-[#092360] transition-all duration-300 ease-in-out"
-                  style={{ width: `${currentStep > 1 ? '100%' : '0%'}` }}
+                  style={{ width: `${currentStep > 1 ? "100%" : "0%"}` }}
                 ></div>
               </div>
-              <span className={`w-8 h-8 rounded-full flex items-center justify-center ${currentStep >= 2 ? "bg-[#092360] text-white" : "bg-gray-200 text-gray-600"
-                }`}>
+              <span
+                className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                  currentStep >= 2
+                    ? "bg-[#092360] text-white"
+                    : "bg-gray-200 text-gray-600"
+                }`}
+              >
                 2
               </span>
             </div>
             <div className="text-sm text-gray-500 font-medium">
-              Paso {currentStep} de {totalSteps}
+              Step {currentStep} of {totalSteps}
             </div>
           </div>
         </div>
@@ -253,8 +277,8 @@ export function AddUserModal({ isOpen, onClose, onAddUser, isLoading, clientId =
           ref={modalContentRef}
           className="overflow-y-auto p-6 flex-grow relative"
           style={{
-            scrollbarWidth: 'thin',
-            scrollbarColor: '#cbd5e0 #f7fafc'
+            scrollbarWidth: "thin",
+            scrollbarColor: "#cbd5e0 #f7fafc",
           }}
         >
           <form onSubmit={handleSubmit} className="space-y-6">
@@ -262,14 +286,19 @@ export function AddUserModal({ isOpen, onClose, onAddUser, isLoading, clientId =
             {currentStep === 1 && (
               <div className="space-y-6">
                 <div className="border-l-4 border-[#092360] pl-3 mb-6">
-                  <h4 className="font-semibold text-[#092360] text-lg">Información básica</h4>
-                  <p className="text-sm text-gray-500">Datos principales del usuario</p>
+                  <h4 className="font-semibold text-[#092360] text-lg">
+                    Basic information
+                  </h4>
+                  <p className="text-sm text-gray-500">Main user data</p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label htmlFor="name" className="block text-gray-700 text-sm font-medium mb-2">
-                      Nombre <span className="text-red-500">*</span>
+                    <label
+                      htmlFor="name"
+                      className="block text-gray-700 text-sm font-medium mb-2"
+                    >
+                      Names <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="text"
@@ -278,8 +307,11 @@ export function AddUserModal({ isOpen, onClose, onAddUser, isLoading, clientId =
                       value={userData.name}
                       onChange={handleChange}
                       placeholder="Nombre"
-                      className={`shadow-sm border rounded-md w-full py-2.5 px-3 text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#092360] ${errors.name ? "border-red-500 bg-red-50" : "border-gray-300"
-                        }`}
+                      className={`shadow-sm border rounded-md w-full py-2.5 px-3 text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#092360] ${
+                        errors.name
+                          ? "border-red-500 bg-red-50"
+                          : "border-gray-300"
+                      }`}
                     />
                     {errors.name && (
                       <p className="text-red-500 text-xs mt-1">{errors.name}</p>
@@ -287,8 +319,11 @@ export function AddUserModal({ isOpen, onClose, onAddUser, isLoading, clientId =
                   </div>
 
                   <div>
-                    <label htmlFor="lastName" className="block text-gray-700 text-sm font-medium mb-2">
-                      Apellidos <span className="text-red-500">*</span>
+                    <label
+                      htmlFor="lastName"
+                      className="block text-gray-700 text-sm font-medium mb-2"
+                    >
+                      Surnames <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="text"
@@ -296,18 +331,26 @@ export function AddUserModal({ isOpen, onClose, onAddUser, isLoading, clientId =
                       name="lastName"
                       value={userData.lastName}
                       onChange={handleChange}
-                      placeholder="Apellidos"
-                      className={`shadow-sm border rounded-md w-full py-2.5 px-3 text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#092360] ${errors.lastName ? "border-red-500 bg-red-50" : "border-gray-300"
-                        }`}
+                      placeholder="Surnames"
+                      className={`shadow-sm border rounded-md w-full py-2.5 px-3 text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#092360] ${
+                        errors.lastName
+                          ? "border-red-500 bg-red-50"
+                          : "border-gray-300"
+                      }`}
                     />
                     {errors.lastName && (
-                      <p className="text-red-500 text-xs mt-1">{errors.lastName}</p>
+                      <p className="text-red-500 text-xs mt-1">
+                        {errors.lastName}
+                      </p>
                     )}
                   </div>
                 </div>
 
                 <div>
-                  <label htmlFor="email" className="block text-gray-700 text-sm font-medium mb-2">
+                  <label
+                    htmlFor="email"
+                    className="block text-gray-700 text-sm font-medium mb-2"
+                  >
                     Email <span className="text-red-500">*</span>
                   </label>
                   <input
@@ -317,8 +360,11 @@ export function AddUserModal({ isOpen, onClose, onAddUser, isLoading, clientId =
                     value={userData.email}
                     onChange={handleChange}
                     placeholder="ejemplo@correo.com"
-                    className={`shadow-sm border rounded-md w-full py-2.5 px-3 text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#092360] ${errors.email ? "border-red-500 bg-red-50" : "border-gray-300"
-                      }`}
+                    className={`shadow-sm border rounded-md w-full py-2.5 px-3 text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#092360] ${
+                      errors.email
+                        ? "border-red-500 bg-red-50"
+                        : "border-gray-300"
+                    }`}
                   />
                   {errors.email && (
                     <p className="text-red-500 text-xs mt-1">{errors.email}</p>
@@ -326,8 +372,11 @@ export function AddUserModal({ isOpen, onClose, onAddUser, isLoading, clientId =
                 </div>
 
                 <div>
-                  <label htmlFor="password" className="block text-gray-700 text-sm font-medium mb-2">
-                    Contraseña <span className="text-red-500">*</span>
+                  <label
+                    htmlFor="password"
+                    className="block text-gray-700 text-sm font-medium mb-2"
+                  >
+                    Password <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="password"
@@ -336,17 +385,25 @@ export function AddUserModal({ isOpen, onClose, onAddUser, isLoading, clientId =
                     value={userData.password}
                     onChange={handleChange}
                     placeholder="Mínimo 6 caracteres"
-                    className={`shadow-sm border rounded-md w-full py-2.5 px-3 text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#092360] ${errors.password ? "border-red-500 bg-red-50" : "border-gray-300"
-                      }`}
+                    className={`shadow-sm border rounded-md w-full py-2.5 px-3 text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#092360] ${
+                      errors.password
+                        ? "border-red-500 bg-red-50"
+                        : "border-gray-300"
+                    }`}
                   />
                   {errors.password && (
-                    <p className="text-red-500 text-xs mt-1">{errors.password}</p>
+                    <p className="text-red-500 text-xs mt-1">
+                      {errors.password}
+                    </p>
                   )}
                 </div>
 
                 <div>
-                  <label htmlFor="id_role" className="block text-gray-700 text-sm font-medium mb-2">
-                    Rol de usuario <span className="text-red-500">*</span>
+                  <label
+                    htmlFor="id_role"
+                    className="block text-gray-700 text-sm font-medium mb-2"
+                  >
+                    Role of user<span className="text-red-500">*</span>
                   </label>
                   <select
                     id="id_role"
@@ -355,14 +412,13 @@ export function AddUserModal({ isOpen, onClose, onAddUser, isLoading, clientId =
                     onChange={handleChange}
                     className="shadow-sm border border-gray-300 rounded-md w-full py-2.5 px-3 text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#092360] bg-white"
                   >
-
-                    {
-                      roles.map(r => {
-                          return (
-                              <option key={r.id} value={r.id}>{r.name}</option>
-                          );
-                      })
-                    }
+                    {roles.map((r) => {
+                      return (
+                        <option key={r.id} value={r.id}>
+                          {r.name}
+                        </option>
+                      );
+                    })}
                   </select>
                 </div>
               </div>
@@ -372,13 +428,20 @@ export function AddUserModal({ isOpen, onClose, onAddUser, isLoading, clientId =
             {currentStep === 2 && (
               <div className="space-y-6">
                 <div className="border-l-4 border-[#092360] pl-3 mb-6">
-                  <h4 className="font-semibold text-[#092360] text-lg">Información laboral</h4>
-                  <p className="text-sm text-gray-500">Datos de empleo y puesto</p>
+                  <h4 className="font-semibold text-[#092360] text-lg">
+                    Información laboral
+                  </h4>
+                  <p className="text-sm text-gray-500">
+                    Datos de empleo y puesto
+                  </p>
                 </div>
 
                 <div>
-                  <label htmlFor="post" className="block text-gray-700 text-sm font-medium mb-2">
-                    Puesto <span className="text-red-500">*</span>
+                  <label
+                    htmlFor="post"
+                    className="block text-gray-700 text-sm font-medium mb-2"
+                  >
+                    Position <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="text"
@@ -387,8 +450,11 @@ export function AddUserModal({ isOpen, onClose, onAddUser, isLoading, clientId =
                     value={userData.post}
                     onChange={handleChange}
                     placeholder="Cargo o puesto"
-                    className={`shadow-sm border rounded-md w-full py-2.5 px-3 text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#092360] ${errors.post ? "border-red-500 bg-red-50" : "border-gray-300"
-                      }`}
+                    className={`shadow-sm border rounded-md w-full py-2.5 px-3 text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#092360] ${
+                      errors.post
+                        ? "border-red-500 bg-red-50"
+                        : "border-gray-300"
+                    }`}
                   />
                   {errors.post && (
                     <p className="text-red-500 text-xs mt-1">{errors.post}</p>
@@ -397,8 +463,11 @@ export function AddUserModal({ isOpen, onClose, onAddUser, isLoading, clientId =
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label htmlFor="employe_number" className="block text-gray-700 text-sm font-medium mb-2">
-                      Número de empleado <span className="text-red-500">*</span>
+                    <label
+                      htmlFor="employe_number"
+                      className="block text-gray-700 text-sm font-medium mb-2"
+                    >
+                      Employee number<span className="text-red-500">*</span>
                     </label>
                     <input
                       type="text"
@@ -407,17 +476,25 @@ export function AddUserModal({ isOpen, onClose, onAddUser, isLoading, clientId =
                       value={userData.employe_number}
                       onChange={handleChange}
                       placeholder="Ej: EMP-001"
-                      className={`shadow-sm border rounded-md w-full py-2.5 px-3 text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#092360] ${errors.employe_number ? "border-red-500 bg-red-50" : "border-gray-300"
-                        }`}
+                      className={`shadow-sm border rounded-md w-full py-2.5 px-3 text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#092360] ${
+                        errors.employe_number
+                          ? "border-red-500 bg-red-50"
+                          : "border-gray-300"
+                      }`}
                     />
                     {errors.employe_number && (
-                      <p className="text-red-500 text-xs mt-1">{errors.employe_number}</p>
+                      <p className="text-red-500 text-xs mt-1">
+                        {errors.employe_number}
+                      </p>
                     )}
                   </div>
 
                   <div>
-                    <label htmlFor="status" className="block text-gray-700 text-sm font-medium mb-2">
-                      Estado <span className="text-red-500">*</span>
+                    <label
+                      htmlFor="status"
+                      className="block text-gray-700 text-sm font-medium mb-2"
+                    >
+                      State <span className="text-red-500">*</span>
                     </label>
                     <select
                       id="status"
@@ -433,13 +510,20 @@ export function AddUserModal({ isOpen, onClose, onAddUser, isLoading, clientId =
                 </div>
 
                 <div className="border-l-4 border-amber-400 pl-3 my-6">
-                  <h4 className="font-semibold text-gray-800 text-lg">Información de contacto</h4>
-                  <p className="text-sm text-gray-500">Datos para comunicación y emergencias</p>
+                  <h4 className="font-semibold text-gray-800 text-lg">
+                    Contact information
+                  </h4>
+                  <p className="text-sm text-gray-500">
+                    Datos para comunicación y emergencias
+                  </p>
                 </div>
 
                 <div>
-                  <label htmlFor="whatsapp" className="block text-gray-700 text-sm font-medium mb-2">
-                    Teléfono/WhatsApp <span className="text-red-500">*</span>
+                  <label
+                    htmlFor="whatsapp"
+                    className="block text-gray-700 text-sm font-medium mb-2"
+                  >
+                    Phone/WhatsApp<span className="text-red-500">*</span>
                   </label>
                   <input
                     type="tel"
@@ -448,18 +532,26 @@ export function AddUserModal({ isOpen, onClose, onAddUser, isLoading, clientId =
                     value={userData.whatsapp}
                     onChange={handleChange}
                     placeholder="+5219XXXXXXXXXX"
-                    className={`shadow-sm border rounded-md w-full py-2.5 px-3 text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#092360] ${errors.whatsapp ? "border-red-500 bg-red-50" : "border-gray-300"
-                      }`}
+                    className={`shadow-sm border rounded-md w-full py-2.5 px-3 text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#092360] ${
+                      errors.whatsapp
+                        ? "border-red-500 bg-red-50"
+                        : "border-gray-300"
+                    }`}
                   />
                   {errors.whatsapp && (
-                    <p className="text-red-500 text-xs mt-1">{errors.whatsapp}</p>
+                    <p className="text-red-500 text-xs mt-1">
+                      {errors.whatsapp}
+                    </p>
                   )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label htmlFor="emergency_number" className="block text-gray-700 text-sm font-medium mb-2">
-                      Teléfono de emergencia
+                    <label
+                      htmlFor="emergency_number"
+                      className="block text-gray-700 text-sm font-medium mb-2"
+                    >
+                      Phone of emergency
                     </label>
                     <input
                       type="tel"
@@ -473,8 +565,11 @@ export function AddUserModal({ isOpen, onClose, onAddUser, isLoading, clientId =
                   </div>
 
                   <div>
-                    <label htmlFor="blood_type" className="block text-gray-700 text-sm font-medium mb-2">
-                      Tipo de sangre
+                    <label
+                      htmlFor="blood_type"
+                      className="block text-gray-700 text-sm font-medium mb-2"
+                    >
+                      Type of blood
                     </label>
                     <input
                       type="text"
@@ -489,8 +584,11 @@ export function AddUserModal({ isOpen, onClose, onAddUser, isLoading, clientId =
                 </div>
 
                 <div>
-                  <label htmlFor="address" className="block text-gray-700 text-sm font-medium mb-2">
-                    Dirección
+                  <label
+                    htmlFor="address"
+                    className="block text-gray-700 text-sm font-medium mb-2"
+                  >
+                    Address
                   </label>
                   <input
                     type="text"
@@ -516,7 +614,7 @@ export function AddUserModal({ isOpen, onClose, onAddUser, isLoading, clientId =
               className="bg-white border border-gray-300 hover:bg-gray-100 text-gray-800 font-medium py-2 px-4 rounded-lg shadow-sm flex items-center transition-colors"
             >
               <FaArrowLeft className="mr-2" />
-              Anterior
+              Previous
             </button>
           ) : (
             <div></div> // Espacio vacío para mantener la alineación
@@ -528,7 +626,7 @@ export function AddUserModal({ isOpen, onClose, onAddUser, isLoading, clientId =
               onClick={handleNextStep}
               className="bg-[#092360] hover:bg-[#071c4a] text-white font-medium py-2 px-4 rounded-lg shadow-sm flex items-center transition-colors"
             >
-              Siguiente
+              Next
               <FaArrowRight className="ml-2" />
             </button>
           ) : (
@@ -540,12 +638,12 @@ export function AddUserModal({ isOpen, onClose, onAddUser, isLoading, clientId =
               {isLoading ? (
                 <>
                   <FaSpinner className="animate-spin mr-2" />
-                  Guardando...
+                  Saving...
                 </>
               ) : (
                 <>
                   <FaSave className="mr-2" />
-                  Guardar Usuario
+                  Saving user
                 </>
               )}
             </button>

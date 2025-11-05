@@ -36,7 +36,7 @@ interface StationContextType {
     stationData: StationUpdate
   ) => Promise<StationUpdate>;
   updateStationStock: (id: number, settingsData: any) => Promise<any>;
-  changeStatus: (station: Station) => Promise<void>;
+  changeStatus: (station: Station) => Promise<any>;
   clearError: () => void;
   fetchPaginatedStations: (filters?: StationFilters) => Promise<void>;
 }
