@@ -104,7 +104,8 @@ class StationSrvice {
     { is_active }: { is_active: boolean }
   ): Promise<void> {
     try {
-      await api.patch(`/station/${id}`, { is_active });
+      const response = await api.patch(`/station/${id}`, { is_active });
+      return response.data;
     } catch (error) {
       console.error(`Error deleting station with ID ${id}:`, error);
       throw error;

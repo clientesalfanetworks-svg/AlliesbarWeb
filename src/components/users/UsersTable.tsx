@@ -33,21 +33,21 @@ export function UsersTable({
   onPageChange,
   onEditUser,
   onChangeStatus,
-onChangePassword
+  onChangePassword,
 }: UsersTableProps) {
   // Calcular el rango de elementos mostrados
   const startItem = (currentPage - 1) * itemsPerPage + 1;
   const endItem = Math.min(startItem + itemsPerPage - 1, totalItems);
 
-    function getPrimaryRoleName(roles: any): string {
-        if (!roles) {
-            console.log("Roles", roles)
-            return "N/A";
-        }
-        if (Array.isArray(roles)) return roles[0].role?.name ?? "N/A";
-        if (typeof roles === "object") return roles.name ?? "N/A";
-        return String(roles);
+  function getPrimaryRoleName(roles: any): string {
+    if (!roles) {
+      console.log("Roles", roles);
+      return "N/A";
     }
+    if (Array.isArray(roles)) return roles[0].role?.name ?? "N/A";
+    if (typeof roles === "object") return roles.name ?? "N/A";
+    return String(roles);
+  }
 
   if (isLoading) {
     return (
@@ -71,7 +71,7 @@ onChangePassword
                 scope="col"
                 className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
               >
-                Usuario
+                User
               </th>
               <th
                 scope="col"
@@ -83,19 +83,19 @@ onChangePassword
                 scope="col"
                 className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
               >
-                Rol
+                Role
               </th>
               <th
                 scope="col"
                 className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider"
               >
-                Estado
+                State
               </th>
               <th
                 scope="col"
                 className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider"
               >
-                Acciones
+                Actions
               </th>
             </tr>
           </thead>
@@ -138,12 +138,13 @@ onChangePassword
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span
-                      className={`px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${user.role === "admin"
+                      className={`px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                        user.role === "admin"
                           ? "bg-[#092360] bg-opacity-10 text-[#092360]"
                           : "bg-amber-100 text-amber-800"
-                        }`}
+                      }`}
                     >
-                        {getPrimaryRoleName(user.userRoles)}
+                      {getPrimaryRoleName(user.userRoles)}
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-center">
@@ -152,7 +153,9 @@ onChangePassword
                         onClick={() =>
                           onChangeStatus(
                             user.id,
-                            user.status === Status.ACTIVE ? Status.SUSPENDED : Status.ACTIVE
+                            user.status === Status.ACTIVE
+                              ? Status.SUSPENDED
+                              : Status.ACTIVE
                           )
                         }
                         className="flex items-center group"
@@ -167,12 +170,16 @@ onChangePassword
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                     <div className="flex justify-end space-x-2">
-                      <button className="text-[#092360] hover:text-[#092360]/80 bg-[#092360]/10 hover:bg-[#092360]/20 p-2 rounded-full transition-colors" onClick={() => onEditUser(user)}>
+                      <button
+                        className="text-[#092360] hover:text-[#092360]/80 bg-[#092360]/10 hover:bg-[#092360]/20 p-2 rounded-full transition-colors"
+                        onClick={() => onEditUser(user)}
+                      >
                         <FaEdit className="text-sm" />
                       </button>
                       <button
-                          onClick={() => onChangePassword(user)}
-                          className="text-amber-600 hover:text-amber-800 bg-amber-100 hover:bg-amber-200 p-2 rounded-full transition-colors">
+                        onClick={() => onChangePassword(user)}
+                        className="text-amber-600 hover:text-amber-800 bg-amber-100 hover:bg-amber-200 p-2 rounded-full transition-colors"
+                      >
                         <FaKey className="text-sm" />
                       </button>
                     </div>
@@ -191,20 +198,22 @@ onChangePassword
             <button
               onClick={() => onPageChange(currentPage - 1)}
               disabled={currentPage === 1}
-              className={`relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md ${currentPage === 1
+              className={`relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md ${
+                currentPage === 1
                   ? "bg-gray-100 text-gray-400 cursor-not-allowed"
                   : "bg-white text-gray-700 hover:bg-gray-50"
-                }`}
+              }`}
             >
               Anterior
             </button>
             <button
               onClick={() => onPageChange(currentPage + 1)}
               disabled={currentPage === totalPages}
-              className={`ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md ${currentPage === totalPages
+              className={`ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md ${
+                currentPage === totalPages
                   ? "bg-gray-100 text-gray-400 cursor-not-allowed"
                   : "bg-white text-gray-700 hover:bg-gray-50"
-                }`}
+              }`}
             >
               Siguiente
             </button>
@@ -212,9 +221,9 @@ onChangePassword
           <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
             <div>
               <p className="text-sm text-gray-700">
-                Mostrando <span className="font-medium">{startItem}</span> a{" "}
+                Showing <span className="font-medium">{startItem}</span> a{" "}
                 <span className="font-medium">{endItem}</span> de{" "}
-                <span className="font-medium">{totalItems}</span> resultados
+                <span className="font-medium">{totalItems}</span> results
               </p>
             </div>
             <div>
@@ -225,10 +234,11 @@ onChangePassword
                 <button
                   onClick={() => onPageChange(currentPage - 1)}
                   disabled={currentPage === 1}
-                  className={`relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium ${currentPage === 1
+                  className={`relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium ${
+                    currentPage === 1
                       ? "text-gray-300 cursor-not-allowed"
                       : "text-gray-500 hover:bg-gray-50"
-                    }`}
+                  }`}
                 >
                   <span className="sr-only">Anterior</span>
                   <FaChevronLeft className="h-5 w-5" aria-hidden="true" />
@@ -240,10 +250,11 @@ onChangePassword
                     <button
                       key={page}
                       onClick={() => onPageChange(page)}
-                      className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium ${currentPage === page
+                      className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium ${
+                        currentPage === page
                           ? "bg-[#092360] border-[#092360] text-white z-10"
                           : "bg-white border-gray-300 text-gray-500 hover:bg-gray-50"
-                        }`}
+                      }`}
                     >
                       {page}
                     </button>
@@ -253,10 +264,11 @@ onChangePassword
                 <button
                   onClick={() => onPageChange(currentPage + 1)}
                   disabled={currentPage === totalPages}
-                  className={`relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium ${currentPage === totalPages
+                  className={`relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium ${
+                    currentPage === totalPages
                       ? "text-gray-300 cursor-not-allowed"
                       : "text-gray-500 hover:bg-gray-50"
-                    }`}
+                  }`}
                 >
                   <span className="sr-only">Siguiente</span>
                   <FaChevronRight className="h-5 w-5" aria-hidden="true" />

@@ -66,22 +66,6 @@ function App() {
               </LayeredProviders>
             }
           >
-            {/* <Route
-                path="/bottle-reading"
-                element={
-                  <RoleProtectedRoute
-                    allowedRoles={[
-                      UserRole.USER,
-                      UserRole.SUPER_ADMIN,
-                      UserRole.UNIVERSAL_SUPER_ADMIN,
-                    ]}
-                  >
-                    <LayeredProviders features={[Feature.SENSOR]}>
-                      <Sensor />
-                    </LayeredProviders>
-                  </RoleProtectedRoute>
-                }
-              /> */}
             <Route
               path="/profile"
               element={
