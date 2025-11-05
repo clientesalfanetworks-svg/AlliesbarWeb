@@ -1,7 +1,7 @@
 import ExcelJS from 'exceljs';
 import { getAlliesBarLogos } from './logos';
 import { getImageAsBase64, svgDataUrlToPng } from './image';
-import { type ReportGroupType } from '@/hooks/useReportsExports';
+import { type ReportGroupType } from '@/hooks/export/useReportsExports';
 
 type Helpers = {
   getDisplayName: () => string;

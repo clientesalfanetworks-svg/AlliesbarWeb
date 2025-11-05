@@ -2,7 +2,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { getImageAsBase64, svgDataUrlToPng } from './image';
 import { getAlliesBarLogos } from './logos';
-import { type ReportGroupType } from '@/hooks/useReportsExports';
+import { type ReportGroupType } from '@/hooks/export/useReportsExports';
 
 type PdfHelpers = {
   getLogo: () => string | null | undefined;
