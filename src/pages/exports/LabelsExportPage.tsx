@@ -1,19 +1,21 @@
-import React from 'react';
-import { useReportExport, ReportType } from '@/hooks/useReportsExports';
-import Loader from '@/components/ui/Loader';
-import { useUser } from '@/hooks/useUser';
+import React from "react";
+import { useReportExport, ReportType } from "@/hooks/export/useReportsExports";
+import Loader from "@/components/ui/Loader";
+import { useUser } from "@/hooks/useUser";
 import {
   ReportTypeSelector,
   ReportFilters,
   ExportFormatSelector,
   ReportSummary,
-  ReportPreview
-} from '@/components/exports';
-import { ClientsPreview } from '@/components/exports/ClientsPreview';
-import { CatalogPreview } from '@/components/exports/CatalogPreview';
-import { PqrPreview } from '@/components/exports/PqrPreview';
-import { PointSalePreview } from '@/components/exports/PointSalePreview';
+  ReportPreview,
+} from "@/components/exports";
+import { ClientsPreview } from "@/components/exports/preview/ClientsPreview";
+import { CatalogPreview } from "@/components/exports/preview/CatalogPreview";
+import { PqrPreview } from "@/components/exports/preview/PqrPreview";
+import { PointSalePreview } from "@/components/exports/preview/PointSalePreview";
 import { useStations } from "@/context/StationContext";
+import { EventPreview } from "@/components/exports/preview/EventPreview";
+import { Outletpreview } from "@/components/exports/preview/Outletpreview";
 
 const LabelsExportPage: React.FC = () => {
   const { user } = useUser();
@@ -37,7 +39,7 @@ const LabelsExportPage: React.FC = () => {
     handleFilterChange,
     handleExport,
     currentFilters,
-    getDateRangeLabel
+    getDateRangeLabel,
   } = useReportExport();
 
   const { stations, fetchStations } = useStations();
@@ -57,17 +59,16 @@ const LabelsExportPage: React.FC = () => {
           Export Reports
         </h1>
         <p className="text-xs sm:text-sm text-gray-500">
-          {isSuperAdmin 
-            ? "Generate administrative reports for clients, PQR, and catalog management." 
-            : "Generate inventory reports for tracking bottles and costs."
-          }
+          {isSuperAdmin
+            ? "Generate administrative reports for clients, PQR, and catalog management."
+            : "Generate inventory reports for tracking bottles and costs."}
         </p>
       </header>
 
       <div className="w-full overflow-x-auto">
         <div className="flex flex-col gap-4 mb-4 sm:mb-6 lg:grid lg:grid-cols-3 lg:gap-6 min-w-[320px]">
           <div className="flex flex-col gap-4 lg:col-span-2 w-full">
-            <ReportTypeSelector 
+            <ReportTypeSelector
               selectedReport={selectedReport}
               onReportChange={setSelectedReport}
               isLoading={loading}
@@ -124,11 +125,15 @@ const LabelsExportPage: React.FC = () => {
           <PqrPreview items={inventories} />
         ) : selectedReport === ReportType.POINTSALE ? (
           <PointSalePreview items={inventories} />
+        ) : selectedReport === ReportType.EVENT ? (
+          <EventPreview items={inventories} />
+        ) : selectedReport === ReportType.OUTLET ? (
+          <Outletpreview items={inventories} />
         ) : (
-          <ReportPreview 
-            inventories={inventories} 
-            selectedReport={selectedReport} 
-            reportGroupType={reportGroupType} 
+          <ReportPreview
+            inventories={inventories}
+            selectedReport={selectedReport}
+            reportGroupType={reportGroupType}
           />
         )}
       </div>

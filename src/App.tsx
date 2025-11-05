@@ -365,6 +365,7 @@ function App() {
                       Feature.PQR,
                       Feature.POINT_SALE,
                       Feature.STATION,
+                      Feature.EVENT,
                     ]}
                   >
                     <Exports />

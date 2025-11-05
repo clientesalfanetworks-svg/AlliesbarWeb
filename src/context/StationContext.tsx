@@ -62,7 +62,7 @@ export const StationProvider: React.FC<{ children: React.ReactNode }> = ({
   });
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [currentFilters, setCurrentFilters] = useState<StationFilters>({
-    isActive: false,
+    isActive: true,
     search: "",
     sortBy: "updatedAt-desc",
     page: 1,
@@ -73,19 +73,6 @@ export const StationProvider: React.FC<{ children: React.ReactNode }> = ({
 
   // Ref para controlar la última petición y evitar condiciones de carrera (last-wins)
   const lastRequestIdRef = useRef(0);
-
-  // Función para actualizar filtros
-  const updateFilters = (newFilters: Partial<StationFilters>) => {
-    setCurrentFilters((prev) => ({
-      ...prev,
-      ...newFilters,
-      // Si cambian los filtros que no son de paginación, resetear a la página 1
-      page:
-        newFilters.isActive !== undefined || newFilters.sortBy !== undefined
-          ? 1
-          : newFilters.page || prev.page,
-    }));
-  };
 
   // Función para limpiar mensajes
   const clearMessages = () => {
@@ -287,7 +274,7 @@ export const StationProvider: React.FC<{ children: React.ReactNode }> = ({
 
       // indicar carga para la llamada actual
       setIsLoading(true);
-      const response = await stationService.getStations(currentFilters);
+      const response = await stationService.getStations(cleanedFilters);
 
       // Si entre el envío y la respuesta hubo otra llamada, descartamos esta respuesta
       if (requestId !== lastRequestIdRef.current) {

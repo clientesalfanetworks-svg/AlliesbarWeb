@@ -1,6 +1,6 @@
 import React from 'react';
 import { FaFilePdf, FaFileExcel, FaListAlt, FaLayerGroup } from 'react-icons/fa';
-import type { ExportFormat, ReportGroupType } from '@/hooks/useReportsExports';
+import type { ExportFormat, ReportGroupType } from '@/hooks/export/useReportsExports';
 
 interface ExportFormatSelectorProps {
   exportFormat: ExportFormat;

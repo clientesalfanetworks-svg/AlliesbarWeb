@@ -1,0 +1,496 @@
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { useInventories } from '@/context/InventoryContext';
+import { useClients } from '@/context/ClientContext';
+import { usePqr } from '@/context/PqrContext';
+import { useBottlesCatalog } from '@/context/BottlesCatalogProvider';
+import { useUser } from '@/hooks/useUser';
+import { useUserData } from '@/hooks/useUserData';
+import { usePointSales } from "@/context/PointSaleContext";
+import { useEvents } from "@/context/EventContext";
+import { useStations } from "@/context/StationContext"; // ✅ NUEVO
+import { exportToExcel as exportToExcelUtil } from '@/lib/utils/reports/excel';
+import { exportToPdf as exportPdfUtil } from '@/lib/utils/reports/pdf';
+
+// Imports de módulos refactorizados
+import { 
+  ReportType, 
+  type ExportFormat, 
+  type ReportGroupType,
+  type ReportPagination,
+  type ReportFilters,
+  type DateRange 
+} from './types/reportTypes';
+import { loadReportData, type DataLoaderDependencies } from './utils/reportDataLoaders';
+import { getDataMapper } from './utils/reportDataMappers';
+import {
+  createGroupedInventoryData,
+  createGroupedIncomingData,
+  createGroupedInvoiceData,
+  createGroupedPointSaleData,
+  createGroupedOutletData
+} from './utils/reportGroupers';
+import { shouldShowGroupOption } from './config/reportConfig';
+
+export { ReportType, type ExportFormat, type ReportGroupType };
+
+export function useReportExport() {
+  const { user } = useUser();
+  const { getLogo, getDisplayName } = useUserData();
+  const isSuperAdmin = !!user?.isSuperAdmin;
+  const userClientId = user?.clientId;
+
+  // Contextos
+  const {
+    fetchPaginatedInventories,
+    inventories,
+    pagination: inventoryPagination,
+  } = useInventories();
+
+  const {
+    fetchPaginatedClients,
+    clients,
+    pagination: clientPagination,
+  } = useClients();
+
+  const { fetchPaginatedPqrs, pqrs } = usePqr();
+
+  const {
+    bottles,
+    refreshData: refreshCatalog,
+    pagination: catalogPagination,
+  } = useBottlesCatalog();
+
+  const {
+    fetchPaginatedPointSales,
+    pointSales,
+    pagination: pointSalePagination,
+  } = usePointSales();
+
+  const {
+    fetchPaginatedEvents,
+    events,
+    pagination: eventPagination,
+  } = useEvents();
+
+  // ✅ NUEVO
+  const {
+    fetchPaginatedStations,
+    stations,
+    pagination: stationPagination,
+  } = useStations();
+
+  // Estados
+  const [selectedReport, setSelectedReport] = useState<ReportType>(
+    isSuperAdmin ? ReportType.CLIENT : ReportType.INVENTORY
+  );
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportFormat, setExportFormat] = useState<ExportFormat>("pdf");
+  const [dateRange, setDateRange] = useState<DateRange>({});
+  const [reportGroupType, setReportGroupType] = useState<ReportGroupType>("general");
+  const [reportData, setReportData] = useState<any[]>([]);
+  const [reportPagination, setReportPagination] = useState<ReportPagination>({
+    totalItems: 0,
+    itemsPerPage: 0,
+    currentPage: 1,
+  });
+  const [reportLoading, setReportLoading] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
+  const [appliedFilters, setAppliedFilters] = useState<ReportFilters>({});
+  const [isInitialized, setIsInitialized] = useState(false);
+
+  // Refs
+  const initializationRef = useRef(false);
+  const currentLoadingReport = useRef<ReportType | null>(null);
+
+  // Obtener datos del contexto según el tipo de reporte
+  const getDataFromContext = useCallback((reportType: ReportType) => {
+    let items: any[] = [];
+    let pagination: Partial<ReportPagination> = {};
+
+    switch (reportType) {
+      case ReportType.INVENTORY:
+      case ReportType.INCOMING:
+      case ReportType.INVOICE:
+        items = inventories || [];
+        pagination = inventoryPagination || {};
+        break;
+      case ReportType.CLIENT:
+        items = clients || [];
+        pagination = clientPagination || {};
+        break;
+      case ReportType.PQR:
+        items = pqrs || [];
+        pagination = { 
+          totalItems: pqrs?.length || 0, 
+          itemsPerPage: pqrs?.length || 0, 
+          currentPage: 1 
+        };
+        break;
+      case ReportType.CATALOG:
+        items = bottles || [];
+        pagination = catalogPagination || {};
+        break;
+      case ReportType.POINTSALE:
+        items = pointSales || [];
+        pagination = pointSalePagination || {};
+        break;
+      case ReportType.EVENT:
+        items = events || [];
+        pagination = eventPagination || {};
+        break;
+      case ReportType.OUTLET:
+        items = stations || [];
+        pagination = stationPagination || {};
+        break;
+    }
+
+    const normalizedPagination: ReportPagination = {
+      totalItems: pagination?.totalItems || items?.length || 0,
+      itemsPerPage: pagination?.itemsPerPage || items?.length || 0,
+      currentPage: pagination?.currentPage || 1,
+    };
+
+    return { items, pagination: normalizedPagination };
+  }, [
+    inventories, 
+    inventoryPagination, 
+    clients, 
+    clientPagination, 
+    pqrs, 
+    bottles, 
+    catalogPagination, 
+    pointSales, 
+    pointSalePagination,
+    events,
+    eventPagination,
+    stations,
+    stationPagination,
+  ]);
+
+  // Sincronizar datos cuando cambian los contextos
+  useEffect(() => {
+    if (!isInitialized) return;
+
+    const { items, pagination } = getDataFromContext(selectedReport);
+    setReportData(items);
+    setReportPagination(pagination);
+
+    if (currentLoadingReport.current === selectedReport) {
+      setReportLoading(false);
+      currentLoadingReport.current = null;
+    }
+  }, [
+    selectedReport,
+    inventories,
+    inventoryPagination,
+    clients,
+    clientPagination,
+    pqrs,
+    bottles,
+    catalogPagination,
+    pointSales,
+    pointSalePagination,
+    events,
+    eventPagination,
+    stations,
+    stationPagination,
+    isInitialized,
+    getDataFromContext
+  ]);
+
+  // Wrapper para cargar datos usando el módulo
+  const loadData = useCallback(async (reportType: ReportType, filters: ReportFilters = {}) => {
+    if (currentLoadingReport.current) return;
+
+    currentLoadingReport.current = reportType;
+    setReportLoading(true);
+    setReportError(null);
+
+    try {
+      const dependencies: DataLoaderDependencies = {
+        fetchPaginatedInventories,
+        fetchPaginatedClients,
+        fetchPaginatedPqrs,
+        refreshCatalog,
+        fetchPaginatedPointSales,
+        fetchPaginatedEvents,
+        fetchPaginatedStations,
+        isSuperAdmin,
+        userClientId,
+      };
+
+      await loadReportData(reportType, filters, dependencies);
+
+      // Verificación para catalog
+      setTimeout(() => {
+        if (currentLoadingReport.current === reportType) {
+          const { items } = getDataFromContext(reportType);
+          if (reportType === ReportType.CATALOG && items.length === 20) {
+            refreshCatalog({
+              activatePaginated: false,
+              page: 1,
+              limit: 100000,
+              filters,
+            });
+          }
+        }
+      }, 1000);
+
+    } catch (error: any) {
+      console.error(`[reports] error loading ${reportType}:`, error);
+      setReportError(error?.message || `Error loading ${reportType} data`);
+      setReportData([]);
+      setReportPagination({ totalItems: 0, itemsPerPage: 0, currentPage: 1 });
+      setReportLoading(false);
+      currentLoadingReport.current = null;
+    }
+  }, [
+    fetchPaginatedInventories,
+    fetchPaginatedClients,
+    fetchPaginatedPqrs,
+    refreshCatalog,
+    fetchPaginatedPointSales,
+    fetchPaginatedEvents,
+    fetchPaginatedStations,
+    isSuperAdmin,
+    userClientId,
+    getDataFromContext
+  ]);
+
+  // Inicialización
+  useEffect(() => {
+    if (initializationRef.current || !user) return;
+    initializationRef.current = true;
+
+    const initializeData = async () => {
+      try {
+        const initialReportType = isSuperAdmin ? ReportType.CLIENT : ReportType.INVENTORY;
+        setSelectedReport(initialReportType);
+        await loadData(initialReportType);
+        setIsInitialized(true);
+      } catch (error) {
+        console.error("[reports] Error in initialization:", error);
+        setIsInitialized(true);
+      }
+    };
+
+    setTimeout(initializeData, 100);
+  }, [loadData, isSuperAdmin, user]);
+
+  // Cambiar tipo de reporte
+  const handleReportChange = useCallback(async (reportType: ReportType) => {
+    if (!isInitialized || reportLoading) return;
+    
+    setSelectedReport(reportType);
+    setAppliedFilters({});
+    setDateRange({});
+
+    const filters: ReportFilters = {};
+    if (reportType === ReportType.INCOMING && dateRange.start) {
+      filters.discharge_date = dateRange.start.toISOString().split("T")[0];
+      if (dateRange.end) {
+        filters.discharge_date_end = dateRange.end.toISOString().split("T")[0];
+      }
+    }
+
+    await loadData(reportType, filters);
+  }, [isInitialized, reportLoading, dateRange, loadData]);
+
+  // Cambiar rango de fechas
+  const handleDateRangeChange = useCallback(async (start?: Date, end?: Date) => {
+    if (!isInitialized || reportLoading || selectedReport !== ReportType.INCOMING) return;
+
+    setDateRange({ start, end });
+
+    const filters: ReportFilters = {};
+    if (start) filters.discharge_date = start.toISOString().split("T")[0];
+    if (end) filters.discharge_date_end = end.toISOString().split("T")[0];
+
+    await loadData(selectedReport, filters);
+  }, [isInitialized, reportLoading, selectedReport, loadData]);
+
+  // Cambiar filtros
+  const handleFilterChange = useCallback(async (filterUpdates: ReportFilters) => {
+    if (!isInitialized || reportLoading) return;
+
+    setAppliedFilters((prev) => {
+      const newFilters: ReportFilters = { ...prev };
+      Object.keys(filterUpdates).forEach((key) => {
+        const value = filterUpdates[key];
+        if (value === undefined || value === null || value === '') {
+          delete newFilters[key];
+        } else {
+          newFilters[key] = value;
+        }
+      });
+      return newFilters;
+    });
+
+    await loadData(selectedReport, filterUpdates);
+  }, [isInitialized, reportLoading, selectedReport, loadData]);
+
+  // Label del rango de fechas
+  const getDateRangeLabel = useCallback(() => {
+    if (dateRange.start && dateRange.end) {
+      return `${dateRange.start.toLocaleDateString()} - ${dateRange.end.toLocaleDateString()}`;
+    } else if (dateRange.start) {
+      return `From ${dateRange.start.toLocaleDateString()}`;
+    } else if (dateRange.end) {
+      return `Until ${dateRange.end.toLocaleDateString()}`;
+    }
+    return "All Time";
+  }, [dateRange]);
+
+  // Preparar datos para exportación
+  const prepareExportData = useCallback(() => {
+    let dataToExport: any[] | { groups: any[] };
+    let reportTitle = "Report";
+
+    const mapper = getDataMapper(selectedReport);
+
+    switch (selectedReport) {
+      case ReportType.INVENTORY:
+        if (reportGroupType === "grouped") {
+          dataToExport = createGroupedInventoryData(reportData);
+          reportTitle = "Grouped Inventory Report";
+        } else {
+          dataToExport = mapper(reportData);
+          reportTitle = "General Inventory Report";
+        }
+        break;
+
+      case ReportType.INCOMING:
+        if (reportGroupType === "grouped") {
+          dataToExport = createGroupedIncomingData(reportData);
+          reportTitle = `Grouped Incoming Inventory Report (${getDateRangeLabel()})`;
+        } else {
+          dataToExport = mapper(reportData);
+          reportTitle = `Incoming Inventory Report (${getDateRangeLabel()})`;
+        }
+        break;
+
+      case ReportType.INVOICE:
+        if (reportGroupType === "grouped") {
+          dataToExport = createGroupedInvoiceData(reportData);
+          reportTitle = "Grouped Invoice Report";
+        } else {
+          dataToExport = mapper(reportData);
+          reportTitle = "Invoice Report";
+        }
+        break;
+
+      case ReportType.POINTSALE:
+        if (reportGroupType === "grouped") {
+          dataToExport = createGroupedPointSaleData(reportData);
+          reportTitle = "Grouped Point Sale Report";
+        } else {
+          dataToExport = mapper(reportData);
+          reportTitle = "Point Sale Report";
+        }
+        break;
+
+      case ReportType.CLIENT:
+        dataToExport = mapper(reportData);
+        reportTitle = "User Report";
+        break;
+
+      case ReportType.PQR:
+        dataToExport = mapper(reportData);
+        reportTitle = "Registration Request Report";
+        break;
+
+      case ReportType.CATALOG:
+        dataToExport = mapper(reportData);
+        reportTitle = "Catalog Report";
+        break;
+
+      case ReportType.EVENT:
+        dataToExport = mapper(reportData);
+        reportTitle = "Event Report";
+        break;
+
+      // ✅ NUEVO
+      case ReportType.OUTLET:
+        if (reportGroupType === "grouped") {
+          dataToExport = createGroupedOutletData(reportData);
+          reportTitle = `Grouped Outlet Report ${reportData[0].type || ""}`;
+        } else {
+          dataToExport = mapper(reportData);
+          reportTitle = "Outlet Report";
+        }
+        break;
+
+      default:
+        dataToExport = [];
+    }
+
+    return { dataToExport, reportTitle };
+  }, [selectedReport, reportGroupType, reportData, getDateRangeLabel]);
+
+  // Exportar
+  const handleExport = useCallback(async () => {
+    if (reportLoading || isExporting || reportData.length === 0) return;
+
+    setIsExporting(true);
+    try {
+      const { dataToExport, reportTitle } = prepareExportData();
+
+      const exportData = Array.isArray(dataToExport)
+        ? dataToExport
+        : dataToExport?.groups ?? [];
+
+      if (exportFormat === "excel") {
+        exportToExcelUtil(exportData, reportTitle, {
+          getDisplayName,
+          getLogo,
+          groupType: reportGroupType
+        });
+      } else {
+        await exportPdfUtil(
+          exportData,
+          reportTitle,
+          {
+            getLogo,
+            getDisplayName,
+            groupType: reportGroupType
+          }
+        );
+      }
+    } catch (error) {
+      console.error("Error exporting data:", error);
+      setReportError("Error exporting report");
+    } finally {
+      setIsExporting(false);
+    }
+  }, [
+    reportLoading,
+    isExporting,
+    reportData,
+    exportFormat,
+    reportGroupType,
+    prepareExportData,
+    getDisplayName,
+    getLogo
+  ]);
+
+  return {
+    loading: reportLoading,
+    isExporting,
+    error: reportError,
+    inventories: reportData,
+    pagination: reportPagination,
+    selectedReport,
+    setSelectedReport: handleReportChange,
+    exportFormat,
+    setExportFormat,
+    reportGroupType,
+    setReportGroupType,
+    showGroupOption: shouldShowGroupOption(selectedReport),
+    dateRange,
+    handleDateRangeChange,
+    handleFilterChange,
+    handleExport,
+    currentFilters: appliedFilters,
+    getDateRangeLabel,
+  };
+}
