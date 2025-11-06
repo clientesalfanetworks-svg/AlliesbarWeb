@@ -1,7 +1,7 @@
 import React from 'react';
 import { FaFileDownload } from 'react-icons/fa';
 import type { BottleLabel } from '@/core/models/labelBottle';
-import { labelExportService } from '@/services/labelExportService';
+import { labelExportService } from '@/services/export/labelExportService';
 import { Link } from 'react-router-dom';
 
 interface ExportLabelsButtonProps {

@@ -18,7 +18,6 @@ import { PointSaleSidebar } from "./components/PointSaleSiderbar";
 import { PointSaleNavigation } from "./components/PointSaleNavigation";
 import { PointSaleFooter } from "./components/PointSaleFooter";
 import { buildCreatePayload, buildUpdatePayload } from "./utils/pointSaleHelpers";
-
 interface AddPointSaleProps {
   isOpen: boolean;
   onClose: () => void;
@@ -26,6 +25,7 @@ interface AddPointSaleProps {
   isLoading?: boolean;
   editData?: PointSale | null;
   mode?: "create" | "edit";
+  onSuccess?: (pointSale: PointSale) => void; // 🔥 NUEVO: Callback con la venta creada
 }
 
 const AddPointSale: React.FC<AddPointSaleProps> = ({
@@ -155,8 +155,13 @@ const AddPointSale: React.FC<AddPointSaleProps> = ({
       );
     }
 
-    await onSubmit(payload);
-    handleReset();
+    try {
+      await onSubmit(payload);
+      handleReset();
+    } catch (error) {
+      console.error("Error submitting point sale:", error);
+      // Manejar error si es necesario
+    }
   };
 
   if (!isOpen) return null;

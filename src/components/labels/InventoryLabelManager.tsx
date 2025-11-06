@@ -10,7 +10,7 @@ import InventoryLabelGrid from "./InventoryLabelGrid";
 import QRCanvas from "@/lib/utils/QRcanvas";
 import InventoryLabelHeader from "./InventoryLabelHeader";
 import InventoryLabelSearch from "./InventoryLabelSearch";
-import { inventoryLabelExportService } from "@/services/inventoryLabelExportService";
+import { inventoryLabelExportService } from "@/services/export/inventoryLabelExportService";
 
 const InventoryLabelManager: React.FC = () => {
   const manager = useInventoryLabelManager();
