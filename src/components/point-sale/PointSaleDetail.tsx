@@ -10,6 +10,7 @@ import {
   FaDollarSign,
   FaCalendar,
   FaHashtag,
+  FaWarehouse,
 } from "react-icons/fa";
 import type { PointSale } from "@/core/models/point-sale";
 import { PaymentMethodLabels } from "@/core/models/point-sale";
@@ -190,22 +191,32 @@ const PointSaleDetail: React.FC<PointSaleDetailProps> = ({
                       {pointSale.DetailtPointSaleInventory?.map((item, index) => (
                         <div
                           key={item.id}
-                          className="flex items-center gap-4 p-3 bg-gray-50 rounded-lg border border-gray-100 hover:border-navy-300 transition-colors"
+                          className="flex flex-col gap-2 p-4 bg-gray-50 rounded-lg border border-gray-100 hover:border-navy-300 transition-colors"
                         >
-                          <div className="flex-shrink-0 w-10 h-10 bg-navy-100 rounded-lg flex items-center justify-center">
-                            <FaBox className="text-navy-700" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="font-semibold text-gray-900 truncate">
-                              {item.inventor?.bottle?.name || `Bottle #${(item.inventor as any)?.id ?? item.id_inventory}`}
+                          <div className="flex items-center gap-4">
+                            <div className="flex-shrink-0 w-10 h-10 bg-navy-100 rounded-lg flex items-center justify-center">
+                              <FaBox className="text-navy-700" />
                             </div>
-                            <div className="text-sm text-gray-500">
-                              {(item.inventor?.bottle as any)?.brand ?? ""} • {(item.inventor?.bottle as any)?.milliliters ?? ""}ml
+                            <div className="flex-1 min-w-0">
+                              <div className="font-semibold text-gray-900 truncate">
+                                {item.inventory?.bottle.name || `Bottle #${item.id_inventory}`}
+                              </div>
+                              <div className="text-sm text-gray-500">
+                                {item.inventory?.bottle?.category || "N/A"} • {item.inventory?.bottle?.type || "N/A"}
+                              </div>
+                            </div>
+                            <div className="text-xs font-semibold text-navy-600 bg-navy-50 px-3 py-1 rounded-full">
+                              #{index + 1}
                             </div>
                           </div>
-                          <div className="text-xs font-semibold text-navy-600 bg-navy-50 px-3 py-1 rounded-full">
-                            #{index + 1}
-                          </div>
+                          {item.inventory?.station && (
+                            <div className="flex items-center gap-2 text-xs text-gray-600 bg-gray-100 px-3 py-1.5 rounded-md ml-14">
+                              <FaWarehouse className="text-gray-500" />
+                              <span className="font-medium">
+                                {item.inventory.station.type} #{item.inventory.station.id}
+                              </span>
+                            </div>
+                          )}
                         </div>
                       ))}
                     </div>

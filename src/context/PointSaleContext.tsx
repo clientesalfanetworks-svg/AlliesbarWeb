@@ -85,9 +85,7 @@ export function PointSaleProvider({ children }: { children: React.ReactNode }) {
 
     try {
       setLoading(true);
-
       const filtersToUse = explicitFilters || filtersRef.current;
-
       const cleaned = Object.fromEntries(
         Object.entries(filtersToUse).filter(([, v]) => v !== undefined && v !== "" && v !== null)
       );

@@ -10,7 +10,7 @@ import AddBottleDetailsModal from "../inventory/AddBottleDetailsModal";
 import { Toast } from "@/components/ui/Toast";
 import { useAddBottleModal } from "@/hooks/useAddBottleModal";
 import QrScannerModal from "@/components/ui/QrScanner";
-import { inventoryLabelExportService } from "@/services/inventoryLabelExportService";
+import { inventoryLabelExportService } from "@/services/export/inventoryLabelExportService";
 import { inventoryLabelService } from "@/services/inventoryLabelService";
 import SupplierSection from "./SupplierSection";
 import BottleMethodButtons from "./BottleMethodButtons";

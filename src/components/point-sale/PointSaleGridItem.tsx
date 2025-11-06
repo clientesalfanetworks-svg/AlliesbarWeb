@@ -8,6 +8,7 @@ import {
   FaUser,
   FaCreditCard,
   FaReceipt,
+  FaPrint,
 } from "react-icons/fa";
 import type { PointSale } from "@/core/models/point-sale";
 import { PaymentMethodLabels } from "@/core/models/point-sale";
@@ -17,6 +18,7 @@ interface PointSaleGridItemProps {
   onEdit: (pointSale: PointSale) => void;
   onDelete: (pointSale: PointSale) => void;
   onView?: (pointSale: PointSale) => void;
+  onPrint?: (pointSale: PointSale) => void;
 }
 
 const PointSaleGridItem: React.FC<PointSaleGridItemProps> = ({
@@ -24,6 +26,7 @@ const PointSaleGridItem: React.FC<PointSaleGridItemProps> = ({
   onEdit,
   onDelete,
   onView,
+  onPrint,
 }) => {
   const bottlesCount = pointSale.DetailtPointSaleInventory?.length || 0;
   const cocktailsCount = pointSale.DetailtPointSaleCocktail?.length || 0;
@@ -68,6 +71,16 @@ const PointSaleGridItem: React.FC<PointSaleGridItemProps> = ({
             </div>
           </div>
           <div className="flex gap-1">
+            {onPrint && (
+              <button
+                onClick={() => onPrint(pointSale)}
+                className="p-2 bg-green-500/20 hover:bg-green-500/40 rounded-lg transition-colors"
+                aria-label="Print receipt"
+                title="Print Receipt"
+              >
+                <FaPrint className="text-green-300 text-sm" />
+              </button>
+            )}
             {onView && (
               <button
                 onClick={() => onView(pointSale)}
@@ -145,7 +158,7 @@ const PointSaleGridItem: React.FC<PointSaleGridItemProps> = ({
                       key={item.id}
                       className="text-xs text-navy-600 truncate"
                     >
-                      • {item.inventor?.bottle?.name || `Bottle #${item.id_inventory}`}
+                      • {item.inventory?.bottle?.name || `Bottle #${item.id_inventory}`}
                     </div>
                   )
                 )}

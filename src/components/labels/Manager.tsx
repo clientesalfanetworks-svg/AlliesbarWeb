@@ -11,7 +11,7 @@ import UpcLookupModal from "./UpcLookupModal";
 import { Toast } from "../ui/Toast";
 import DataTable from "@/components/ui/tables/DataTable";
 import EditBottleForm from "@/components/bottles/EditBottleForm";
-import { labelExportService } from "@/services/labelExportService";
+import { labelExportService } from "@/services/export/labelExportService";
 
 const BottleLabelManager: React.FC = () => {
   const manager = useBottleLabelManager();

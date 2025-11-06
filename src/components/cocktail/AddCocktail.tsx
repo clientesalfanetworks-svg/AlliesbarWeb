@@ -117,7 +117,7 @@ const AddCocktail: React.FC<AddCocktailProps> = ({
 
   const loadBottles = async (page = 1) => {
     try {
-      const resp = await bottleClient.getPaginatedBottles({ page, limit: 20 });
+      const resp = await bottleClient.getPaginatedBottles({ page, limit: 20, isIventory: true});
       setAvailableBottles((prev) => (page === 1 ? resp.items : [...prev, ...resp.items]));
       setBottlesPage(page);
     } catch (err) {
