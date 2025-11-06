@@ -92,11 +92,14 @@ export interface DetailtPointSaleInventory {
     id_point_sale: number,
     id_inventory: number,
     quantity: number,
-    inventor: {
+    inventory: {
         sale_price: number,
         status: InventoryStatus,
         remainingML: number,
-        id_station: number,
+        station: {
+            id: number,
+            type: string,
+        },
         bottle: {
             id: number,
             name: string,

@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from "react";
 import { FaEdit, FaTrash, FaPlus, FaEye } from "react-icons/fa";
-import usePointSaleManager from "@/hooks/usePointSaleManager";
+import usePointSaleManager from "@/hooks/point-sale/usePointSaleManager";
 import type { PointSale } from "@/core/models/point-sale";
 import { PaymentMethodLabels } from "@/core/models/point-sale";
-import AddPointSale from "./AddPointSale";
+import AddPointSale from "./create/AddPointSale";
 import PointSaleSearch from "./PointSaleSearch";
 import Loader from "@/components/ui/Loader";
 import DataTable from "../ui/tables/DataTable";
