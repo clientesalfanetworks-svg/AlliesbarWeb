@@ -76,12 +76,12 @@ export default function InventoryManagement({}) {
         setActionType("courtesy");
         setStep(2); // Ir al paso donde se confirma la cortesía
       } else if (brokenMode) {
-        // Código existente...
+        // Forzar flujo de checkin para marcar como rota con foto
         setCurrentFlow("checkin");
         setActionType("broken");
-        setStep(3);
+        setStep(2); // Cambiado de 3 a 2 para iniciar el flujo correctamente
       } else if (emptyMode) {
-        // Código existente...
+        // Para empty, ir directo al paso 2 donde se ejecutará automáticamente
         setCurrentFlow("checkin");
         setActionType("checkin");
         setStep(2);

@@ -1,7 +1,6 @@
 import React from "react";
 import {
   FaTimes,
-  FaEdit,
   FaUser,
   FaCreditCard,
   FaReceipt,
@@ -19,20 +18,21 @@ interface PointSaleDetailProps {
   isOpen: boolean;
   onClose: () => void;
   pointSale: PointSale | null;
-  onEdit: (pointSale: PointSale) => void;
 }
 
 const PointSaleDetail: React.FC<PointSaleDetailProps> = ({
   isOpen,
   onClose,
   pointSale,
-  onEdit,
 }) => {
   if (!isOpen || !pointSale) return null;
 
   const bottlesCount = pointSale.DetailtPointSaleInventory?.length || 0;
   const cocktailsCount = pointSale.DetailtPointSaleCocktail?.length || 0;
   const totalItems = bottlesCount + cocktailsCount;
+
+  // Obtener la estación de la primera botella (todas deben ser de la misma estación)
+  const station = pointSale.DetailtPointSaleInventory?.[0]?.inventory?.station;
 
   const getPaymentMethodColor = (method: string) => {
     switch (method) {
@@ -84,22 +84,13 @@ const PointSaleDetail: React.FC<PointSaleDetailProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => onEdit(pointSale)}
-                className="p-2.5 bg-white/10 hover:bg-white/20 rounded-xl transition-colors backdrop-blur-sm"
-                aria-label="Edit"
-              >
-                <FaEdit className="text-xl" />
-              </button>
-              <button
-                onClick={onClose}
-                className="p-2.5 bg-white/10 hover:bg-white/20 rounded-xl transition-colors backdrop-blur-sm"
-                aria-label="Close"
-              >
-                <FaTimes className="text-xl" />
-              </button>
-            </div>
+            <button
+              onClick={onClose}
+              className="p-2.5 bg-white/10 hover:bg-white/20 rounded-xl transition-colors backdrop-blur-sm"
+              aria-label="Close"
+            >
+              <FaTimes className="text-xl" />
+            </button>
           </div>
         </div>
 
@@ -107,7 +98,7 @@ const PointSaleDetail: React.FC<PointSaleDetailProps> = ({
         <div className="flex-1 overflow-y-auto p-8 bg-gray-50">
           <div className="max-w-4xl mx-auto space-y-6">
             {/* Client & Payment Info */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {/* Client Card */}
               <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
                 <div className="flex items-center gap-3 mb-4">
@@ -140,6 +131,22 @@ const PointSaleDetail: React.FC<PointSaleDetailProps> = ({
                   </div>
                 </div>
               </div>
+
+              {/* Station Card */}
+              {station && (
+                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="p-3 bg-amber-100 rounded-lg">
+                      <FaWarehouse className="text-amber-700 text-xl" />
+                    </div>
+                    <div>
+                      <div className="text-sm text-gray-500 font-medium">Outlet</div>
+                      <div className="text-xl font-bold text-gray-900">{station.type}</div>
+                      <div className="text-xs text-gray-500">ID: #{station.id}</div>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Financial Summary */}
@@ -191,32 +198,25 @@ const PointSaleDetail: React.FC<PointSaleDetailProps> = ({
                       {pointSale.DetailtPointSaleInventory?.map((item, index) => (
                         <div
                           key={item.id}
-                          className="flex flex-col gap-2 p-4 bg-gray-50 rounded-lg border border-gray-100 hover:border-navy-300 transition-colors"
+                          className="flex items-center gap-4 p-4 bg-gray-50 rounded-lg border border-gray-100 hover:border-navy-300 transition-colors"
                         >
-                          <div className="flex items-center gap-4">
-                            <div className="flex-shrink-0 w-10 h-10 bg-navy-100 rounded-lg flex items-center justify-center">
-                              <FaBox className="text-navy-700" />
+                          <div className="flex-shrink-0 w-10 h-10 bg-navy-100 rounded-lg flex items-center justify-center">
+                            <FaBox className="text-navy-700" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="font-semibold text-gray-900 truncate">
+                              {item.inventory?.bottle.name || `Bottle #${item.id_inventory}`}
                             </div>
-                            <div className="flex-1 min-w-0">
-                              <div className="font-semibold text-gray-900 truncate">
-                                {item.inventory?.bottle.name || `Bottle #${item.id_inventory}`}
-                              </div>
-                              <div className="text-sm text-gray-500">
-                                {item.inventory?.bottle?.category || "N/A"} • {item.inventory?.bottle?.type || "N/A"}
-                              </div>
-                            </div>
-                            <div className="text-xs font-semibold text-navy-600 bg-navy-50 px-3 py-1 rounded-full">
-                              #{index + 1}
+                            <div className="text-sm text-gray-500">
+                              {item.inventory?.bottle?.category || "N/A"} • {item.inventory?.bottle?.type || "N/A"}
+                              {item.inventory?.invoice_number && (
+                                <> • Invoice: #{item.inventory.invoice_number}</>
+                              )}
                             </div>
                           </div>
-                          {item.inventory?.station && (
-                            <div className="flex items-center gap-2 text-xs text-gray-600 bg-gray-100 px-3 py-1.5 rounded-md ml-14">
-                              <FaWarehouse className="text-gray-500" />
-                              <span className="font-medium">
-                                {item.inventory.station.type} #{item.inventory.station.id}
-                              </span>
-                            </div>
-                          )}
+                          <div className="text-xs font-semibold text-navy-600 bg-navy-50 px-3 py-1 rounded-full">
+                            #{index + 1}
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -317,19 +317,12 @@ const PointSaleDetail: React.FC<PointSaleDetailProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="px-8 py-6 border-t bg-white flex justify-between items-center">
+        <div className="px-8 py-6 border-t bg-white flex justify-end">
           <button
             onClick={onClose}
-            className="px-6 py-3 border-2 border-gray-300 rounded-xl hover:bg-gray-50 font-semibold text-gray-700 transition-all"
+            className="px-6 py-3 bg-gradient-to-r from-navy-700 to-navy-800 text-white rounded-xl hover:from-navy-800 hover:to-navy-900 font-semibold shadow-lg transition-all"
           >
             Close
-          </button>
-          <button
-            onClick={() => onEdit(pointSale)}
-            className="px-6 py-3 bg-gradient-to-r from-navy-700 to-navy-800 text-white rounded-xl hover:from-navy-800 hover:to-navy-900 font-semibold shadow-lg transition-all flex items-center gap-2"
-          >
-            <FaEdit />
-            <span>Edit Sale</span>
           </button>
         </div>
       </div>
