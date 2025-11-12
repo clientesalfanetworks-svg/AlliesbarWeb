@@ -28,6 +28,7 @@ import Suppliers from "./pages/suppliers/Suppliers";
 import Supplies from "./pages/supplies/Supplies";
 import Cocktail from "./pages/cocktail/Cocktail";
 import PointSale from "./pages/point-sale/PointSale";
+import Payment from "./pages/payments/Payment";
 
 function App() {
   const { user } = useUser();
@@ -55,6 +56,9 @@ function App() {
             }
           />
         </Route>
+
+        <Route path="/payment" element={<Payment />} />
+
         <Route element={<ProtectedRoute />}>
           <Route
             element={
@@ -166,7 +170,7 @@ function App() {
                     Feature.BOTTLES_CLIENT,
                     Feature.STATION,
                     Feature.INVENTORY,
-                    Feature.SUPPLIES
+                    Feature.SUPPLIES,
                   ]}
                 >
                   <PointSale />
@@ -274,6 +278,7 @@ function App() {
                 </RoleProtectedRoute>
               }
             />
+
             <Route
               path="/events"
               element={
