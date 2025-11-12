@@ -98,24 +98,39 @@ const PointSaleManager: React.FC = () => {
         showToast("Point sale updated successfully", "success");
       } else {
         const newPointSale = await manager.createPointSale(data);
-        
+
         // 🔥 NUEVO: Auto-print with full data fetch
         if (newPointSale?.id) {
           setTimeout(async () => {
             try {
-              const fullPointSale = await manager.fetchPointSale(newPointSale.id);
-              
+              const fullPointSale = await manager.fetchPointSale(
+                newPointSale.id
+              );
+
               // Validate required data before printing
-              if (fullPointSale && fullPointSale.user && fullPointSale.DetailtPointSaleInventory) {
+              if (
+                fullPointSale &&
+                fullPointSale.user &&
+                fullPointSale.DetailtPointSaleInventory
+              ) {
                 pointSaleExportService.printReceipt(fullPointSale);
                 showToast("Point sale created successfully", "success");
               } else {
-                console.warn("Incomplete point sale data for printing:", fullPointSale);
-                showToast("Point sale created but receipt couldn't be generated", "error");
+                console.warn(
+                  "Incomplete point sale data for printing:",
+                  fullPointSale
+                );
+                showToast(
+                  "Point sale created but receipt couldn't be generated",
+                  "error"
+                );
               }
             } catch (err) {
               console.error("Error fetching point sale for printing:", err);
-              showToast("Point sale created but couldn't print receipt", "error");
+              showToast(
+                "Point sale created but couldn't print receipt",
+                "error"
+              );
             }
           }, 500); // Increased delay to ensure modal closes
         } else {
@@ -413,10 +428,6 @@ const PointSaleManager: React.FC = () => {
         isOpen={isDetailOpen}
         onClose={closeDetail}
         pointSale={selectedPointSale}
-        onEdit={(ps) => {
-          closeDetail();
-          openEdit(ps);
-        }}
       />
 
       <AddPointSale

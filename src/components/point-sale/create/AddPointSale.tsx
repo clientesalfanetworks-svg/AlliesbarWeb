@@ -135,14 +135,19 @@ const AddPointSale: React.FC<AddPointSaleProps> = ({
         formState.selectedBottles.filter(
           (id) => !editData.DetailtPointSaleInventory?.some((i) => i.id_inventory === id)
         ),
-        formState.selectedCocktails,
+        formState.selectedCocktails.map(c => ({
+          id_cocktail: c.id_cocktail,
+          quantity: c.quantity ?? 0
+        })),
+        // 🔥 Pasar los cocktails originales con sus cantidades
         editData.DetailtPointSaleCocktail?.map((c) => ({
           id_cocktail: c.id_cocktail,
           quantity: c.quantity,
         })) || [],
-        formState.selectedCocktails
-          .filter((c) => !editData.DetailtPointSaleCocktail?.some((ec) => ec.id_cocktail === c.id_cocktail))
-          .map((c) => c.id_cocktail)
+        // 🔥 Calcular los cocktails eliminados
+        editData.DetailtPointSaleCocktail
+          ?.filter((ec) => !formState.selectedCocktails.some((c) => c.id_cocktail === ec.id_cocktail))
+          .map((c) => c.id_cocktail) || []
       );
     } else {
       payload = buildCreatePayload(
@@ -160,7 +165,6 @@ const AddPointSale: React.FC<AddPointSaleProps> = ({
       handleReset();
     } catch (error) {
       console.error("Error submitting point sale:", error);
-      // Manejar error si es necesario
     }
   };
 

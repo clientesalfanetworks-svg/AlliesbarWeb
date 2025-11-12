@@ -96,6 +96,7 @@ export interface DetailtPointSaleInventory {
         sale_price: number,
         status: InventoryStatus,
         remainingML: number,
+        invoice_number: number,
         station: {
             id: number,
             type: string,

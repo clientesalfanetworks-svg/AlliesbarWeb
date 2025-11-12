@@ -35,44 +35,64 @@ export const buildUpdatePayload = (
   paymentMethod: PaymentMethod,
   isTax: boolean,
   selectedBottles: number[],
-  originalBottles: number[],
-  deletedBottles: number[],
-  selectedCocktails: PointSaleCocktailDto[],
-  originalCocktails: PointSaleCocktailDto[],
+  existingBottles: number[],
+  newBottles: number[],
+  selectedCocktails: Array<{ id_cocktail: number; quantity: number }>,
+  existingCocktails: Array<{ id_cocktail: number; quantity: number }>,
   deletedCocktails: number[]
 ): UpdatePointSaleDTO => {
-  const inventoriesPayload: PointSaleInventoryDtoUpdate[] = [];
+  // 🔥 Calcular cambios en botellas
+  const newBottlesData: PointSaleInventoryDtoUpdate[] = selectedBottles
+    .filter((id) => !existingBottles.includes(id))
+    .map((id) => ({
+      id_inventory: id,
+      isDelete: false,
+    }));
 
-  // Agregar eliminados
-  deletedBottles.forEach((id) => {
-    inventoriesPayload.push({ id_inventory: id, isDelete: true });
-  });
+  const deletedBottlesData: PointSaleInventoryDtoUpdate[] = existingBottles
+    .filter((id) => !selectedBottles.includes(id))
+    .map((id) => ({
+      id_inventory: id,
+      isDelete: true,
+    }));
 
-  // Agregar nuevos
-  selectedBottles.forEach((id) => {
-    if (!originalBottles.includes(id)) {
-      inventoriesPayload.push({ id_inventory: id, isDelete: false });
-    }
-  });
+  // 🔥 Calcular solo los cambios en cocktails
+  const cocktailChanges: PointSaleCocktailDtoUpdate[] = selectedCocktails
+    .map((selected) => {
+      const existing = existingCocktails.find(
+        (c) => c.id_cocktail === selected.id_cocktail
+      );
 
-  const cocktailsPayload: PointSaleCocktailDtoUpdate[] = [];
+      // Si es nuevo cocktail, enviar la cantidad completa
+      if (!existing) {
+        return {
+          id_cocktail: selected.id_cocktail,
+          quantity: selected.quantity,
+          isDelete: false,
+        };
+      }
 
-  // Agregar eliminados
-  deletedCocktails.forEach((id) => {
-    cocktailsPayload.push({ id_cocktail: id, isDelete: true });
-  });
+      // Si ya existía, enviar solo la diferencia
+      const quantityDelta = selected.quantity - existing.quantity;
 
-  // Agregar nuevos o actualizados
-  selectedCocktails.forEach((cocktail) => {
-    const original = originalCocktails.find((c) => c.id_cocktail === cocktail.id_cocktail);
-    if (!original || original.quantity !== cocktail.quantity) {
-      cocktailsPayload.push({
-        id_cocktail: cocktail.id_cocktail,
-        quantity: cocktail.quantity,
-        isDelete: false,
-      });
-    }
-  });
+      return {
+        id_cocktail: selected.id_cocktail,
+        quantity: Math.abs(quantityDelta), // Siempre positivo
+        isDelete: quantityDelta < 0, // Si es negativo, es una eliminación parcial
+      };
+    })
+    .filter((c) => c.quantity !== 0); // Filtrar los que no tienen cambios
+
+  // Agregar cocktails marcados como eliminados completamente
+  const deletedCocktailsData: PointSaleCocktailDtoUpdate[] = deletedCocktails.map((id) => ({
+    id_cocktail: id,
+    quantity: existingCocktails.find((c) => c.id_cocktail === id)?.quantity || 0,
+    isDelete: true,
+  }));
+
+  // 🔥 Construir payload solo con datos que cambiaron
+  const inventoriesPayload = [...newBottlesData, ...deletedBottlesData];
+  const cocktailsPayload = [...cocktailChanges, ...deletedCocktailsData];
 
   return {
     client: clientName.trim(),
