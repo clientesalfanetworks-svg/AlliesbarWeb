@@ -13,6 +13,8 @@ export const usePointSaleManager = () => {
   const [maxTotal, setMaxTotal] = useState<number>(10000);
   const [viewType, setViewType] = useState<"grid" | "list">("list");
   const [sortOption, setSortOption] = useState<string>("date-desc");
+  const [dateFrom, setDateFrom] = useState<string>("");
+  const [dateTo, setDateTo] = useState<string>("");
 
   // debounce timer
   const timerRef = useRef<NodeJS.Timeout | null>(null);
@@ -25,6 +27,8 @@ export const usePointSaleManager = () => {
       payment_method: paymentMethodFilter || undefined,
       taxPresent: taxPresent,
       id_station: stationId,
+      dateFrom: dateFrom || undefined,
+      dateTo: dateTo || undefined,
       totalMin: minTotal > 0 ? minTotal : undefined,
       totalMax: maxTotal < 10000 ? maxTotal : undefined,
     };
@@ -36,7 +40,18 @@ export const usePointSaleManager = () => {
     }
 
     updateFilters(filters);
-  }, [searchTerm, paymentMethodFilter, taxPresent, stationId, minTotal, maxTotal, sortOption, updateFilters]);
+  }, [
+    searchTerm,
+    paymentMethodFilter,
+    taxPresent,
+    stationId,
+    minTotal,
+    maxTotal,
+    sortOption,
+    updateFilters,
+    dateFrom,
+    dateTo,
+  ]);
 
   const executeSearch = useCallback(() => {
     if (timerRef.current) {
@@ -54,7 +69,17 @@ export const usePointSaleManager = () => {
     applyFilters();
     executeSearch();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchTerm, paymentMethodFilter, taxPresent, stationId, minTotal, maxTotal, sortOption]);
+  }, [
+    searchTerm,
+    paymentMethodFilter,
+    taxPresent,
+    stationId,
+    minTotal,
+    maxTotal,
+    sortOption,
+    dateFrom,
+    dateTo
+  ]);
 
   const handlePageChange = useCallback((page: number) => {
     updateFilters({ page });
@@ -90,6 +115,10 @@ export const usePointSaleManager = () => {
     setSortOption,
     viewType,
     setViewType,
+    dateFrom,
+    dateTo,
+    setDateFrom,
+    setDateTo,
 
     // pagination helpers
     totalPages,

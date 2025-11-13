@@ -86,6 +86,9 @@ export const usePointSaleForm = (mode: "create" | "edit", editData: PointSale | 
       return {
         client: clientName.trim(),
         payment_method: paymentMethod,
+        amount_paid: editData ? editData.amount_paid : 0,
+        change: editData ? editData.change : 0,
+        isPaid: editData ? editData.isPaid : false,
         isTax,
         inventories: [
           ...deletedBottles.map((id) => ({ id_inventory: id, isDelete: true })),

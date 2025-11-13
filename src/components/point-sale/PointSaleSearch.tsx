@@ -1,5 +1,5 @@
 import React from "react";
-import { FaSearch, FaTimes, FaDollarSign, FaCreditCard, FaServer } from "react-icons/fa";
+import { FaSearch, FaTimes, FaDollarSign, FaCreditCard, FaServer, FaCalendar } from "react-icons/fa";
 import { PaymentMethod, PaymentMethodLabels } from "@/core/models/point-sale";
 import type { Station } from "@/core/models/station";
 
@@ -16,6 +16,10 @@ interface PointSaleSearchProps {
   setTaxPresent: (value: boolean | undefined) => void;
   stationId: number | undefined;
   setStationId: (value: number | undefined) => void;
+  dateFrom: string;
+  setDateFrom: (value: string) => void;
+  dateTo: string;
+  setDateTo: (value: string) => void;
   sortOption: string;
   setSortOption: (value: string) => void;
   stations: Station[];
@@ -33,6 +37,10 @@ const PointSaleSearch: React.FC<PointSaleSearchProps> = ({
   taxPresent,
   stationId,
   setStationId,
+  dateFrom,
+  setDateFrom,
+  dateTo,
+  setDateTo,
   setTaxPresent,
   sortOption,
   setSortOption,
@@ -43,7 +51,10 @@ const PointSaleSearch: React.FC<PointSaleSearchProps> = ({
     paymentMethodFilter ||
     minTotal > 0 ||
     maxTotal < 10000 ||
-    taxPresent !== undefined;
+    taxPresent !== undefined ||
+    stationId !== undefined ||
+    dateFrom ||
+    dateTo;
 
   const clearFilters = () => {
     setSearchTerm("");
@@ -51,6 +62,9 @@ const PointSaleSearch: React.FC<PointSaleSearchProps> = ({
     setMinTotal(0);
     setMaxTotal(10000);
     setTaxPresent(undefined);
+    setStationId(undefined);
+    setDateFrom("");
+    setDateTo("");
   };
 
   return (
@@ -137,21 +151,22 @@ const PointSaleSearch: React.FC<PointSaleSearchProps> = ({
           </select>
         </div>
 
+        {/* Station Filter */}
         <div className="relative">
           <label className="block text-sm font-medium text-gray-700 mb-1.5">
-            <FaServer className="inline mr-1.5 text-gray-400" size={14}  />
+            <FaServer className="inline mr-1.5 text-gray-400" size={14} />
             Outlet / Station
           </label>
           <select
             value={stationId ?? ""}
-            onChange={e => {
+            onChange={(e) => {
               const value = e.target.value;
               setStationId(value === "" ? undefined : Number(value));
             }}
             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-navy-500 focus:border-navy-500 bg-white"
           >
             <option value="">All Stations</option>
-            {stations.map(station => (
+            {stations.map((station) => (
               <option key={station.id} value={station.id}>
                 {station.type}
               </option>
@@ -190,6 +205,34 @@ const PointSaleSearch: React.FC<PointSaleSearchProps> = ({
             onChange={(e) => setMaxTotal(Number(e.target.value))}
             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-navy-500 focus:border-navy-500"
             placeholder="$10000"
+          />
+        </div>
+
+        {/* Date From */}
+        <div className="relative">
+          <label className="block text-sm font-medium text-gray-700 mb-1.5">
+            <FaCalendar className="inline mr-1.5 text-gray-400" size={14} />
+            Date From
+          </label>
+          <input
+            type="date"
+            value={dateFrom}
+            onChange={(e) => setDateFrom(e.target.value)}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-navy-500 focus:border-navy-500"
+          />
+        </div>
+
+        {/* Date To */}
+        <div className="relative">
+          <label className="block text-sm font-medium text-gray-700 mb-1.5">
+            <FaCalendar className="inline mr-1.5 text-gray-400" size={14} />
+            Date To
+          </label>
+          <input
+            type="date"
+            value={dateTo}
+            onChange={(e) => setDateTo(e.target.value)}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-navy-500 focus:border-navy-500"
           />
         </div>
       </div>

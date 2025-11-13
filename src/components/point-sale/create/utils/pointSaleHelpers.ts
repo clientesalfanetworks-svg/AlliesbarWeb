@@ -39,7 +39,11 @@ export const buildUpdatePayload = (
   newBottles: number[],
   selectedCocktails: Array<{ id_cocktail: number; quantity: number }>,
   existingCocktails: Array<{ id_cocktail: number; quantity: number }>,
-  deletedCocktails: number[]
+  deletedCocktails: number[],
+  // Nuevos parámetros opcionales para pago
+  amountPaid?: number,
+  change?: number,
+  isPaid?: boolean
 ): UpdatePointSaleDTO => {
   // 🔥 Calcular cambios en botellas
   const newBottlesData: PointSaleInventoryDtoUpdate[] = selectedBottles
@@ -98,8 +102,23 @@ export const buildUpdatePayload = (
     client: clientName.trim(),
     payment_method: paymentMethod,
     isTax,
+    amount_paid: amountPaid || 0,
+    change: change || 0,
+    isPaid: isPaid || false,
     inventories: inventoriesPayload.length > 0 ? inventoriesPayload : undefined,
     cocktails: cocktailsPayload.length > 0 ? cocktailsPayload : undefined,
+  };
+};
+
+// Nueva función helper para construir payload de pago
+export const buildPaymentPayload = (
+  amountPaid: number,
+  change: number
+): Partial<UpdatePointSaleDTO> => {
+  return {
+    amount_paid: amountPaid,
+    change: change,
+    isPaid: true,
   };
 };
 
