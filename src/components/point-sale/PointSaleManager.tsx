@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { FaEdit, FaTrash, FaPlus, FaEye, FaPrint } from "react-icons/fa";
+import { FaEdit, FaTrash, FaPlus, FaEye, FaPrint, FaDollarSign, FaCheckCircle } from "react-icons/fa";
 import usePointSaleManager from "@/hooks/point-sale/usePointSaleManager";
 import type { PointSale } from "@/core/models/point-sale";
 import { PaymentMethodLabels } from "@/core/models/point-sale";
@@ -13,6 +13,8 @@ import PointSaleGridItem from "./PointSaleGridItem";
 import PointSaleDetail from "./PointSaleDetail";
 import { useStations } from "@/context/StationContext";
 import { pointSaleExportService } from "@/services/export/pointSaleExport";
+import PaymentPointSale from "./PaymentPointSale";
+import { buildPaymentPayload } from "./create/utils/pointSaleHelpers";
 
 const PointSaleManager: React.FC = () => {
   const manager = usePointSaleManager();
@@ -29,6 +31,8 @@ const PointSaleManager: React.FC = () => {
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<PointSale | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const [isPaymentOpen, setIsPaymentOpen] = useState(false);
+  const [pendingPayment, setPendingPayment] = useState<PointSale | null>(null);
 
   useEffect(() => {
     fetchStations();
@@ -167,6 +171,36 @@ const PointSaleManager: React.FC = () => {
     }
   };
 
+  const openPayment = (pointSale: PointSale) => {
+    if (pointSale.isPaid) {
+      showToast("This sale has already been paid", "error");
+      return;
+    }
+    setPendingPayment(pointSale);
+    setIsPaymentOpen(true);
+  };
+
+  const closePayment = () => {
+    setIsPaymentOpen(false);
+    setTimeout(() => setPendingPayment(null), 200);
+  };
+
+  const handlePaymentSubmit = async (amountPaid: number, change: number) => {
+    if (!pendingPayment) return;
+
+    try {
+      const payload = buildPaymentPayload(amountPaid, change);
+      await manager.updatePointSale(pendingPayment.id, payload);
+      showToast("Payment processed successfully", "success");
+      closePayment();
+      manager.refreshData();
+    } catch (err: any) {
+      console.error("Error processing payment:", err);
+      const errorMessage = err?.response?.data?.message || err?.message || "Error processing payment";
+      showToast(errorMessage, "error");
+    }
+  };
+
   const columns = [
     {
       key: "id",
@@ -241,11 +275,40 @@ const PointSaleManager: React.FC = () => {
       },
     },
     {
+      key: "status",
+      title: "Status",
+      render: (item: PointSale) => (
+        <div>
+          {item.isPaid ? (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700">
+              <FaCheckCircle size={12} />
+              Paid
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">
+              <FaDollarSign size={12} />
+              Pending
+            </span>
+          )}
+        </div>
+      ),
+    },
+    {
       key: "actions",
       title: "",
-      width: "160px",
+      width: "200px",
       render: (item: PointSale) => (
         <div className="flex justify-end space-x-2">
+          {!item.isPaid && (
+            <button
+              onClick={() => openPayment(item)}
+              className="p-1.5 text-green-600 hover:bg-green-50 rounded-md transition-colors"
+              aria-label="Process Payment"
+              title="Process Payment"
+            >
+              <FaDollarSign size={16} />
+            </button>
+          )}
           <button
             onClick={() => handlePrintReceipt(item)}
             className="p-1.5 text-green-600 hover:bg-green-50 rounded-md transition-colors"
@@ -312,6 +375,7 @@ const PointSaleManager: React.FC = () => {
       onEdit={openEdit}
       onView={openDetail}
       onPrint={handlePrintReceipt}
+      onPay={openPayment}
     />
   );
 
@@ -440,6 +504,14 @@ const PointSaleManager: React.FC = () => {
         onSubmit={handleSave}
         editData={selectedPointSale}
         mode={isEdit ? "edit" : "create"}
+        isLoading={formLoading}
+      />
+
+      <PaymentPointSale
+        isOpen={isPaymentOpen}
+        onClose={closePayment}
+        pointSale={pendingPayment}
+        onSubmit={handlePaymentSubmit}
         isLoading={formLoading}
       />
 

@@ -9,6 +9,8 @@ import {
   FaCreditCard,
   FaReceipt,
   FaPrint,
+  FaDollarSign,
+  FaCheckCircle,
 } from "react-icons/fa";
 import type { PointSale } from "@/core/models/point-sale";
 import { PaymentMethodLabels } from "@/core/models/point-sale";
@@ -19,6 +21,7 @@ interface PointSaleGridItemProps {
   onDelete: (pointSale: PointSale) => void;
   onView?: (pointSale: PointSale) => void;
   onPrint?: (pointSale: PointSale) => void;
+  onPay?: (pointSale: PointSale) => void;
 }
 
 const PointSaleGridItem: React.FC<PointSaleGridItemProps> = ({
@@ -27,6 +30,7 @@ const PointSaleGridItem: React.FC<PointSaleGridItemProps> = ({
   onDelete,
   onView,
   onPrint,
+  onPay,
 }) => {
   const bottlesCount = pointSale.DetailtPointSaleInventory?.length || 0;
   const cocktailsCount = pointSale.DetailtPointSaleCocktail?.length || 0;
@@ -62,6 +66,12 @@ const PointSaleGridItem: React.FC<PointSaleGridItemProps> = ({
               <span className="text-xs font-mono text-amber-200">
                 Sale #{pointSale.id}
               </span>
+              {pointSale.isPaid && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-green-500/20 rounded-full text-xs font-semibold text-green-300">
+                  <FaCheckCircle className="text-xs" />
+                  Paid
+                </span>
+              )}
             </div>
             <div className="flex items-center gap-2 text-white">
               <FaUser className="text-sm" />
@@ -71,6 +81,16 @@ const PointSaleGridItem: React.FC<PointSaleGridItemProps> = ({
             </div>
           </div>
           <div className="flex gap-1">
+            {onPay && !pointSale.isPaid && (
+              <button
+                onClick={() => onPay(pointSale)}
+                className="p-2 bg-amber-500/20 hover:bg-amber-500/40 rounded-lg transition-colors"
+                aria-label="Process payment"
+                title="Process Payment"
+              >
+                <FaDollarSign className="text-amber-300 text-sm" />
+              </button>
+            )}
             {onPrint && (
               <button
                 onClick={() => onPrint(pointSale)}

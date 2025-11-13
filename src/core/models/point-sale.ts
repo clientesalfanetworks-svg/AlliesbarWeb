@@ -20,6 +20,9 @@ export interface UpdatePointSaleDTO {
     isTax?: boolean;
     id_user?: number;
     id_sation?: number;
+    amount_paid: number,
+    change: number,
+    isPaid: boolean,
 }
 
 export interface PointSaleCocktailDto {
@@ -117,6 +120,9 @@ export interface PointSale {
     client: string,
     payment_method: string,
     total: number,
+    amount_paid: number,
+    change: number,
+    isPaid: boolean,
     tax: number,
     id_user: number,
     id_station: number,
