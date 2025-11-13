@@ -25,6 +25,10 @@ import Roles from "./pages/roles/Roles";
 import ForgotPassword from "@/pages/auth/ForgotPassword.tsx";
 import Client from "./pages/client/Client";
 import Suppliers from "./pages/suppliers/Suppliers";
+import Supplies from "./pages/supplies/Supplies";
+import Cocktail from "./pages/cocktail/Cocktail";
+import PointSale from "./pages/point-sale/PointSale";
+import Payment from "./pages/payments/Payment";
 
 function App() {
   const { user } = useUser();
@@ -52,6 +56,9 @@ function App() {
             }
           />
         </Route>
+
+        <Route path="/payment" element={<Payment />} />
+
         <Route element={<ProtectedRoute />}>
           <Route
             element={
@@ -63,22 +70,6 @@ function App() {
               </LayeredProviders>
             }
           >
-            {/* <Route
-                path="/bottle-reading"
-                element={
-                  <RoleProtectedRoute
-                    allowedRoles={[
-                      UserRole.USER,
-                      UserRole.SUPER_ADMIN,
-                      UserRole.UNIVERSAL_SUPER_ADMIN,
-                    ]}
-                  >
-                    <LayeredProviders features={[Feature.SENSOR]}>
-                      <Sensor />
-                    </LayeredProviders>
-                  </RoleProtectedRoute>
-                }
-              /> */}
             <Route
               path="/profile"
               element={
@@ -142,6 +133,48 @@ function App() {
                     <Catalog />
                   </LayeredProviders>
                 </RoleProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/supplies"
+              element={
+                <LayeredProviders features={[Feature.SUPPLIES]}>
+                  <Supplies />
+                </LayeredProviders>
+              }
+            />
+
+            <Route
+              path="/cocktail"
+              element={
+                <LayeredProviders
+                  features={[
+                    Feature.COCKTAIL,
+                    Feature.SUPPLIES,
+                    Feature.BOTTLES_CLIENT,
+                  ]}
+                >
+                  <Cocktail />
+                </LayeredProviders>
+              }
+            />
+
+            <Route
+              path="/sales"
+              element={
+                <LayeredProviders
+                  features={[
+                    Feature.COCKTAIL,
+                    Feature.POINT_SALE,
+                    Feature.BOTTLES_CLIENT,
+                    Feature.STATION,
+                    Feature.INVENTORY,
+                    Feature.SUPPLIES,
+                  ]}
+                >
+                  <PointSale />
+                </LayeredProviders>
               }
             />
 
@@ -245,6 +278,7 @@ function App() {
                 </RoleProtectedRoute>
               }
             />
+
             <Route
               path="/events"
               element={
@@ -334,6 +368,9 @@ function App() {
                       Feature.CLIENT,
                       Feature.CATALOG,
                       Feature.PQR,
+                      Feature.POINT_SALE,
+                      Feature.STATION,
+                      Feature.EVENT,
                     ]}
                   >
                     <Exports />

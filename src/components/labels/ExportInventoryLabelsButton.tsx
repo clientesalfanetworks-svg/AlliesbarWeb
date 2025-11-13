@@ -1,7 +1,7 @@
 import React from 'react';
 import { FaFileDownload } from 'react-icons/fa';
 import type { LabelInventory } from '@/core/models/labelInventory';
-import { inventoryLabelExportService } from '@/services/inventoryLabelExportService';
+import { inventoryLabelExportService } from '@/services/export/inventoryLabelExportService';
 
 interface ExportInventoryLabelsButtonProps {
   labels: LabelInventory[];

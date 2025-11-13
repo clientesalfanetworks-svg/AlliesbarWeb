@@ -69,22 +69,21 @@ export const CreateClientForm: React.FC<CreateClientFormProps> = ({
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
 
+  // Solo resetea el formulario cuando cambian los datos iniciales o se abre/cierra el modal
+  useEffect(() => {
+    reset(getInitialFormData(initialData));
+  }, [initialData, open, reset]);
+
+  // Solo actualiza el preview del logo cuando cambia el archivo
   useEffect(() => {
     if (logoFile) {
       const url = URL.createObjectURL(logoFile);
       setLogoPreview(url);
       return () => URL.revokeObjectURL(url);
     } else {
-      setLogoPreview(null);
-    }
-  }, [logoFile]);
-
-  useEffect(() => {
-    reset(getInitialFormData(initialData));
-    if (!logoFile) {
       setLogoPreview(initialData?.logo || null);
     }
-  }, [initialData, open, reset, logoFile]);
+  }, [logoFile, initialData]);
 
   if (!open) return null;
 

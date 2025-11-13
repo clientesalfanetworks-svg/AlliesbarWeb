@@ -105,7 +105,7 @@ export default function Stations() {
   const handleAddStation = async (stationData: any) => {
     try {
       const response = await createStation(stationData);
-      
+
       if (response && response.statusCode && response.statusCode !== 201) {
         setToastMessage({
           type: "error",
@@ -113,29 +113,30 @@ export default function Stations() {
         });
         setTimeout(() => setToastMessage(null), 5000);
         return;
-      } 
-      
+      }
+
       // Close the add modal
       setIsAddModalOpen(false);
-      
+
       // Refresh the stations table immediately to show the new station
       await fetchPaginatedStations({
         ...currentFilter,
         page: currentPage,
         limit: itemsPerPage,
       });
-      
+
       // Get the job ID from the response
       const responseJobId = response?.jobId;
-      
+
       if (responseJobId) {
         // Set the job ID to trigger the toast
         setJobId(responseJobId);
-        
+
         // Display a toast that we're creating the station
         setToastMessage({
           type: "success",
-          message: "Station creation in progress. You can track the progress in the notification.",
+          message:
+            "Station creation in progress. You can track the progress in the notification.",
         });
         setTimeout(() => setToastMessage(null), 5000);
       } else {
@@ -175,7 +176,8 @@ export default function Stations() {
   const handleUpdateStation = async (stationData: any) => {
     if (!editStation) return;
     try {
-      await updateStation(editStation.id, stationData);
+      const response = await updateStation(editStation.id, stationData);
+      console.log(response, "kakak");
       setIsAddModalOpen(false);
       setToastMessage({
         type: "success",
@@ -205,13 +207,21 @@ export default function Stations() {
 
   const handleConfirmStatus = async (station: Station) => {
     try {
-      await changeStatus(station);
-      setToastMessage({
-        type: "success",
-        message: station.is_active
-          ? "Station deactivated successfully"
-          : "Station activated successfully",
-      });
+      const response = await changeStatus(station);
+      if (response.statusCode) {
+        setToastMessage({
+          type: "error",
+          message: response.message,
+        });
+      } else {
+        setToastMessage({
+          type: "success",
+          message: station.is_active
+            ? "Station deactivated successfully"
+            : "Station activated successfully",
+        });
+      }
+
       // Adjust page if needed
       if (currentStations.length === 1 && currentPage > 1) {
         setCurrentPage(currentPage - 1);
@@ -239,12 +249,12 @@ export default function Stations() {
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
-    
+
     // Esta es la línea clave - llama a fetchPaginatedStations con la nueva página
     fetchPaginatedStations({
       ...currentFilter,
       page: page, // Usa el nuevo valor de página, no currentPage
-      limit: itemsPerPage
+      limit: itemsPerPage,
     });
   };
 

@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import { FaEye, FaWineBottle, FaPrint } from 'react-icons/fa';
 import type { LabelInventory } from '@/core/models/labelInventory';
 import ImageView from '../ui/ImageView';
-import { inventoryLabelExportService } from '@/services/inventoryLabelExportService';
+import { inventoryLabelExportService } from '@/services/export/inventoryLabelExportService';
 
 interface InventoryLabelGridProps {
   labels: LabelInventory[];

@@ -2,7 +2,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { getImageAsBase64, svgDataUrlToPng } from './image';
 import { getAlliesBarLogos } from './logos';
-import { ReportType, type ReportGroupType } from '@/hooks/useReportsExports';
+import { type ReportGroupType } from '@/hooks/export/useReportsExports';
 
 type PdfHelpers = {
   getLogo: () => string | null | undefined;
@@ -10,7 +10,7 @@ type PdfHelpers = {
   groupType?: ReportGroupType;
 };
 
-export async function exportToPdf(data: any, title: string, helpers: PdfHelpers, reportType?: ReportType) {
+export async function exportToPdf(data: any, title: string, helpers: PdfHelpers) {
   const { getLogo, getDisplayName, groupType = 'general' } = helpers;
 
   try {
@@ -175,7 +175,7 @@ export async function exportToPdf(data: any, title: string, helpers: PdfHelpers,
             head: [columns],
             body: rows,
             startY: yPos,
-            didDrawPage: (data) => {
+            didDrawPage: () => {
               // Footer for each page
               doc.setFontSize(8);
               doc.setTextColor(100);

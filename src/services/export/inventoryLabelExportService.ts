@@ -55,10 +55,13 @@ class InventoryLabelExportService {
         </div>
       `;
     }).join('');
+    
     return `
       <!DOCTYPE html>
       <html>
         <head>
+          <meta charset="UTF-8">
+          <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
           <title>Inventory Labels</title>
           <style>
             @media print {
@@ -69,17 +72,17 @@ class InventoryLabelExportService {
             }
             html, body { font-family: Arial, sans-serif; margin: 0; padding: 0; color: #000; width: 58mm; max-width: 58mm; }
             .labels-wrapper { display: block; width: 58mm; }
-            .label-container { width: 58mm; margin: 0 auto; box-sizing: border-box; overflow: hidden; }
-            .label { padding: 1mm; }
-            .label-content { display: flex; border: 1.5px dashed #000; border-radius: 4mm; padding: 1mm; align-items: center; box-sizing: border-box; }
-            .qr-code { width: 16mm; height: 16mm; margin-right: 2mm; flex-shrink: 0; }
-            .qr-image { width: 100%; height: 100%; object-fit: contain; }
-            .qr-placeholder { width: 100%; height: 100%; border: 1px solid #ccc; display: flex; justify-content: center; align-items: center; font-size: 6pt; }
-            .label-text { flex: 1; text-align: right; line-height: 1.1; }
+            .label-container { width: 58mm; height: 38mm; margin: 0 auto; box-sizing: border-box; overflow: hidden; border: none; }
+            .label { padding: 0; border: none; height: 100%; }
+            .label-content { display: flex; border: none; padding: 1mm; align-items: center; box-sizing: border-box; height: 100%; }
+            .qr-code { width: 30mm; height: 30mm; margin-right: 2mm; flex-shrink: 0; }
+            .qr-image { width: 100%; height: 100%; object-fit: contain; display: block; }
+            .qr-placeholder { width: 100%; height: 100%; border: 1px dashed #ccc; display: flex; justify-content: center; align-items: center; font-size: 6pt; }
+            .label-text { flex: 1; text-align: right; line-height: 1.2; display: flex; flex-direction: column; justify-content: center; }
             .label-sn { font-size: 8pt; font-weight: bold; margin-bottom: 0.5mm; }
-            .label-category { font-size: 9pt; font-weight: bold; }
-            .label-brand { font-size: 9pt; font-weight: bold; margin-bottom: 0.5mm; }
-            .label-location { font-size: 7pt; }
+            .label-category { font-size: 9pt; font-weight: bold; margin-bottom: 0.3mm; }
+            .label-brand { font-size: 9pt; font-weight: bold; margin-bottom: 0.3mm; }
+            .label-location { font-size: 7pt; color: #333; }
           </style>
         </head>
         <body>

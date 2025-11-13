@@ -1,6 +1,16 @@
-import React from 'react';
-import { FaTable, FaCalendarAlt, FaReceipt, FaUsers, FaQuestionCircle, FaBook } from 'react-icons/fa';
-import { ReportType } from '@/hooks/useReportsExports';
+import React from "react";
+import {
+  FaTable,
+  FaCalendarAlt,
+  FaReceipt,
+  FaUsers,
+  FaQuestionCircle,
+  FaBook,
+  FaShoppingCart,
+  FaCalendarCheck,
+  FaServer, // ✅ NUEVO ICONO
+} from "react-icons/fa";
+import { ReportType } from "@/hooks/export/useReportsExports";
 
 interface ReportTypeSelectorProps {
   selectedReport: ReportType;
@@ -17,7 +27,8 @@ export const ReportTypeSelector: React.FC<ReportTypeSelectorProps> = ({
   isSuperAdmin = false,
   userClientId = null,
 }) => {
-  const clientButtonLabel = !isSuperAdmin && userClientId ? "My Client Report" : "Client Report";
+  const clientButtonLabel =
+    !isSuperAdmin && userClientId ? "My Client Report" : "Client Report";
 
   // Role-based visibility
   const showAdminReports = !!isSuperAdmin;
@@ -86,6 +97,63 @@ export const ReportTypeSelector: React.FC<ReportTypeSelectorProps> = ({
                 </p>
               </div>
             </button>
+
+            <button
+              type="button"
+              className={`w-full flex items-center p-4 rounded-lg border ${
+                selectedReport === ReportType.POINTSALE
+                  ? "bg-accent text-white border-accent"
+                  : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
+              }`}
+              onClick={() => onReportChange(ReportType.POINTSALE)}
+              disabled={isLoading}
+            >
+              <FaShoppingCart className="text-xl mr-3" />
+              <div className="text-left">
+                <h3 className="font-medium">Point Sale Report</h3>
+                <p className="text-sm opacity-80">
+                  All sales by station, bottles and cocktails
+                </p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              className={`w-full flex items-center p-4 rounded-lg border ${
+                selectedReport === ReportType.EVENT
+                  ? "bg-accent text-white border-accent"
+                  : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
+              }`}
+              onClick={() => onReportChange(ReportType.EVENT)}
+              disabled={isLoading}
+            >
+              <FaCalendarCheck className="text-xl mr-3" />
+              <div className="text-left">
+                <h3 className="font-medium">Event Report</h3>
+                <p className="text-sm opacity-80">
+                  All events with status, type and attendance
+                </p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              className={`w-full flex items-center p-4 rounded-lg border ${
+                selectedReport === ReportType.OUTLET
+                  ? "bg-accent text-white border-accent"
+                  : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
+              }`}
+              onClick={() => onReportChange(ReportType.OUTLET)}
+              disabled={isLoading}
+            >
+              <FaServer className="text-xl mr-3" />
+              <div className="text-left">
+                <h3 className="font-medium">Outlet Report</h3>
+                <p className="text-sm opacity-80">
+                  All outlet with status, type and attendance
+                </p>
+              </div>
+            </button>
           </>
         )}
 
@@ -122,9 +190,9 @@ export const ReportTypeSelector: React.FC<ReportTypeSelectorProps> = ({
             >
               <FaQuestionCircle className="text-xl mr-3" />
               <div className="text-left">
-                <h3 className="font-medium">Registratition request Report</h3>
+                <h3 className="font-medium">Registration Request Report</h3>
                 <p className="text-sm opacity-80">
-                  Registratition request / issue reports and related inventory
+                  Registration request / issue reports and related inventory
                 </p>
               </div>
             </button>

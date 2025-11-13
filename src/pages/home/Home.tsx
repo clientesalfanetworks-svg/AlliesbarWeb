@@ -1,4 +1,5 @@
 import Header from "@/components/ui/Header/Header";
+import ChatBotFloat from "@/components/chatbot/ChatBot";
 import { Outlet } from "react-router-dom";
 
 export default function Home() {
@@ -8,6 +9,7 @@ export default function Home() {
       <main>
         <Outlet />
       </main>
+      <ChatBotFloat />
     </div>
   );
 }

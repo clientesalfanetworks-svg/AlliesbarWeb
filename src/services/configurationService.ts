@@ -41,7 +41,7 @@ class ConfigurationService {
 
   async updateConfiguration(id: number | string, payload: UpdateConfiguration): Promise<Configuration> {
     try {
-      const res = await api.put(`/configuration/${id}`, payload);
+      const res = await api.patch(`/configuration/${id}`, payload);
       if (res.status !== 200) throw new Error(res.statusText || `Error updating configuration ${id}`);
       return res.data as Configuration;
     } catch (err) {
