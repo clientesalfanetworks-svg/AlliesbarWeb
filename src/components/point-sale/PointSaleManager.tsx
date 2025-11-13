@@ -370,6 +370,10 @@ const PointSaleManager: React.FC = () => {
               setTaxPresent={manager.setTaxPresent}
               sortOption={manager.sortOption}
               setSortOption={manager.setSortOption}
+              dateFrom={manager.dateFrom}
+              dateTo={manager.dateTo}
+              setDateFrom={manager.setDateFrom}
+              setDateTo={manager.setDateTo}
               stationId={manager.stationId}
               setStationId={manager.setStationId}
               stations={stations}

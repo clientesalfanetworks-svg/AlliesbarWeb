@@ -47,6 +47,8 @@ export interface FilterPointSalesDto {
     taxPresent?: boolean;
     id_station?: number;
     cocktail_id?: number;
+    dateFrom?: string;
+    dateTo?: string;
     inventory_id?: number;
     search?: string;
     activatePaginated?: boolean;
