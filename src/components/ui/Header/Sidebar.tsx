@@ -452,7 +452,10 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
     {
       title: "Labels",
       icon: FaTag,
-      permissions: [],
+      permissions: [
+        { action: "read", resource: "bottle" },
+        { action: "read", resource: "inventory" },
+      ],
       items: [
         {
           name: "Bottle Labels",
@@ -471,7 +474,14 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
     {
       title: "Administration",
       icon: FaUsersCog,
-      permissions: [],
+      permissions: [
+        { action: "read", resource: "user" },
+        { action: "read", resource: "role" },
+        { action: "read", resource: "supplier" },
+        { action: "read", resource: "station" },
+        { action: "read", resource: "event" },
+        { action: "read", resource: "configuration" },
+      ],
       items: [
         {
           name: "Users",
@@ -483,7 +493,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
           name: "Suppliers",
           path: "/suppliers",
           icon: FaTruckLoading,
-          permissions: [],
+          permissions: [{ action: "read", resource: "supplier" }],
         },
         {
           name: "Outlets",
@@ -495,13 +505,13 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
           name: "Events",
           path: "/events",
           icon: FaCalendarAlt,
-          permissions: [],
+          permissions: [{ action: "read", resource: "event" }],
         },
         {
           name: "Settings",
           path: "/settings",
           icon: FaCog,
-          permissions: [],
+          permissions: [{ action: "read", resource: "configuration" }],
         },
         {
           name: "Roles",
@@ -519,27 +529,25 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
     {
       title: "Point of Sale",
       icon: FaCashRegister,
-      permissions: [
-        { action: "read", resource: "point-sale"},
-      ],
+      permissions: [{ action: "read", resource: "point-sale" }],
       items: [
         {
           name: "Supplies",
           path: "/supplies",
           icon: FaBoxOpen,
-          permissions: [],
+          permissions: [{ action: "read", resource: "supplies" }],
         },
         {
           name: "Cocktails",
           path: "/cocktail",
           icon: FaWineBottle,
-          permissions: [],
+          permissions: [{ action: "read", resource: "cocktail-menu" }],
         },
         {
           name: "Sales",
           path: "/sales",
           icon: FaTag,
-          permissions: [],
+          permissions: [{ action: "create", resource: "point-sale" }],
         },
       ],
     },
