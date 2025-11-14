@@ -519,7 +519,9 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
     {
       title: "Point of Sale",
       icon: FaCashRegister,
-      permissions: [],
+      permissions: [
+        { action: "read", resource: "point-sale"},
+      ],
       items: [
         {
           name: "Supplies",
