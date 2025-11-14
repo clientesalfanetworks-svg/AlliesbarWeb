@@ -12,13 +12,13 @@ import { exportToExcel as exportToExcelUtil } from '@/lib/utils/reports/excel';
 import { exportToPdf as exportPdfUtil } from '@/lib/utils/reports/pdf';
 
 // Imports de módulos refactorizados
-import { 
-  ReportType, 
-  type ExportFormat, 
+import {
+  ReportType,
+  type ExportFormat,
   type ReportGroupType,
   type ReportPagination,
   type ReportFilters,
-  type DateRange 
+  type DateRange
 } from './types/reportTypes';
 import { loadReportData, type DataLoaderDependencies } from './utils/reportDataLoaders';
 import { getDataMapper } from './utils/reportDataMappers';
@@ -120,10 +120,10 @@ export function useReportExport() {
         break;
       case ReportType.PQR:
         items = pqrs || [];
-        pagination = { 
-          totalItems: pqrs?.length || 0, 
-          itemsPerPage: pqrs?.length || 0, 
-          currentPage: 1 
+        pagination = {
+          totalItems: pqrs?.length || 0,
+          itemsPerPage: pqrs?.length || 0,
+          currentPage: 1
         };
         break;
       case ReportType.CATALOG:
@@ -152,14 +152,14 @@ export function useReportExport() {
 
     return { items, pagination: normalizedPagination };
   }, [
-    inventories, 
-    inventoryPagination, 
-    clients, 
-    clientPagination, 
-    pqrs, 
-    bottles, 
-    catalogPagination, 
-    pointSales, 
+    inventories,
+    inventoryPagination,
+    clients,
+    clientPagination,
+    pqrs,
+    bottles,
+    catalogPagination,
+    pointSales,
     pointSalePagination,
     events,
     eventPagination,
@@ -280,7 +280,7 @@ export function useReportExport() {
   // Cambiar tipo de reporte
   const handleReportChange = useCallback(async (reportType: ReportType) => {
     if (!isInitialized || reportLoading) return;
-    
+
     setSelectedReport(reportType);
     setAppliedFilters({});
     setDateRange({});
@@ -345,6 +345,7 @@ export function useReportExport() {
   const prepareExportData = useCallback(() => {
     let dataToExport: any[] | { groups: any[] };
     let reportTitle = "Report";
+    let extraHeaderInfo: Array<{ label: string; value: string | number }> = [];
 
     const mapper = getDataMapper(selectedReport);
 
@@ -353,9 +354,37 @@ export function useReportExport() {
         if (reportGroupType === "grouped") {
           dataToExport = createGroupedInventoryData(reportData);
           reportTitle = "Grouped Inventory Report";
+          const totalBotellas = (dataToExport.groups || []).reduce((sum, group) => sum + (group.count || 0), 0);
+          const costoFactura = (dataToExport.groups || []).reduce((sum, group) => sum + (group.total_cost || 0), 0);
+          const filtros = Object.entries(appliedFilters)
+            .map(([key, value]) => `${key}: ${value}`)
+            .join(" , ");
+          extraHeaderInfo = [
+            { label: "Total number of bottles:", value: totalBotellas },
+            { label: "Inventory cost", value: `$${costoFactura.toFixed(2)}` }
+          ];
+          if (filtros) {
+            extraHeaderInfo.unshift({ label: "Applied filters:", value: filtros });
+          }
         } else {
           dataToExport = mapper(reportData);
           reportTitle = "General Inventory Report";
+          const totalBotellas = reportData.length;
+          const costoInventario = reportData.reduce((sum, item) => sum + (item.cost || 0), 0);
+
+          // Construir string de filtros aplicados
+          const filtros = Object.entries(appliedFilters)
+            .map(([key, value]) => `${key}: ${value}`)
+            .join(" , ");
+          extraHeaderInfo = [
+            { label: "Total number of bottles:", value: totalBotellas },
+            { label: "Inventory cost", value: `$${costoInventario.toFixed(2)}` },
+          ];
+
+          // Si hay filtros, agrégalos al encabezado
+          if (filtros) {
+            extraHeaderInfo.unshift({ label: "Applied filters:", value: filtros });
+          }
         }
         break;
 
@@ -363,19 +392,45 @@ export function useReportExport() {
         if (reportGroupType === "grouped") {
           dataToExport = createGroupedIncomingData(reportData);
           reportTitle = `Grouped Incoming Inventory Report (${getDateRangeLabel()})`;
+          const totalBotellas = (dataToExport.groups || []).reduce((sum, group) => sum + (group.count || 0), 0);
+          const costo = (dataToExport.groups || []).reduce((sum, group) => sum + (group.total_cost || 0), 0);
+          extraHeaderInfo = [
+            { label: "Total number of bottles:", value: totalBotellas },
+            { label: "Cost", value: `$${costo.toFixed(2)}` }
+          ];
         } else {
           dataToExport = mapper(reportData);
           reportTitle = `Incoming Inventory Report (${getDateRangeLabel()})`;
+          const totalBotellas = reportData.length;
+          const costo = reportData.reduce((sum, item) => sum + (item.cost || 0), 0);
+          extraHeaderInfo = [
+            { label: "Total number of bottles:", value: totalBotellas },
+            { label: "Cost", value: `$${costo.toFixed(2)}` }
+          ];
         }
         break;
 
       case ReportType.INVOICE:
         if (reportGroupType === "grouped") {
           dataToExport = createGroupedInvoiceData(reportData);
-          reportTitle = "Grouped Invoice Report";
+          const invoce_number = reportData[0]?.invoice_number || "N/A";
+          reportTitle = `Grouped Invoice ${invoce_number} Report`;
+          const totalBotellas = (dataToExport.groups || []).reduce((sum, group) => sum + (group.count || 0), 0);
+          const costoFactura = (dataToExport.groups || []).reduce((sum, group) => sum + (group.total_cost || 0), 0);
+          extraHeaderInfo = [
+            { label: "Total number of bottles:", value: totalBotellas },
+            { label: "Invoice cost", value: `$${costoFactura.toFixed(2)}` }
+          ];
         } else {
           dataToExport = mapper(reportData);
-          reportTitle = "Invoice Report";
+          const invoce_number = reportData[0]?.invoice_number || "N/A";
+          reportTitle = `Invoice ${invoce_number} Report`;
+          const totalBotellas = reportData.length;
+          const costoFactura = reportData.reduce((sum, item) => sum + (item.total_cost || 0), 0);
+          extraHeaderInfo = [
+            { label: "Total number of bottles:", value: totalBotellas },
+            { label: "Invoice cost", value: `$${costoFactura.toFixed(2)}` }
+          ];
         }
         break;
 
@@ -383,9 +438,60 @@ export function useReportExport() {
         if (reportGroupType === "grouped") {
           dataToExport = createGroupedPointSaleData(reportData);
           reportTitle = "Grouped Point Sale Report";
+          let totalVenta = 0;
+          let cash = 0;
+          let credit = 0;
+          let debit = 0;
+          reportData.forEach(item => {
+            const total = Number(item.total) || 0;
+            totalVenta += total;
+            switch ((item.payment_method || '').toUpperCase()) {
+              case 'CASH':
+                cash += total;
+                break;
+              case 'CREDIT_CARD':
+                credit += total;
+                break;
+              case 'DEBIT_CARD':
+                debit += total;
+                break;
+            }
+          });
+          extraHeaderInfo = [
+            { label: "Total sale:", value: `$${totalVenta.toFixed(2)}` },
+            { label: "Cash:", value: `$${cash.toFixed(2)}` },
+            { label: "Credit card:", value: `$${credit.toFixed(2)}` },
+            { label: "Debit card:", value: `$${debit.toFixed(2)}` }
+          ];
+
         } else {
           dataToExport = mapper(reportData);
           reportTitle = "Point Sale Report";
+          let totalVenta = 0;
+          let cash = 0;
+          let credit = 0;
+          let debit = 0;
+          reportData.forEach(item => {
+            const total = Number(item.total) || 0;
+            totalVenta += total;
+            switch ((item.payment_method || '').toUpperCase()) {
+              case 'CASH':
+                cash += total;
+                break;
+              case 'CREDIT_CARD':
+                credit += total;
+                break;
+              case 'DEBIT_CARD':
+                debit += total;
+                break;
+            }
+          });
+          extraHeaderInfo = [
+            { label: "Total de la venta:", value: `$${totalVenta.toFixed(2)}` },
+            { label: "Cash:", value: `$${cash.toFixed(2)}` },
+            { label: "Credit card:", value: `$${credit.toFixed(2)}` },
+            { label: "Debit card:", value: `$${debit.toFixed(2)}` }
+          ];
         }
         break;
 
@@ -424,8 +530,8 @@ export function useReportExport() {
         dataToExport = [];
     }
 
-    return { dataToExport, reportTitle };
-  }, [selectedReport, reportGroupType, reportData, getDateRangeLabel]);
+    return { dataToExport, reportTitle, extraHeaderInfo };
+  }, [selectedReport, reportGroupType, reportData, getDateRangeLabel, appliedFilters]);
 
   // Exportar
   const handleExport = useCallback(async () => {
@@ -433,7 +539,7 @@ export function useReportExport() {
 
     setIsExporting(true);
     try {
-      const { dataToExport, reportTitle } = prepareExportData();
+      const { dataToExport, reportTitle, extraHeaderInfo } = prepareExportData();
 
       const exportData = Array.isArray(dataToExport)
         ? dataToExport
@@ -453,7 +559,8 @@ export function useReportExport() {
             getLogo,
             getDisplayName,
             groupType: reportGroupType
-          }
+          },
+          extraHeaderInfo // <--- aquí lo pasas
         );
       }
     } catch (error) {

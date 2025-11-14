@@ -59,9 +59,12 @@ export function createGroupedInventoryData(inventoryData: any[]) {
             "Quantity": group.count
         }));
 
+        const totalCost = Object.entries(groupedByBottleId).reduce((sum, [, group]) => sum + group.totalCost, 0);
+
         return {
             header: dateKey,
             count: items.length,
+            total_cost: totalCost,
             items: groupItems
         };
     });
@@ -116,9 +119,12 @@ export function createGroupedIncomingData(inventoryData: any[]) {
             "Quantity": group.count
         }));
 
+        const totalCost = Object.entries(groupedByBottleId).reduce((sum, [, group]) => sum + group.totalCost, 0);
+
         return {
             header: dateKey,
             count: items.length,
+            total_cost: totalCost,
             items: groupItems
         };
     });
@@ -177,9 +183,11 @@ export function createGroupedInvoiceData(inventoryData: any[]) {
             "Quantity": group.count
         }));
 
+        const totalCost = Object.entries(groupedByBottleId).reduce((sum, [, group]) => sum + group.totalCost, 0);
         return {
             header: dateKey,
             count: items.length,
+            total_cost:totalCost,
             items: groupItems
         };
     });
