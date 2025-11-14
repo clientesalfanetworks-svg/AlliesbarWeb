@@ -29,6 +29,7 @@ import Supplies from "./pages/supplies/Supplies";
 import Cocktail from "./pages/cocktail/Cocktail";
 import PointSale from "./pages/point-sale/PointSale";
 import Payment from "./pages/payments/Payment";
+import TechnicalAssistance from "./pages/assistance/TechnicalAssistance";
 
 function App() {
   const { user } = useUser();
@@ -199,6 +200,15 @@ function App() {
                     <QuickCheckout />
                   </LayeredProviders>
                 </RoleProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/assistance"
+              element={
+                <LayeredProviders features={[Feature.CLIENT]}>
+                  <TechnicalAssistance />
+                </LayeredProviders>
               }
             />
 

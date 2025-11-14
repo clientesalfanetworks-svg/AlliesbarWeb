@@ -13,7 +13,7 @@ export function mapInventoryData(items: any[]): any[] {
     "Last Updated": item.updatedAt
       ? new Date(item.updatedAt).toLocaleDateString()
       : "N/A",
-  }));
+  })); 
 }
 
 export function mapIncomingData(items: any[]): any[] {
@@ -113,6 +113,7 @@ export function mapOutletData(items: any[]): any[] {
     Type: item.type || "N/A",
     Shedule: item.shedule || "N/A",
     Status: item.is_active ? "Active" : "Inactive",
+    "Number Bottles": item._count.inventories || 0,
   }));
 }
 

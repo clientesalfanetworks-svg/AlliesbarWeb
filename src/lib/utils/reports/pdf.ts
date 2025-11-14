@@ -10,7 +10,12 @@ type PdfHelpers = {
   groupType?: ReportGroupType;
 };
 
-export async function exportToPdf(data: any, title: string, helpers: PdfHelpers) {
+export async function exportToPdf(
+  data: any,
+  title: string,
+  helpers: PdfHelpers,
+  extraHeaderInfo?: Array<{ label: string; value: string | number }>
+) {
   const { getLogo, getDisplayName, groupType = 'general' } = helpers;
 
   try {
@@ -78,6 +83,21 @@ export async function exportToPdf(data: any, title: string, helpers: PdfHelpers)
     doc.text(title, (pageWidth - titleWidth) / 2, currentY + 15);
 
     currentY = 60; // Position after header area
+
+    // Mostrar información extra en el encabezado si existe
+    if (extraHeaderInfo && extraHeaderInfo.length > 0) {
+      doc.setFontSize(11);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(26, 26, 46);
+
+      const startX = 15;
+      let y = currentY;
+      extraHeaderInfo.forEach((info) => {
+        doc.text(`${info.label} ${info.value}`, startX, y);
+        y += 6; // Espacio entre líneas
+      });
+      currentY = y;
+    }
 
     // Add report information
     doc.setFontSize(9);
