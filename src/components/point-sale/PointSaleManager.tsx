@@ -478,7 +478,11 @@ const PointSaleManager: React.FC = () => {
                 }}
                 loading={manager.isLoading}
                 error={manager.error || undefined}
-                onPageChange={() => manager.refreshData()}
+                onPageChange={(page) => {
+                  const newFilters = { ...manager.currentFilters, page };
+                  manager.updateFilters(newFilters);
+                  manager.fetchPaginatedPointSales(newFilters);
+                }}
                 actionColumn={false}
                 initialViewMode={manager.viewType}
                 onViewModeChange={(mode) => manager.setViewType(mode)}

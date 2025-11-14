@@ -19,7 +19,12 @@ export const usePointSaleManager = () => {
   // debounce timer
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
-  const { updateFilters, fetchPaginatedPointSales, refreshData } = ctx;
+  const {
+    updateFilters,
+    fetchPaginatedPointSales,
+    refreshData,
+    currentFilters,
+  } = ctx;
 
   const applyFilters = useCallback(() => {
     const filters: any = {
@@ -138,6 +143,11 @@ export const usePointSaleManager = () => {
     // counts
     filteredCount: ctx.pointSales.length,
     totalCount: ctx.pagination.totalItems,
+
+    // new exports
+    currentFilters,
+    updateFilters,
+    fetchPaginatedPointSales,
   };
 };
 

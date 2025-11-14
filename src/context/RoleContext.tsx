@@ -1,7 +1,7 @@
 import type { Permission, Role, RoleScope } from "@/core/models/role";
 import type { PaginationState } from "@/lib/utils/pagination.types";
 import { roleService } from "@/services/roleService";
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useState, useCallback } from "react";
 
 export interface RoleFilters {
     search?: string;
@@ -10,7 +10,6 @@ export interface RoleFilters {
     page?: number;
     limit?: number;
 }
-
 
 interface RoleContextType {
     roles: Role[];
@@ -25,11 +24,9 @@ interface RoleContextType {
     updateRole: (id: number, data: any) => Promise<void>;
     currentFilters: RoleFilters;
     updateFilters: (filters: Partial<RoleFilters>) => void;
-    fetchPaginatedRoles: (filters?: RoleFilters) => Promise<void>;
+    fetchPaginatedRoles: (filters?: RoleFilters) => Promise<any>;
     pagination: PaginationState;
 }
-
-
 
 const RoleContext = createContext<RoleContextType | undefined>(undefined);
 
@@ -59,7 +56,6 @@ export function RolesProvider({ children }: { children: React.ReactNode }) {
     });
     const [availablePermissions, setAvailablePermissions] = useState<Permission[]>([]);
 
-
     // Función para actualizar filtros
     const updateFilters = (newFilters: Partial<RoleFilters>) => {
         setCurrentFilters((prev) => ({
@@ -75,26 +71,20 @@ export function RolesProvider({ children }: { children: React.ReactNode }) {
         }));
     };
 
-    // Nueva función para obtener roles paginados
-    const fetchPaginatedRoles = async (filters?: RoleFilters) => {
+    // Cambiar fetchPaginatedRoles para que NO dependa de currentFilters del estado
+    const fetchPaginatedRoles = useCallback(async (filters?: RoleFilters) => {
         setLoading(true);
         clearMessages();
 
+        // USAR DIRECTAMENTE los filtros pasados, NO currentFilters del estado
         const filtersToUse = filters || currentFilters;
 
         try {
-            // Preparar los parámetros del filtro para la API
-            const apiFilters: any = { ...filtersToUse };
-
-
-            // Filtrar parámetros vacíos/undefined/null antes de enviarlos
             const cleanedFilters = Object.fromEntries(
-                Object.entries(apiFilters).filter(([, value]) => {
-                    // Mantener valores que no sean vacíos, undefined o null
+                Object.entries(filtersToUse).filter(([, value]) => {
                     return value !== "" && value !== undefined && value !== null;
                 }),
             );
-
 
             const response = await roleService.getPaginateRoles(cleanedFilters);
 
@@ -107,20 +97,16 @@ export function RolesProvider({ children }: { children: React.ReactNode }) {
                 others: 0
             });
 
-            // Actualizar filtros si se proporcionaron nuevos
-            if (filters) {
-                setCurrentFilters(filters);
-            }
+            // Actualizar currentFilters con los filtros usados
+            setCurrentFilters(filtersToUse);
+            
         } catch (err) {
             setError("Error fetching paginated roles");
             console.error("Error fetching paginated roles:", err);
         } finally {
             setLoading(false);
         }
-    };
-
-
-
+    }, []); // ⬅️ REMOVER currentFilters de las dependencias
 
     const fetchRoles = async () => {
         setLoading(true);
@@ -201,7 +187,6 @@ export function RolesProvider({ children }: { children: React.ReactNode }) {
         setError(null);
         setSuccessMessage(null);
     };
-
 
     return (
         <RoleContext.Provider value={{ roles, loading, error, fetchRoles, clearMessages, successMessage, fetchPermissions, availablePermissions, createRole, updateRole, currentFilters, updateFilters, fetchPaginatedRoles, pagination }}>
