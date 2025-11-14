@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState, useEffect } from "react";
 import { FaPlus, FaSearch, FaEye, FaEdit, FaRegEdit } from "react-icons/fa";
 import { Toast } from "@/components/ui/Toast";
 import { DataTable } from "@/components/ui/tables/DataTable";
@@ -30,6 +30,7 @@ export default function Roles() {
     currentFilters,
     updateFilters,
     fetchPaginatedRoles,
+    pagination,
   } = useRoles();
 
   const { hasPermision } = useUser();
@@ -39,13 +40,10 @@ export default function Roles() {
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
   const [currentRole, setCurrentRole] = useState<Role | null>(null);
 
+  // ⬅️ AGREGAR ESTE useEffect PARA CARGAR LOS DATOS AL INICIO
   useEffect(() => {
-    fetchPaginatedRoles();
-  }, []);
-
-  useEffect(() => {
-    fetchPaginatedRoles();
-  }, [currentFilters.page, currentFilters.limit, currentFilters.search]);
+    fetchPaginatedRoles(currentFilters);
+  }, []); // Array vacío para que solo se ejecute al montar el componente
 
   const applyFilters = () => {
     fetchPaginatedRoles();
@@ -464,6 +462,12 @@ export default function Roles() {
               icon: FaRegEdit,
             },
           ]}
+          pagination={pagination}
+          onPageChange={(page) => {
+            const newFilters = { ...currentFilters, page };
+            updateFilters(newFilters);
+            fetchPaginatedRoles(newFilters);
+          }}
         />
 
         {/* Modals aquí */}

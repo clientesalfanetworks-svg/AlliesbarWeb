@@ -45,7 +45,7 @@ export function AddUserModal({
     emergency_number: "",
     password: "",
     client_id: clientId,
-    id_role: -1,
+    id_roles: [], // Ahora es un array
   });
 
   const [errors, setErrors] = useState<{
@@ -57,6 +57,7 @@ export function AddUserModal({
     post: string;
     employe_number: string;
     whatsapp: string;
+    id_roles: string;
   }>({
     name: "",
     lastName: "",
@@ -65,6 +66,7 @@ export function AddUserModal({
     post: "",
     employe_number: "",
     whatsapp: "",
+    id_roles: "",
   });
 
   useEffect(() => {
@@ -84,36 +86,38 @@ export function AddUserModal({
 
     // Validar nombre
     if (!userData.name.trim()) {
-      newErrors.name = "El nombre es obligatorio";
+      newErrors.name = "Name is required";
       isValid = false;
     }
 
     // Validar apellido
     if (!userData.lastName.trim()) {
-      newErrors.lastName = "El apellido es obligatorio";
+      newErrors.lastName = "Lastname is required";
       isValid = false;
     }
 
     // Validar email
     if (!userData.email.trim()) {
-      newErrors.email = "El email es obligatorio";
+      newErrors.email = "Email is required";
       isValid = false;
     } else if (!/\S+@\S+\.\S+/.test(userData.email)) {
-      newErrors.email = "El email no es válido";
+      newErrors.email = "Email is not avalid";
       isValid = false;
     }
 
     // Validar password
     if (!userData.password.trim()) {
-      newErrors.password = "La contraseña es obligatoria";
+      newErrors.password = "Password is required";
       isValid = false;
     } else if (userData.password.length < 6) {
-      newErrors.password = "La contraseña debe tener al menos 6 caracteres";
+      newErrors.password = "Password must be at least 6 characters";
       isValid = false;
     }
 
-    if (userData.id_role === -1) {
-      userData.id_role = roles[0].id;
+    // Validar que tenga al menos un rol
+    if (userData.id_roles.length === 0) {
+      newErrors.id_roles = "At least one role must be selected";
+      isValid = false;
     }
 
     setErrors(newErrors);
@@ -126,22 +130,22 @@ export function AddUserModal({
 
     // Validar puesto
     if (!userData.post.trim()) {
-      newErrors.post = "El puesto es obligatorio";
+      newErrors.post = "Post is required";
       isValid = false;
     }
 
     // Validar número de empleado
     if (!userData.employe_number.trim()) {
-      newErrors.employe_number = "El número de empleado es obligatorio";
+      newErrors.employe_number = "Number of employed is required";
       isValid = false;
     }
 
     // Validar WhatsApp (si es necesario)
     if (!userData.whatsapp.trim()) {
-      newErrors.whatsapp = "El número de WhatsApp es obligatorio";
+      newErrors.whatsapp = "Number of whatsapp is required";
       isValid = false;
     } else if (!/^\+?[0-9]{10,15}$/.test(userData.whatsapp)) {
-      newErrors.whatsapp = "Ingrese un número válido";
+      newErrors.whatsapp = "Invalid whatsapp number";
       isValid = false;
     }
 
@@ -165,15 +169,31 @@ export function AddUserModal({
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => {
     const { name, value } = e.target;
-    let fmtValue: any = value;
-    if (name === "id_role") {
-      fmtValue = +value;
-    }
-    setUserData((prev) => ({ ...prev, [name]: fmtValue }));
+    setUserData((prev) => ({ ...prev, [name]: value }));
 
     // Limpiar error del campo cuando se modifica
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: "" }));
+    }
+  };
+
+  // Manejar selección de roles (checkbox)
+  const handleRoleToggle = (roleId: number) => {
+    setUserData((prev) => {
+      const currentRoles = prev.id_roles;
+      const isSelected = currentRoles.includes(roleId);
+
+      return {
+        ...prev,
+        id_roles: isSelected
+          ? currentRoles.filter((id) => id !== roleId) // Remover rol
+          : [...currentRoles, roleId], // Agregar rol
+      };
+    });
+
+    // Limpiar error de roles si hay alguno
+    if (errors.id_roles) {
+      setErrors((prev) => ({ ...prev, id_roles: "" }));
     }
   };
 
@@ -199,7 +219,7 @@ export function AddUserModal({
       address: "",
       blood_type: "",
       emergency_number: "",
-      id_role: -1,
+      id_roles: [],
       password: "",
       client_id: clientId,
     });
@@ -212,6 +232,7 @@ export function AddUserModal({
       post: "",
       employe_number: "",
       whatsapp: "",
+      id_roles: "",
     });
 
     setCurrentStep(1);
@@ -399,27 +420,39 @@ export function AddUserModal({
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="id_role"
-                    className="block text-gray-700 text-sm font-medium mb-2"
-                  >
-                    Role of user<span className="text-red-500">*</span>
+                  <label className="block text-gray-700 text-sm font-medium mb-2">
+                    User Roles <span className="text-red-500">*</span>
                   </label>
-                  <select
-                    id="id_role"
-                    name="id_role"
-                    value={userData.id_role}
-                    onChange={handleChange}
-                    className="shadow-sm border border-gray-300 rounded-md w-full py-2.5 px-3 text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#092360] bg-white"
-                  >
-                    {roles.map((r) => {
-                      return (
-                        <option key={r.id} value={r.id}>
-                          {r.name}
-                        </option>
-                      );
-                    })}
-                  </select>
+                  <div className={`border rounded-md p-3 space-y-2 ${
+                    errors.id_roles ? "border-red-500 bg-red-50" : "border-gray-300"
+                  }`}>
+                    {roles.map((role) => (
+                      <label
+                        key={role.id}
+                        className="flex items-center space-x-3 cursor-pointer hover:bg-gray-50 p-2 rounded transition-colors"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={userData.id_roles.includes(role.id)}
+                          onChange={() => handleRoleToggle(role.id)}
+                          className="w-4 h-4 text-[#092360] border-gray-300 rounded focus:ring-[#092360]"
+                        />
+                        <span className="text-gray-700 text-sm">
+                          {role.name}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                  {errors.id_roles && (
+                    <p className="text-red-500 text-xs mt-1">
+                      {errors.id_roles}
+                    </p>
+                  )}
+                  {userData.id_roles.length > 0 && (
+                    <p className="text-xs text-gray-500 mt-1">
+                      {userData.id_roles.length} role(s) selected
+                    </p>
+                  )}
                 </div>
               </div>
             )}
@@ -617,7 +650,7 @@ export function AddUserModal({
               Previous
             </button>
           ) : (
-            <div></div> // Espacio vacío para mantener la alineación
+            <div></div>
           )}
 
           {currentStep < totalSteps ? (
