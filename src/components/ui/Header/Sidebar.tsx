@@ -29,7 +29,7 @@ import type { IconType } from "react-icons";
 import { useUser } from "@/hooks/useUser";
 import { GrShieldSecurity } from "react-icons/gr";
 import type { Permission } from "@/core/models/permission";
-import { MdDelete } from "react-icons/md";
+import { MdAssistant, MdDelete } from "react-icons/md";
 
 // Definir interfaces para los tipos
 interface MenuItem {
@@ -447,20 +447,6 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
             { action: "read", resource: "client", isSuperAdmin: true },
           ],
         },
-        // {
-        //   name: "Bottle scanner",
-        //   path: "/checkout",
-        //   icon: FaQrcode,
-        //   permissions: [
-        //     { action: "checkout", resource: "inventory" },
-        //     { action: "checkin", resource: "inventory" },
-        //     {
-        //       action: "broken",
-        //       resource: "inventory",
-        //     },
-        //     { action: "courtesy", resource: "inventory" },
-        //   ],
-        // },
       ],
     },
     {
@@ -666,6 +652,16 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
               onClose={onClose}
             />
           ))}
+
+          {/* Technical Assistance - always at the end */}
+          <Link
+            to="/assistance"
+            onClick={onClose}
+            className="flex items-center px-4 py-2.5 rounded-lg transition-all text-white/90 hover:bg-primary-600 hover:text-white mt-6"
+          >
+            <MdAssistant className="mr-3 text-amber-400" />
+            <span className="font-medium">Technical Assistance</span>
+          </Link>
         </div>
       </aside>
     </>
