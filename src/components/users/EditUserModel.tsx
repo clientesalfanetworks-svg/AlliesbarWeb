@@ -37,7 +37,7 @@ export default function EditUserModal({
         address: "",
         blood_type: "",
         emergency_number: "",
-        id_role: -1
+        id_roles: user?.userRoles?.map(ur => ur.role.id) || [], // Array en lugar de número
     });
 
     const [errors, setErrors] = useState<{
@@ -64,6 +64,9 @@ export default function EditUserModal({
     // Cargar datos del usuario cuando se abre el modal
     useEffect(() => {
         if (isOpen && user) {
+            // Extraer los IDs de los roles desde userRoles
+            const roleIds = user.userRoles?.map(ur => ur.role.id) || [];
+            
             setUserData({
                 name: user.name || "",
                 lastName: user.lastName || "",
@@ -75,7 +78,7 @@ export default function EditUserModal({
                 address: user.address || "",
                 blood_type: user.blood_type || "",
                 emergency_number: user.emergency_number || "",
-                id_role: user.id_type_user || -1
+                id_roles: roleIds // Usar los IDs extraídos
             });
             setCurrentStep(1);
         }
@@ -94,7 +97,7 @@ export default function EditUserModal({
 
         // Validar nombre
         if (!userData.name?.trim()) {
-            newErrors.name = "El nombre es obligatorio";
+            newErrors.name = "Name is required";
             isValid = false;
         } else {
             newErrors.name = "";
@@ -102,7 +105,7 @@ export default function EditUserModal({
 
         // Validar apellido
         if (!userData.lastName?.trim()) {
-            newErrors.lastName = "El apellido es obligatorio";
+            newErrors.lastName = "Lastname is required";
             isValid = false;
         } else {
             newErrors.lastName = "";
@@ -110,17 +113,17 @@ export default function EditUserModal({
 
         // Validar email
         if (!userData.email?.trim()) {
-            newErrors.email = "El email es obligatorio";
+            newErrors.email = "Email is required";
             isValid = false;
         } else if (!/\S+@\S+\.\S+/.test(userData.email)) {
-            newErrors.email = "El email no es válido";
+            newErrors.email = "Email is not avalid";
             isValid = false;
         } else {
             newErrors.email = "";
         }
 
-        if (userData.id_role === -1) {
-            userData.id_role = roles[0].id;
+        if (userData.id_roles.length === 0) {
+            userData.id_roles = [roles[0].id];
         }
 
         setErrors(newErrors);
@@ -133,7 +136,7 @@ export default function EditUserModal({
 
         // Validar puesto
         if (!userData.post?.trim()) {
-            newErrors.post = "El puesto es obligatorio";
+            newErrors.post = "Post is required";
             isValid = false;
         } else {
             newErrors.post = "";
@@ -141,7 +144,7 @@ export default function EditUserModal({
 
         // Validar número de empleado
         if (!userData.employe_number?.trim()) {
-            newErrors.employe_number = "El número de empleado es obligatorio";
+            newErrors.employe_number = "Number is required";
             isValid = false;
         } else {
             newErrors.employe_number = "";
@@ -149,10 +152,10 @@ export default function EditUserModal({
 
         // Validar WhatsApp
         if (!userData.whatsapp?.trim()) {
-            newErrors.whatsapp = "El número de WhatsApp es obligatorio";
+            newErrors.whatsapp = "Number of whatsapp is required";
             isValid = false;
         } else if (!/^\+?[0-9]{10,15}$/.test(userData.whatsapp)) {
-            newErrors.whatsapp = "Ingrese un número válido";
+            newErrors.whatsapp = "Invalid whatsapp number";
             isValid = false;
         } else {
             newErrors.whatsapp = "";
@@ -184,12 +187,30 @@ export default function EditUserModal({
         }
     };
 
+    const handleRoleToggle = (roleId: number) => {
+        setUserData((prev) => {
+            const currentRoles = prev.id_roles;
+            const isSelected = currentRoles.includes(roleId);
+
+            return {
+                ...prev,
+                id_roles: isSelected
+                    ? currentRoles.filter((id) => id !== roleId)
+                    : [...currentRoles, roleId],
+            };
+        });
+
+        if (errors.id_roles) {
+            setErrors((prev) => ({ ...prev, id_roles: "" }));
+        }
+    };
+
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
 
         if (currentStep === totalSteps && validateStep2() && user) {
             // Filtrar campos vacíos o undefined para enviar solo los que han cambiado
-            const filteredData: UpdateUserDto = {};
+            const filteredData: UpdateUserDto = { id_roles: [] };
 
             Object.keys(userData).forEach(key => {
                 const value = userData[key as keyof UpdateUserDto];
@@ -215,7 +236,7 @@ export default function EditUserModal({
             address: "",
             blood_type: "",
             emergency_number: "",
-            id_role: -1
+            id_roles: []
         });
 
         setErrors({
@@ -352,23 +373,38 @@ export default function EditUserModal({
                                     )}
                                 </div>
 
-
-
                                 <div>
-                                    <label htmlFor="id_role" className="block text-gray-700 text-sm font-medium mb-2">
-                                        User Role <span className="text-red-500">*</span>
+                                    <label className="block text-gray-700 text-sm font-medium mb-2">
+                                        User Roles <span className="text-red-500">*</span>
                                     </label>
-                                    <select
-                                        id="id_role"
-                                        name="id_role"
-                                        value={userData.id_role || -1}
-                                        onChange={handleChange}
-                                        className="shadow-sm border border-gray-300 rounded-md w-full py-2.5 px-3 text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#092360] bg-white"
-                                    >
-                                        {roles.map(r => (
-                                            <option key={r.id} value={r.id}>{r.name}</option>
+                                    <div className={`border rounded-md p-3 space-y-2 ${
+                                        errors.id_roles ? "border-red-500 bg-red-50" : "border-gray-300"
+                                    }`}>
+                                        {roles.map((role) => (
+                                            <label
+                                                key={role.id}
+                                                className="flex items-center space-x-3 cursor-pointer hover:bg-gray-50 p-2 rounded transition-colors"
+                                            >
+                                                <input
+                                                    type="checkbox"
+                                                    checked={userData.id_roles.includes(role.id)}
+                                                    onChange={() => handleRoleToggle(role.id)}
+                                                    className="w-4 h-4 text-[#092360] border-gray-300 rounded focus:ring-[#092360]"
+                                                />
+                                                <span className="text-gray-700 text-sm">
+                                                    {role.name}
+                                                </span>
+                                            </label>
                                         ))}
-                                    </select>
+                                    </div>
+                                    {errors.id_roles && (
+                                        <p className="text-red-500 text-xs mt-1">{errors.id_roles}</p>
+                                    )}
+                                    {userData.id_roles.length > 0 && (
+                                        <p className="text-xs text-gray-500 mt-1">
+                                            {userData.id_roles.length} role(s) selected
+                                        </p>
+                                    )}
                                 </div>
                             </div>
                         )}

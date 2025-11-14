@@ -16,7 +16,7 @@ export interface CreateUserDto {
   address?: string;
   blood_type?: string;
   emergency_number?: string;
-  id_role: number;
+  id_roles: number[];
   password: string;
   client_id: number;
 }
@@ -34,7 +34,7 @@ export interface UpdateUserDto {
   address?: string;
   blood_type?: string;
   emergency_number?: string;
-  id_role?: number;
+  id_roles: number[];
   password?: string;
   webAuthnCredential?: {
     publicKey: string;
