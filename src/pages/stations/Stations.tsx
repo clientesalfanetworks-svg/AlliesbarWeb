@@ -14,7 +14,7 @@ import {
   FaPlus,
   FaRegEdit,
 } from "react-icons/fa";
-import HeaderFilters from "@/components/ui/HeaderFilter";
+import { StationFilter } from "@/components/stations/StationFilter";
 import { useUser } from "@/hooks/useUser";
 import DataTable from "@/components/ui/tables/DataTable";
 import { IoMdSettings } from "react-icons/io";
@@ -30,7 +30,7 @@ export default function Stations() {
     type: "success" | "error";
     message: string;
   } | null>(null);
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchInput, setSearchInput] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [confirmStatus, setConfirmStatus] = useState<{
@@ -53,28 +53,9 @@ export default function Stations() {
     fetchstationJobId,
   } = useStations();
 
-  // Filter stations by search term
-  const filteredStations = searchTerm
-    ? stations.filter(
-        (station) =>
-          station.type?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          station.shedule?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          station.days_attention
-            ?.toLowerCase()
-            .includes(searchTerm.toLowerCase())
-      )
-    : stations;
-
-  // Pagination logic
-  const currentStations = filteredStations.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
-  );
-
   useEffect(() => {
     fetchPaginatedStations({
-      ...currentFilter,
-      page: currentPage,
+      page: 1,
       limit: itemsPerPage,
     });
   }, []);
@@ -223,7 +204,7 @@ export default function Stations() {
       }
 
       // Adjust page if needed
-      if (currentStations.length === 1 && currentPage > 1) {
+      if (stations.length === 1 && currentPage > 1) {
         setCurrentPage(currentPage - 1);
       }
       setTimeout(() => setToastMessage(null), 5000);
@@ -242,18 +223,19 @@ export default function Stations() {
     setEditStation(station);
   };
 
-  const handleSearch = (term: string) => {
-    setSearchTerm(term);
-    setCurrentPage(1); // Reset to first page on search
+  const handleSearch = (filters: any) => {
+    fetchPaginatedStations({
+      ...currentFilter,
+      ...filters,
+      page: 1,
+      limit: itemsPerPage,
+    });
   };
 
   const handlePageChange = (page: number) => {
-    setCurrentPage(page);
-
-    // Esta es la línea clave - llama a fetchPaginatedStations con la nueva página
     fetchPaginatedStations({
       ...currentFilter,
-      page: page, // Usa el nuevo valor de página, no currentPage
+      page: page,
       limit: itemsPerPage,
     });
   };
@@ -408,18 +390,12 @@ export default function Stations() {
             ].filter(Boolean) as React.ReactElement[]
           }
           filters={
-            <HeaderFilters
-              filters={{
-                search: searchTerm,
-              }}
-              onFiltersChange={(e) => {
-                handleSearch(e.search!);
-              }}
-              searchConfig={{
-                placeholder: "Search outlets...",
-                key: "search",
-              }}
-              filterConfigs={[]}
+            <StationFilter
+              currentFilters={currentFilter}
+              onFilterChange={handleSearch}
+              isLoading={isLoading}
+              searchInput={searchInput}
+              setSearchInput={setSearchInput}
             />
           }
         />

@@ -62,7 +62,6 @@ export const StationProvider: React.FC<{ children: React.ReactNode }> = ({
   });
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [currentFilters, setCurrentFilters] = useState<StationFilters>({
-    isActive: true,
     search: "",
     sortBy: "updatedAt-desc",
     page: 1,
