@@ -69,7 +69,7 @@ const AddBottleDetailsModal: React.FC<AddBottleDetailsModalProps> = ({
     if (modalContentRef.current) {
       modalContentRef.current.scrollTop = 0;
     }
-    // Si hay initialData, rellenar los campos
+
     if (initialData) {
       setIdStation(initialData.id_station ?? "");
       setQuantity(initialData.quantity?.toString() ?? "");
@@ -79,6 +79,17 @@ const AddBottleDetailsModal: React.FC<AddBottleDetailsModalProps> = ({
       setInvoiceNumber(initialData.invoice_number?.toString() ?? "");
     }
   }, [open, initialData]);
+
+  useEffect(() => {
+    if (!initialData?.id_station && stations.length > 0) {
+      const mainStore = stations.find(
+        (station) => station.name.toLowerCase().trim() === "main storage"
+      );
+      if (mainStore) {
+        setIdStation(mainStore.id);
+      }
+    }
+  }, [stations, initialData]);
 
   const validate = () => {
     let valid = true;
@@ -203,9 +214,7 @@ const AddBottleDetailsModal: React.FC<AddBottleDetailsModalProps> = ({
                 }`}
                 required
               >
-                {!lockedStation && (
-                  <option value="">Select a station...</option>
-                )}
+                <option value="">Select a station...</option>
                 {stations.map((station) => (
                   <option key={station.id} value={station.id}>
                     {station.name}
