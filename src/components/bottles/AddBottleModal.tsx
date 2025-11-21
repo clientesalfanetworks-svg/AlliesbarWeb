@@ -77,7 +77,6 @@ export function AddBottleModal({
     setSupplierSearchTerm,
     showSupplierAlert,
     handleSupplierSelect,
-    canProceedToBottleSelection,
     saveInventoryFromData,
     lastSalePrice,
     lastCost,
@@ -484,19 +483,13 @@ export function AddBottleModal({
                     setInvoiceNumber={setInvoiceNumber}
                   />
 
-                  <div
-                    className={`space-y-4 ${
-                      !canProceedToBottleSelection
-                        ? "opacity-50 pointer-events-none"
-                        : ""
-                    }`}
-                  >
+                  <div className="space-y-4">
                     <BottleMethodButtons
                       mode={mode}
                       handleQRClick={handleQRClick}
                       handlePhotoClick={handlePhotoClick}
                       handleManualClick={handleManualClick}
-                      canProceedToBottleSelection={canProceedToBottleSelection}
+                      canProceedToBottleSelection={true}
                     />
 
                     {mode === "manual" && (
@@ -509,9 +502,7 @@ export function AddBottleModal({
                         selectedBottleId={selectedBottleId}
                         handleBottleSelect={handleBottleSelect}
                         showAlert={showAlert}
-                        canProceedToBottleSelection={
-                          canProceedToBottleSelection
-                        }
+                        canProceedToBottleSelection={true}
                       />
                     )}
                   </div>
@@ -626,7 +617,7 @@ export function AddBottleModal({
                       className="w-full bg-amber-600 hover:bg-amber-700 text-white font-medium py-2 px-6 rounded-lg shadow-sm flex items-center justify-center transition-colors disabled:opacity-70 disabled:cursor-not-allowed"
                     >
                       <FaPlus className="mr-2" />
-                      Add Another Load
+                      Add Another Bottle
                     </button>
 
                     {pendingLoads.length > 0 && (
@@ -676,11 +667,11 @@ export function AddBottleModal({
                   type="button"
                   onClick={handleNextStep}
                   className={`bg-[#092360] hover:bg-[#071c4a] text-white font-medium py-2 px-6 rounded-lg shadow-sm flex items-center transition-colors min-w-[120px] justify-center ${
-                    !selectedBottleId || !canProceedToBottleSelection
+                    !selectedBottleId
                       ? "opacity-60 cursor-not-allowed"
                       : ""
                   }`}
-                  disabled={!selectedBottleId || !canProceedToBottleSelection}
+                  disabled={!selectedBottleId}
                 >
                   Next
                   <FaArrowRight className="ml-2" />
