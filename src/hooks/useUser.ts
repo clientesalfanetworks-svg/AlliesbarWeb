@@ -69,7 +69,6 @@ export const useUser = () => {
   }, []);
 
   const hasPermision = (requiredPermission: Omit<Permission, "id" | "description">) => {
-       console.log("permissions", permissionsRef.current)
       return permissionsRef.current.some(p => p.action === requiredPermission.action && p.resource === requiredPermission.resource);
   }
 
