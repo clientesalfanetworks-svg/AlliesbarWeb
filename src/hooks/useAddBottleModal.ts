@@ -14,7 +14,7 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
   } = useSuppliers();
 
   const [selectedSupplierId, setSelectedSupplierId] = useState<string>("");
-  const [invoiceNumber, setInvoiceNumber] = useState<string>("");
+  const [invoiceNumber, setInvoiceNumber] = useState<string>("000");
   const [supplierSearchTerm, setSupplierSearchTerm] = useState<string>("");
   const [showSupplierAlert, setShowSupplierAlert] = useState(false);
 
@@ -366,6 +366,18 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
       ...(data.id_supplier && { id_supplier: Number(data.id_supplier) }),
     });
   };
+
+  // Agregar este useEffect para seleccionar "Generic Supplier" por defecto
+  useEffect(() => {
+    if (suppliers.length > 0 && !selectedSupplierId) {
+      const genericSupplier = suppliers.find(
+        (s) => s.name.toLowerCase().includes("generic")
+      );
+      if (genericSupplier) {
+        setSelectedSupplierId(genericSupplier.id.toString());
+      }
+    }
+  }, [suppliers]);
 
   return {
     mode,

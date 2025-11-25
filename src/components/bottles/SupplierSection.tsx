@@ -24,6 +24,8 @@ export default function SupplierSection({
   invoiceNumber,
   setInvoiceNumber,
 }: Props) {
+
+  console.log(filteredSuppliers)
   return (
     <div className="space-y-6">
       <div className="border-l-4 border-[#092360] pl-3 mb-6">
