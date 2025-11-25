@@ -75,6 +75,10 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
   // Último precio / costo conocidos para la botella seleccionada
   const [lastSalePrice, setLastSalePrice] = useState<number | null>(null);
   const [lastCost, setLastCost] = useState<number | null>(null);
+  
+  // Nuevos estados para preview de foto
+  const [bottlePhotoUrl, setBottlePhotoUrl] = useState<string | null>(null);
+  const [showPhotoPreview, setShowPhotoPreview] = useState(false);
 
   // Cargar la página inicial cuando se abre el modal
   useEffect(() => {
@@ -176,13 +180,11 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
     // Reset previous values
     setLastSalePrice(null);
     setLastCost(null);
+    setBottlePhotoUrl(null);
 
-    // Try to fetch the latest inventory record for this bottle.
-    // We try several shapes to be resilient depending on the implementation of the context.
     try {
       if (typeof fetchInventoriesByBottle === "function") {
         const resp: any = await fetchInventoriesByBottle(Number(id), true, false);
-        // normalizar distintas formas de respuesta a un array
         const items: any[] =
           (Array.isArray(resp) && resp) ||
           (Array.isArray(resp.data) && resp.data) ||
@@ -195,22 +197,55 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
           const latest = items[0];
           const sale = latest.sale_price ?? latest.salePrice ?? latest.retailPrice ?? null;
           const cost = latest.cost ?? latest.current_cost ?? latest.currentCost ?? latest.costo ?? null;
+          
           setLastSalePrice(sale !== null && sale !== "" ? Number(sale) : null);
           setLastCost(cost !== null && cost !== "" ? Number(cost) : null);
+          
+          // Siempre intentar obtener la foto desde client-bottle, no del inventario
+          // porque la foto del inventario puede ser un path local que no funciona
+          const bottleResp = await getPaginatedBottles({
+            id: Number(id),
+            page: 1,
+            limit: 1,
+          });
+
+          const bottleItems = Array.isArray(bottleResp.items) ? bottleResp.items : [];
+          if (bottleItems.length > 0) {
+            const bottle = bottleItems[0];
+            const photo = bottle.photo ?? null;
+            
+            if (photo) {
+              setBottlePhotoUrl(photo);
+            }
+          }
           return;
         }
-      }
 
-      // Fallback: try to read from bottles list if it contains default price fields
-      const bottleFromList = bottles.find((b) => String(b.id) === String(id));
-      if (bottleFromList) {
-        const sale = bottleFromList.last_sale_price ?? bottleFromList.sale_price ?? null;
-        const cost = bottleFromList.last_cost ?? bottleFromList.cost ?? null;
-        setLastSalePrice(Number.isFinite(Number(sale)) ? Number(sale) : null);
-        setLastCost(Number.isFinite(Number(cost)) ? Number(cost) : null);
+        // Si el inventario está vacío, hacer llamado a client-bottle
+        const bottleResp = await getPaginatedBottles({
+          id: Number(id),
+          page: 1,
+          limit: 1,
+        });
+
+        const bottleItems = Array.isArray(bottleResp.items) ? bottleResp.items : [];
+        if (bottleItems.length > 0) {
+          const bottle = bottleItems[0];
+          const photo = bottle.photo ?? null;
+          
+          if (photo) {
+            setBottlePhotoUrl(photo);
+          }
+
+          // Intentar obtener precios default del bottle si existen
+          const sale = bottle.last_sale_price ?? bottle.sale_price ?? null;
+          const cost = bottle.last_cost ?? bottle.cost ?? null;
+          setLastSalePrice(Number.isFinite(Number(sale)) ? Number(sale) : null);
+          setLastCost(Number.isFinite(Number(cost)) ? Number(cost) : null);
+        }
       }
     } catch (err) {
-      console.error("Error fetching last inventory for bottle:", err);
+      console.error("Error fetching bottle details:", err);
     }
   };
 
@@ -309,6 +344,7 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
     // reuse the same selection flow so last price/cost are fetched as well
     (async () => {
       await handleBottleSelect(bottleId);
+      // Avanzar al siguiente paso (el usuario puede ver la foto con el ojo si quiere)
       setCurrentStep(2);
       setDetailsOpen(true);
     })();
@@ -337,6 +373,8 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
         const found = items[0];
         // Use the unified selection flow so lastSalePrice/lastCost are fetched.
         await handleBottleSelect(String(found.id));
+        
+        // Avanzar al siguiente paso (el usuario puede ver la foto con el ojo si quiere)
         setCurrentStep(2);
         setDetailsOpen(true);
       } else {
@@ -378,6 +416,14 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
       }
     }
   }, [suppliers]);
+
+  // Reset photo preview al cerrar
+  useEffect(() => {
+    if (!open) {
+      setBottlePhotoUrl(null);
+      setShowPhotoPreview(false);
+    }
+  }, [open]);
 
   return {
     mode,
@@ -435,5 +481,8 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
     // últimos valores detectados
     lastSalePrice,
     lastCost,
+    bottlePhotoUrl,
+    showPhotoPreview,
+    setShowPhotoPreview,
   };
 }
