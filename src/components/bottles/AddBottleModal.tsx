@@ -5,6 +5,7 @@ import {
   FaWineBottle,
   FaEye,
   FaPlus,
+  FaTimes,
 } from "react-icons/fa";
 import AddBottleDetailsModal from "../inventory/AddBottleDetailsModal";
 import { Toast } from "@/components/ui/Toast";
@@ -18,6 +19,7 @@ import ManualBottleSearch from "./ManualBottleSearch";
 import PrintLabelsModal from "./PrintLabelsModal";
 import PendingLoadsModal from "./PendingLoadsModal";
 import UpcScanner from "../labels/UpcScannerModal";
+import ImageView from "@/components/ui/ImageView";
 
 interface AddBottleModalProps {
   open: boolean;
@@ -80,6 +82,9 @@ export function AddBottleModal({
     saveInventoryFromData,
     lastSalePrice,
     lastCost,
+    bottlePhotoUrl,
+    showPhotoPreview,
+    setShowPhotoPreview,
   } = useAddBottleModal(open, onClose);
 
   // Estados para múltiples cargas
@@ -349,6 +354,43 @@ export function AddBottleModal({
 
   return (
     <>
+      {/* Photo Preview Modal */}
+      {showPhotoPreview && bottlePhotoUrl && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-sm">
+          <div className="bg-white rounded-xl shadow-2xl p-6 max-w-lg w-full mx-4 relative animate-fadeIn">
+            <button
+              onClick={() => setShowPhotoPreview(false)}
+              className="absolute top-4 right-4 text-gray-500 hover:text-gray-700 transition-colors z-10 bg-white rounded-full p-1 shadow-md"
+            >
+              <FaTimes size={20} />
+            </button>
+            
+            <div className="flex flex-col items-center">
+              <div className="bg-navy-700 text-white px-5 py-2.5 rounded-full mb-6 flex items-center shadow-lg">
+                <FaWineBottle className="mr-2 text-amber-400" />
+                <span className="font-semibold text-lg">Bottle Preview</span>
+              </div>
+              
+              <div className="w-full bg-gradient-to-b from-gray-50 to-white rounded-xl p-6 shadow-inner mb-4">
+                <ImageView
+                  src={bottlePhotoUrl}
+                  alt="Bottle preview"
+                  className="max-h-96 w-full object-contain rounded-lg"
+                  isBottle={true}
+                />
+              </div>
+              
+              <button
+                onClick={() => setShowPhotoPreview(false)}
+                className="w-full bg-navy-700 hover:bg-navy-800 text-white font-medium py-3 px-6 rounded-lg shadow-md transition-colors"
+              >
+                Close Preview
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* QR Scanner Modal */}
       <QrScannerModal
         open={qrScannerOpen}
@@ -402,13 +444,28 @@ export function AddBottleModal({
                   </button>
                 )}
               </h3>
-              <button
-                onClick={handleReset}
-                className="text-white hover:text-gray-200 transition-colors"
-              >
-                &times;
-              </button>
+              
+              <div className="flex items-center gap-2">
+                {/* Botón de vista previa de foto - siempre visible si hay bottlePhotoUrl */}
+                {bottlePhotoUrl && (
+                  <button
+                    onClick={() => setShowPhotoPreview(true)}
+                    className="text-amber-400 hover:text-amber-300 transition-colors p-1.5 hover:bg-navy-800 rounded-full"
+                    title="View bottle photo"
+                  >
+                    <FaEye size={20} />
+                  </button>
+                )}
+                
+                <button
+                  onClick={handleReset}
+                  className="text-white hover:text-gray-200 transition-colors text-2xl"
+                >
+                  &times;
+                </button>
+              </div>
             </div>
+            
             {/* Step indicator - sin cambios */}
             <div className="px-6 pt-4 pb-0 sticky top-[52px] bg-white z-10 border-b border-gray-100">
               <div className="flex items-center justify-between mb-4">
@@ -458,6 +515,7 @@ export function AddBottleModal({
                 </div>
               </div>
             </div>
+            
             {/* Scrollable content */}
             <div
               ref={modalContentRef}

@@ -95,7 +95,7 @@ export default function Payment() {
                   </div>
                 </div>
                 <div className="flex items-baseline mb-4">
-                  <span className="text-6xl font-bold">$1</span>
+                  <span className="text-6xl font-bold">$250</span>
                   <span className="text-3xl ml-2 text-white/80">/month</span>
                 </div>
                 <div className="flex items-center text-amber-300 text-sm">

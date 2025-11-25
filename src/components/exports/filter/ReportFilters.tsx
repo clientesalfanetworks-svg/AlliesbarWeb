@@ -42,6 +42,14 @@ export const ReportFilters: React.FC<ReportFiltersProps> = ({
     currentFilters?.search || ""
   );
   const [allStations, setAllStations] = React.useState<Station[]>([]);
+  
+  // ⬅️ AGREGAR ESTOS ESTADOS PARA LAS FECHAS
+  const [startDate, setStartDate] = React.useState<string>(
+    currentFilters?.start_date || ""
+  );
+  const [endDate, setEndDate] = React.useState<string>(
+    currentFilters?.end_date || ""
+  );
 
   // Cargar todas las estaciones activas para el select
   React.useEffect(() => {
@@ -72,10 +80,22 @@ export const ReportFilters: React.FC<ReportFiltersProps> = ({
     setSearchInput(currentFilters?.search || "");
   }, [currentFilters?.search]);
 
+  // ⬅️ AGREGAR ESTOS useEffect PARA SINCRONIZAR LAS FECHAS
+  React.useEffect(() => {
+    setStartDate(currentFilters?.start_date || "");
+  }, [currentFilters?.start_date]);
+
+  React.useEffect(() => {
+    setEndDate(currentFilters?.end_date || "");
+  }, [currentFilters?.end_date]);
+
   const clearFilter = (key: string) => {
     onFilterChange({ [key]: undefined });
     if (key === "search") setSearchInput("");
     if (key === "invoice_number") setInvoiceInput("");
+    // ⬅️ AGREGAR LIMPIEZA DE FECHAS
+    if (key === "start_date") setStartDate("");
+    if (key === "end_date") setEndDate("");
   };
 
   const clearAllFilters = () => {
@@ -91,6 +111,9 @@ export const ReportFilters: React.FC<ReportFiltersProps> = ({
     onDateRangeChange(undefined, undefined);
     setSearchInput("");
     setInvoiceInput("");
+    // ⬅️ AGREGAR LIMPIEZA DE FECHAS
+    setStartDate("");
+    setEndDate("");
   };
 
   const renderActiveFilters = () => {
@@ -187,6 +210,10 @@ export const ReportFilters: React.FC<ReportFiltersProps> = ({
             {...baseProps}
             invoiceInput={invoiceInput}
             setInvoiceInput={setInvoiceInput}
+            startDate={startDate}
+            setStartDate={setStartDate}
+            endDate={endDate}
+            setEndDate={setEndDate}
           />
         );
       case ReportType.INCOMING:
