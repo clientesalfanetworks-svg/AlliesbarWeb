@@ -27,6 +27,18 @@ class LabelExportService {
       return "ALLIESBAR";
     }
   }
+
+  /**
+   * Truncates text if it's too long
+   * @param text Text to truncate
+   * @param maxLength Maximum length
+   * @returns Truncated text
+   */
+  truncateText(text: string, maxLength: number): string {
+    if (!text) return '';
+    return text.length > maxLength ? text.substring(0, maxLength) + '...' : text;
+  }
+
   /**
    * Generates a printable HTML document for bottle labels
    * @param labels Array of bottle labels to include in the export
@@ -37,6 +49,10 @@ class LabelExportService {
     const labelsHtml = labels
       .map((label) => {
         const bottle = label;
+        // Truncar textos largos
+        const category = this.truncateText(bottle.category || 'N/A', 15);
+        const brand = this.truncateText(bottle.brand || 'N/A', 18);
+        
         return `
           <div class="label-container">
             <div class="label">
@@ -46,8 +62,8 @@ class LabelExportService {
                 </div>
                 <div class="label-text">
                   <div class="label-sn">SN: ${bottle.id || ''}</div>
-                  <div class="label-category">${bottle.category || 'N/A'}</div>
-                  <div class="label-brand">${bottle.name || 'N/A'}</div>
+                  <div class="label-category">${category}</div>
+                  <div class="label-brand">${brand}</div>
                   <div class="label-location">${clientName || 'ALLIESBAR'}</div>
                 </div>
               </div>
@@ -66,24 +82,100 @@ class LabelExportService {
           <title>Bottle Labels</title>
           <style>
             @media print {
-              body { margin: 0; padding: 0; width: 58mm; }
-              .labels-wrapper { display: block; width: 58mm; }
-              @page { size: 60mm 40mm; margin: 0; }
+              body { margin: 0; padding: 0; width: 38.1mm; }
+              .labels-wrapper { display: block; width: 38.1mm; }
+              @page { size: 38.1mm 25.4mm; margin: 0; }
               .label-container { page-break-after: always; page-break-inside: avoid; height: auto; }
             }
-            html, body { font-family: Arial, sans-serif; margin: 0; padding: 0; color: #000; width: 58mm; max-width: 58mm; }
-            .labels-wrapper { display: block; width: 58mm; }
-            .label-container { width: 58mm; height: 38mm; margin: 0 auto; box-sizing: border-box; overflow: hidden; border: none; }
+            html, body { 
+              font-family: Arial, sans-serif; 
+              margin: 0; 
+              padding: 0; 
+              color: #000; 
+              width: 38.1mm; 
+              max-width: 38.1mm; 
+            }
+            .labels-wrapper { display: block; width: 38.1mm; }
+            .label-container { 
+              width: 38.1mm; 
+              height: 25.4mm; 
+              margin: 0 auto; 
+              box-sizing: border-box; 
+              overflow: hidden; 
+              border: none; 
+            }
             .label { padding: 0; border: none; height: 100%; }
-            .label-content { display: flex; border: none; padding: 1mm; align-items: center; box-sizing: border-box; height: 100%; }
-            .qr-code { width: 30mm; height: 30mm; margin-right: 2mm; flex-shrink: 0; }
-            .qr-image { width: 100%; height: 100%; object-fit: contain; display: block; }
-            .qr-placeholder { width: 100%; height: 100%; border: 1px dashed #ccc; display: flex; justify-content: center; align-items: center; font-size: 6pt; }
-            .label-text { flex: 1; text-align: right; line-height: 1.2; display: flex; flex-direction: column; justify-content: center; }
-            .label-sn { font-size: 8pt; font-weight: bold; margin-bottom: 0.5mm; }
-            .label-category { font-size: 9pt; font-weight: bold; margin-bottom: 0.3mm; }
-            .label-brand { font-size: 9pt; font-weight: bold; margin-bottom: 0.3mm; }
-            .label-location { font-size: 7pt; color: #333; }
+            .label-content { 
+              display: flex; 
+              border: none; 
+              padding: 1mm; 
+              align-items: center; 
+              box-sizing: border-box; 
+              height: 100%; 
+            }
+            .qr-code { 
+              width: 20mm; 
+              height: 20mm; 
+              margin-right: 1.5mm; 
+              flex-shrink: 0; 
+            }
+            .qr-image { 
+              width: 100%; 
+              height: 100%; 
+              object-fit: contain; 
+              display: block; 
+            }
+            .qr-placeholder { 
+              width: 100%; 
+              height: 100%; 
+              border: 1px dashed #ccc; 
+              display: flex; 
+              justify-content: center; 
+              align-items: center; 
+              font-size: 5pt; 
+            }
+            .label-text { 
+              flex: 1; 
+              text-align: right; 
+              line-height: 1.1; 
+              display: flex; 
+              flex-direction: column; 
+              justify-content: center;
+              overflow: hidden;
+              max-width: 15mm;
+            }
+            .label-sn { 
+              font-size: 7pt; 
+              font-weight: bold; 
+              margin-bottom: 0.3mm;
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
+            }
+            .label-category { 
+              font-size: 7pt; 
+              font-weight: bold; 
+              margin-bottom: 0.2mm;
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
+            }
+            .label-brand { 
+              font-size: 6.5pt; 
+              font-weight: bold; 
+              margin-bottom: 0.2mm;
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
+              line-height: 1.2;
+            }
+            .label-location { 
+              font-size: 5.5pt; 
+              color: #333;
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
+            }
           </style>
         </head>
         <body>
