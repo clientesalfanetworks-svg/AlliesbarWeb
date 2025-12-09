@@ -27,8 +27,8 @@ class PaymentsService {
     /**
      * Cancel subscription
      */
-    async cancelSubscription(clientId: number): Promise<{ success: boolean; message: string }> {
-        const response = await api.post(`/payments/cancel-subscription/${clientId}`);
+    async cancelSubscription(): Promise<{ success: boolean; message: string }> {
+        const response = await api.delete(`/payments/subscription/cancel`);
         return response.data;
     }
 
