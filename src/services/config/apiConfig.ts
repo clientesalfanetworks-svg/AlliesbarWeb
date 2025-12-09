@@ -61,8 +61,8 @@ api.interceptors.response.use(
     } else {
       // Para otros errores (400s), no incrementar el contador
       console.log(`Error de aplicación (${error.response.status}):`, error.response.data);
-      return Promise.resolve(error.response);
-
+      // No resetear el contador para errores de aplicación
+      consecutiveServerErrors = 0;
     }
 
     // Manejar errores comunes como 401 (no autorizado)
@@ -73,7 +73,7 @@ api.interceptors.response.use(
       window.location.href = "/";
     }
 
-    return Promise.reject(error.response);
+    return Promise.reject(error);
   }
 );
 export default api;

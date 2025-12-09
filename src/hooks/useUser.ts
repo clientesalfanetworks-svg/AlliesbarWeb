@@ -6,8 +6,9 @@ import type { Permission } from "@/core/models/permission";
 export const useUser = () => {
   const [user, setUser] = useState<UserInfo | null>(null);
   const [permissions, setPermissions] = useState<Omit<Permission, "id" | "description">[]>([]);
-   const permissionsRef = useRef<typeof permissions>(permissions);
+  const permissionsRef = useRef<typeof permissions>(permissions);
   const [loading, setLoading] = useState(false);
+  const [administrador, setAdministrador] = useState(false);
 
   const initializeUser = () => {
     setLoading(true);
@@ -20,16 +21,21 @@ export const useUser = () => {
           const decoded = jwtDecode<UserInfo>(token);
           setUser(decoded);
           const permissions = decoded?.roles?.map(role => role.permissions).flat() as Permission[] || [];
-            permissionsRef.current = permissions;
+          permissionsRef.current = permissions;
           setPermissions(permissions);
+          // name administrador, super administrador hacerlo boolean
+          const roleName = decoded?.roles[0]?.name || "";
+          if (roleName.toLowerCase() === "administrator") {
+            setAdministrador(true);
+          }
         } catch (error) {
           localStorage.removeItem("token");
           setUser(null);
           permissionsRef.current = [];
-                 setPermissions([]);
+          setPermissions([]);
         }
       } else {
-         setUser(null);
+        setUser(null);
         permissionsRef.current = [];
         setPermissions([]);
       }
@@ -66,10 +72,11 @@ export const useUser = () => {
       window.removeEventListener("storage", handleStorageChange);
       window.removeEventListener("tokenChanged", handleTokenChange);
     };
+
   }, []);
 
   const hasPermision = (requiredPermission: Omit<Permission, "id" | "description">) => {
-      return permissionsRef.current.some(p => p.action === requiredPermission.action && p.resource === requiredPermission.resource);
+    return permissionsRef.current.some(p => p.action === requiredPermission.action && p.resource === requiredPermission.resource);
   }
 
 
@@ -92,6 +99,7 @@ export const useUser = () => {
 
   return {
     user,
+    administrador,
     ...getUserNames(),
     loading,
     hasPermision
