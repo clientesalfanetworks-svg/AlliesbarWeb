@@ -20,5 +20,5 @@ export interface NewClientDataDto {
 export interface CreatePaymentDto {
   client_id?: number;
   new_client?: NewClientDataDto;
-  plan_type: 'monthly';
+  plan_type: 'monthly' | 'yearly';
 }

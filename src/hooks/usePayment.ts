@@ -16,6 +16,7 @@ export const usePayment = () => {
   const { userData } = useUserData();
   const [loading, setLoading] = useState(false);
   const [isNewClient, setIsNewClient] = useState(false);
+  const [planType, setPlanType] = useState<'monthly' | 'yearly'>('monthly');
   const [error, setError] = useState<string | null>(null);
 
   const [formData, setFormData] = useState<FormData>({
@@ -41,7 +42,7 @@ export const usePayment = () => {
 
     try {
       const paymentDto: CreatePaymentDto = {
-        plan_type: "monthly",
+        plan_type: planType,
       };
 
       if (isNewClient) {
@@ -93,6 +94,8 @@ export const usePayment = () => {
     loading,
     isNewClient,
     setIsNewClient,
+    planType,
+    setPlanType,
     error,
     formData,
     handleInputChange,
