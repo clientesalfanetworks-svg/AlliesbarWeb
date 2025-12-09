@@ -21,6 +21,8 @@ export default function Payment() {
     loading,
     isNewClient,
     setIsNewClient,
+    planType,
+    setPlanType,
     error,
     formData,
     handleInputChange,
@@ -86,21 +88,65 @@ export default function Payment() {
           <div className="grid lg:grid-cols-2 gap-8 max-w-6xl mx-auto">
             {/* Pricing Card */}
             <div className="bg-white/10 backdrop-blur-md rounded-lg border border-white/20 shadow-2xl overflow-hidden">
+              {/* Plan Selection Toggle */}
+              <div className="bg-gradient-to-r from-navy-700/80 to-navy-900/80 backdrop-blur-sm p-6 border-b border-white/10">
+                <div className="flex gap-4">
+                  <button
+                    onClick={() => setPlanType('monthly')}
+                    className={`flex-1 py-3 px-4 rounded-lg font-bold transition-all ${
+                      planType === 'monthly'
+                        ? 'bg-amber-500 text-navy-900 shadow-lg'
+                        : 'bg-white/5 text-white/60 hover:bg-white/10'
+                    }`}
+                  >
+                    <div className="text-lg">Monthly</div>
+                    <div className="text-sm mt-1">$250/month</div>
+                  </button>
+                  <button
+                    onClick={() => setPlanType('yearly')}
+                    className={`flex-1 py-3 px-4 rounded-lg font-bold transition-all relative ${
+                      planType === 'yearly'
+                        ? 'bg-amber-500 text-navy-900 shadow-lg'
+                        : 'bg-white/5 text-white/60 hover:bg-white/10'
+                    }`}
+                  >
+                    <div className="absolute -top-2 -right-2 bg-green-500 text-white text-xs px-2 py-1 rounded-full font-bold">
+                      SAVE 5%
+                    </div>
+                    <div className="text-lg">Annual</div>
+                    <div className="text-sm mt-1">$2,850/year</div>
+                  </button>
+                </div>
+              </div>
+
               {/* Price Header */}
               <div className="bg-gradient-to-r from-navy-600/80 to-navy-800/80 backdrop-blur-sm p-8 text-white border-b border-white/10">
                 <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-3xl font-bold">Monthly Plan</h2>
+                  <h2 className="text-3xl font-bold">
+                    {planType === 'monthly' ? 'Monthly Plan' : 'Annual Plan'}
+                  </h2>
                   <div className="bg-amber-500 text-navy-900 px-4 py-1 rounded-full text-sm font-bold shadow-lg">
-                    BEST VALUE
+                    {planType === 'monthly' ? 'BEST VALUE' : 'SAVE 5%'}
                   </div>
                 </div>
                 <div className="flex items-baseline mb-4">
-                  <span className="text-6xl font-bold">$250</span>
-                  <span className="text-3xl ml-2 text-white/80">/month</span>
+                  <span className="text-6xl font-bold">
+                    {planType === 'monthly' ? '$250' : '$2,850'}
+                  </span>
+                  <span className="text-3xl ml-2 text-white/80">
+                    /{planType === 'monthly' ? 'month' : 'year'}
+                  </span>
                 </div>
+                {planType === 'yearly' && (
+                  <div className="flex items-center text-green-300 text-sm mb-2">
+                    <span>Equivalent to $237.50/month - Save $150 yearly!</span>
+                  </div>
+                )}
                 <div className="flex items-center text-amber-300 text-sm">
                   <FaSync className="mr-2" />
-                  <span>Auto-renews monthly • Cancel anytime</span>
+                  <span>
+                    Auto-renews {planType === 'monthly' ? 'monthly' : 'yearly'} • Cancel anytime
+                  </span>
                 </div>
               </div>
 
