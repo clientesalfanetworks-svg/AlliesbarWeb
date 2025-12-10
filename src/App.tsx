@@ -30,6 +30,7 @@ import Cocktail from "./pages/cocktail/Cocktail";
 import PointSale from "./pages/point-sale/PointSale";
 import Payment from "./pages/payments/Payment";
 import TechnicalAssistance from "./pages/assistance/TechnicalAssistance";
+import Reactivate from "./pages/reactivate/Reactivate";
 
 function App() {
   const { user } = useUser();
@@ -59,6 +60,7 @@ function App() {
         </Route>
 
         <Route path="/payment" element={<Payment />} />
+        <Route path="/reactivate-subscription" element={<Reactivate />} />
 
         <Route element={<ProtectedRoute />}>
           <Route

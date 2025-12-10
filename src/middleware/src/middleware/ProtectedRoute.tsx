@@ -44,9 +44,15 @@ const ProtectedRoute = ({ allowedRoles }: ProtectedRouteProps) => {
           setIsAuthenticated(false);
           setUserRole(null);
         }
-      } catch (error) {
-
+      } catch (error: any) {
         console.error("Error al verificar autenticación:", error);
+        
+        // Si es error 402, redirigir a reactivación sin recargar
+        if (error?.status === 402) {
+          window.location.replace("/reactivate-subscription");
+          return;
+        }
+        
         setIsAuthenticated(false);
         setUserRole(null);
       }
