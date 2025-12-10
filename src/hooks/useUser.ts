@@ -21,12 +21,21 @@ export const useUser = () => {
         try {
           const decoded = jwtDecode<UserInfo>(token);
           setUser(decoded);
-          const permissions = decoded?.roles?.map(role => role.permissions).flat() as Permission[] || [];
+          
+          // Validar que roles exista y sea un array antes de procesarlo
+          const permissions = (decoded?.roles && Array.isArray(decoded.roles))
+            ? decoded.roles.map(role => role.permissions).flat() as Permission[]
+            : [];
+          
           permissionsRef.current = permissions;
           setPermissions(permissions);
           setStatusSubscription(decoded.statusSubscription || null);
+          
           // name administrador, super administrador hacerlo boolean
-          const roleName = decoded?.roles[0]?.name || "";
+          const roleName = (decoded?.roles && Array.isArray(decoded.roles) && decoded.roles.length > 0)
+            ? decoded.roles[0]?.name || ""
+            : "";
+          
           if (roleName.toLowerCase() === "administrator") {
             setAdministrador(true);
           }
