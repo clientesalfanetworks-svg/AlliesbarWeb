@@ -6,10 +6,14 @@ import { useWebAuthn } from "../../hooks/useWebAuth";
 import { useUserContext } from "../../context/UserContext";
 import ChangePasswordModal from "@/components/users/ChangePasswordModal";
 import ClientInfoSection from "../../components/profile/ClientInfoModal";
-import { FaKey, } from "react-icons/fa";
+import { FaKey, FaBan } from "react-icons/fa";
+import { paymentsService } from "../../services/paymentService";
+import ConfirmDialog from "../../components/ui/ConfirmDialog";
+import { Toast } from "../../components/ui/Toast";
 
 export default function Profile() {
-  const { user, firstName, lastName } = useUser();
+  const { user, firstName, lastName, administrador, statusSubscription } = useUser();
+  const [subscriptionStatus, setSubscriptionStatus] = useState<string | null>(statusSubscription);
   const { registerWebAuthnCredential, fetchUserById, updateUser } = useUserContext();
   const [registrationSuccess, setRegistrationSuccess] = useState(false);
   const [registrationDetails, setRegistrationDetails] = useState<string>("");
@@ -22,7 +26,9 @@ export default function Profile() {
   // Change password modal state
   const [isChangePasswordModalOpen, setIsChangePasswordModalOpen] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
-
+  const [isCancelling, setIsCancelling] = useState(false);
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info' | 'warning' } | null>(null);
   const {
     selectedBiometric,
     registrationStatus,
@@ -144,65 +150,129 @@ export default function Profile() {
       setIsChangingPassword(false);
     }
   };
+
+  const handleCancelSubscription = async () => {
+    try {
+      setIsCancelling(true);
+      setShowConfirmDialog(false);
+      const result: any = await paymentsService.cancelSubscription();
+      
+      // Verificar si es un error (status 400+)
+      if (result.statusCode && result.statusCode >= 400) {
+        setToast({ message: result.message || "Failed to cancel subscription", type: 'error' });
+        return;
+      }
+      
+      if (result.success) {
+        setSubscriptionStatus('CANCELLED');
+        setToast({ message: result.message, type: 'success' });
+        setTimeout(() => {
+          window.location.reload();
+        }, 2000);
+      }
+    } catch (err: any) {
+      const errorMessage = err.response?.data?.message || "Failed to cancel subscription";
+      setToast({ message: errorMessage, type: 'error' });
+    } finally {
+      setIsCancelling(false);
+    }
+  };
+
   // fuente de datos del cliente: preferir clientData (fetched) o fallback a user.client
   const client = clientData ?? user?.client;
-
   return (
-    <div className="p-4 bg-gray-100">
-      <div className="container mx-auto p-4 max-w-4xl">
-        <div className="flex items-center justify-between mb-6">
-          <h1 className="text-2xl font-bold">User Profile</h1>
-          <button
-            type="button"
-            onClick={openChangePasswordModal}
-            className="ml-4 px-3 py-1 rounded-md bg-yellow-500 hover:bg-yellow-600 text-white text-sm flex items-center gap-2"
-          >
-            <FaKey className="w-4 h-4" />
-            <span>Change password</span>
-          </button>
-        </div>
-
-        {registrationSuccess && (
-          <div className="mb-4 p-3 bg-green-100 text-green-700 rounded-md">
-            <p className="font-medium">
-              {hasExistingBiometric
-                ? "Biometric key successfully updated!"
-                : "Biometric credential successfully registered!"}
-            </p>
-            {registrationDetails && (
-              <p className="text-sm mt-1">{registrationDetails}</p>
-            )}
+    <>
+      <div className="p-4 bg-gray-100">
+        <div className="container mx-auto p-4 max-w-4xl">
+          <div className="flex items-center justify-between mb-6">
+            <h1 className="text-2xl font-bold">User Profile</h1>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={openChangePasswordModal}
+                className="px-3 py-1 rounded-md bg-yellow-500 hover:bg-yellow-600 text-white text-sm flex items-center gap-2"
+              >
+                <FaKey className="w-4 h-4" />
+                <span>Change password</span>
+              </button>
+              {administrador && subscriptionStatus !== 'CANCELLED' && (
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmDialog(true)}
+                  disabled={isCancelling}
+                  className="px-3 py-1 rounded-md bg-red-500 hover:bg-red-600 text-white text-sm flex items-center gap-2 disabled:opacity-50"
+                >
+                  <FaBan className="w-4 h-4" />
+                  <span>{isCancelling ? "Cancelling..." : "Cancel Subscription"}</span>
+                </button>
+              )}
+            </div>
           </div>
-        )}
 
-        <BiometricAuthSection
-          selectedBiometric={selectedBiometric}
-          registrationStatus={registrationStatus}
-          errorMessage={errorMessage}
-          supportInfo={supportInfo}
-          hasExistingBiometric={hasExistingBiometric}
-          biometricKeyName={biometricKeyName}
-          onBiometricSelection={handleBiometricSelection}
-          onRegister={handleRegisterBiometric}
-        />
+          {registrationSuccess && (
+            <div className="mb-4 p-3 bg-green-100 text-green-700 rounded-md">
+              <p className="font-medium">
+                {hasExistingBiometric
+                  ? "Biometric key successfully updated!"
+                  : "Biometric credential successfully registered!"}
+              </p>
+              {registrationDetails && (
+                <p className="text-sm mt-1">{registrationDetails}</p>
+              )}
+            </div>
+          )}
 
-        <PersonalInfoSection user={user} firstName={firstName} lastName={lastName} />
-
-        {/* client info inline (estilo PersonalInfoSection) */}
-        {client && <ClientInfoSection client={client} />}
-
-        {/* Change password modal (usa la API que tiene tu modal) */}
-        {user?.sub && (
-          <ChangePasswordModal
-            // si tu modal usa `isOpen/onClose/onChangePassword/isLoading/userId` (como en tu ejemplo), esta llamada funcionará
-            isOpen={isChangePasswordModalOpen}
-            onClose={closeChangePasswordModal}
-            onChangePassword={handleChangePasswordSubmit}
-            isLoading={isChangingPassword}
-            userId={user.sub}
+          <BiometricAuthSection
+            selectedBiometric={selectedBiometric}
+            registrationStatus={registrationStatus}
+            errorMessage={errorMessage}
+            supportInfo={supportInfo}
+            hasExistingBiometric={hasExistingBiometric}
+            biometricKeyName={biometricKeyName}
+            onBiometricSelection={handleBiometricSelection}
+            onRegister={handleRegisterBiometric}
           />
-        )}
+
+          <PersonalInfoSection user={user} firstName={firstName} lastName={lastName} />
+
+          {/* client info inline (estilo PersonalInfoSection) */}
+          {client && <ClientInfoSection client={client} />}
+
+          {/* Change password modal (usa la API que tiene tu modal) */}
+          {user?.sub && (
+            <ChangePasswordModal
+              // si tu modal usa `isOpen/onClose/onChangePassword/isLoading/userId` (como en tu ejemplo), esta llamada funcionará
+              isOpen={isChangePasswordModalOpen}
+              onClose={closeChangePasswordModal}
+              onChangePassword={handleChangePasswordSubmit}
+              isLoading={isChangingPassword}
+              userId={user.sub}
+            />
+          )}
+        </div>
       </div>
-    </div>
+
+      {/* Confirm Dialog */}
+      <ConfirmDialog
+        isOpen={showConfirmDialog}
+        title="Cancel Subscription"
+        message="Are you sure you want to cancel your subscription? This action cannot be undone."
+        confirmText="Yes, Cancel"
+        cancelText="No, Keep It"
+        type="danger"
+        isLoading={isCancelling}
+        onConfirm={handleCancelSubscription}
+        onClose={() => setShowConfirmDialog(false)}
+      />
+
+      {/* Toast */}
+      {toast && (
+        <Toast
+          message={toast.message}
+          type={toast.type}
+          onClose={() => setToast(null)}
+        />
+      )}
+    </>
   );
 }

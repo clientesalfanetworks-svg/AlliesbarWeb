@@ -8,6 +8,9 @@ export interface AuthResponse {
     user: UserData;
     client: Client;
     statusCode: number;
+    clientId?: number;
+    message?: string;
+    plan_type?: string;
 }
 
 export interface UserData {

@@ -44,7 +44,6 @@ api.interceptors.response.use(
     // Verificar si es un error de servidor (500+) o un error de conexión
     if (error.response && error.response.status >= 500) {
       consecutiveServerErrors++;
-      console.log(`Error de servidor detectado (${consecutiveServerErrors}/${ERROR_THRESHOLD}):`, error.response.status);
 
       // Solo notificar después de varios errores consecutivos para evitar falsos positivos
       if (consecutiveServerErrors >= ERROR_THRESHOLD) {
@@ -53,14 +52,13 @@ api.interceptors.response.use(
     } else if (!error.response) {
       // Error de red (sin respuesta)
       consecutiveServerErrors++;
-      console.log(`Error de conexión detectado (${consecutiveServerErrors}/${ERROR_THRESHOLD})`);
 
       if (consecutiveServerErrors >= ERROR_THRESHOLD) {
         // notifyServerStatus(true);
       }
     } else {
       // Para otros errores (400s), no incrementar el contador
-      console.log(`Error de aplicación (${error.response.status}):`, error.response.data);
+
       return Promise.resolve(error.response);
 
     }
@@ -73,7 +71,7 @@ api.interceptors.response.use(
       window.location.href = "/";
     }
 
-    return Promise.reject(error.response);
+    return Promise.reject(error);
   }
 );
 export default api;

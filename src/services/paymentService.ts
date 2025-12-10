@@ -35,8 +35,10 @@ class PaymentsService {
     /**
      * Reactivate subscription
      */
-    async reactivateSubscription(clientId: number): Promise<{ checkoutUrl: string }> {
-        const response = await api.post(`/payments/reactivate-subscription/${clientId}`);
+    async reactivateSubscription(clientId: number, planType: 'monthly' | 'yearly' = 'monthly'): Promise<{ checkoutUrl: string }> {
+        const response = await api.post(`/payments/subscription/reactivate/${clientId}`, {
+            plan_type: planType
+        });
         return response.data;
     }
 }

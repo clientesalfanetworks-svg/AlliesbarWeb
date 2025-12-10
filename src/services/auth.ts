@@ -1,4 +1,5 @@
 import axios, {AxiosError} from 'axios';
+import api from './config/apiConfig';
 import type {AuthResponse, LoginCredentials, ValidateTokenResponse} from './interfaces/LoginCredential';
 import type {DecodedToken} from './interfaces/DecodeTOken';
 import {jwtDecode} from 'jwt-decode';
@@ -24,17 +25,18 @@ export interface BiometricVerifyRequest {
 }
 
 class AuthService {
-    private baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000';
-
     async login(credentials: LoginCredentials): Promise<AuthResponse> {
         try {
-            const response = await axios.post<AuthResponse>(
-                `${this.baseUrl}/auth/login`,
+            const response = await api.post<AuthResponse>(
+                '/auth/login',
                 credentials
             );
 
             if (response.data.access_token) {
                 localStorage.setItem("token", response.data.access_token);
+                // Limpiar datos de reactivación al loguearse exitosamente
+                localStorage.removeItem("reactivation_clientId");
+                localStorage.removeItem("reactivation_message");
             }
             return response.data;
         } catch (error) {
@@ -51,8 +53,8 @@ class AuthService {
 
     async forgotPassword(email: string){
         try {
-            return await axios.post(
-                `${this.baseUrl}/auth/forgot-password`,
+            return await api.post(
+                '/auth/forgot-password',
                 {
                     email
                 }
@@ -71,8 +73,8 @@ class AuthService {
 
     async submitOtp(data: ValidOtpDto){
         try {
-            return await axios.post(
-                `${this.baseUrl}/auth/validate-otp`,
+            return await api.post(
+                '/auth/validate-otp',
                 data
             );
         } catch (error) {
@@ -89,8 +91,8 @@ class AuthService {
 
     async resetPassword(data: ResetPasswordDto){
         try {
-            return await axios.post(
-                `${this.baseUrl}/auth/reset-password`,
+            return await api.post(
+                '/auth/reset-password',
                 data
             );
         } catch (error) {
@@ -108,14 +110,17 @@ class AuthService {
 
     async loginAdmin(credentials: LoginCredentials): Promise<AuthResponse> {
         try {
-            const response = await axios.post<AuthResponse>(
-                `${this.baseUrl}/auth/login-super`,
+            const response = await api.post<AuthResponse>(
+                '/auth/login-super',
                 credentials
             );
 
             if (response.data.access_token) {
 
                 localStorage.setItem("token", response.data.access_token);
+                // Limpiar datos de reactivación al loguearse exitosamente
+                localStorage.removeItem("reactivation_clientId");
+                localStorage.removeItem("reactivation_message");
             }
             return response.data;
         } catch (error) {
@@ -178,13 +183,8 @@ class AuthService {
                 return { isValid: false };
             }
 
-            const response = await axios.get<ValidateTokenResponse>(
-                `${this.baseUrl}/auth/validate-token`,
-                {
-                    headers: {
-                        Authorization: `Bearer ${token}`
-                    }
-                }
+            const response = await api.get<ValidateTokenResponse>(
+                '/auth/validate-token'
             );
 
 
@@ -215,8 +215,8 @@ class AuthService {
     // Nuevo método para iniciar login biométrico
     async startBiometricLogin(): Promise<BiometricChallengeResponse> {
         try {
-            const response = await axios.post<BiometricChallengeResponse>(
-                `${this.baseUrl}/auth/login-key/start`
+            const response = await api.post<BiometricChallengeResponse>(
+                '/auth/login-key/start'
             );
             return response.data;
         } catch (error) {
@@ -235,13 +235,16 @@ class AuthService {
     async verifyBiometricLogin(verifyData: BiometricVerifyRequest): Promise<AuthResponse> {
         try {
             // Corregir la URL para que coincida con el resto del servicio (sin /api)
-            const response = await axios.post<AuthResponse>(
-                `${this.baseUrl}/auth/login-key/verify`,
+            const response = await api.post<AuthResponse>(
+                '/auth/login-key/verify',
                 verifyData
             );
 
             if (response.data.access_token) {
                 localStorage.setItem("token", response.data.access_token);
+                // Limpiar datos de reactivación al loguearse exitosamente
+                localStorage.removeItem("reactivation_clientId");
+                localStorage.removeItem("reactivation_message");
             }
 
             return response.data;
@@ -274,6 +277,10 @@ class AuthService {
     async logout(): Promise<void> {
         try {
             localStorage.removeItem("token");
+            // Limpiar datos de reactivación al hacer logout
+            localStorage.removeItem("reactivation_clientId");
+            localStorage.removeItem("reactivation_message");
+            localStorage.removeItem("plan_type");
 
         } catch (error) {
             console.error("Error durante el logout:", error);
