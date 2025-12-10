@@ -280,6 +280,7 @@ class AuthService {
             // Limpiar datos de reactivación al hacer logout
             localStorage.removeItem("reactivation_clientId");
             localStorage.removeItem("reactivation_message");
+            localStorage.removeItem("plan_type");
 
         } catch (error) {
             console.error("Error durante el logout:", error);

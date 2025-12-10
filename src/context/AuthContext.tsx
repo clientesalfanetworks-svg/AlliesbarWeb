@@ -61,6 +61,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
                     localStorage.setItem("reactivation_clientId", response.clientId.toString());
                 }
                 localStorage.setItem("reactivation_message", response.message ?? "");
+                localStorage.setItem("plan_type", response.plan_type ?? "");
                 window.location.replace("/reactivate-subscription");
                 return;
             }

@@ -10,6 +10,7 @@ export interface AuthResponse {
     statusCode: number;
     clientId?: number;
     message?: string;
+    plan_type?: string;
 }
 
 export interface UserData {

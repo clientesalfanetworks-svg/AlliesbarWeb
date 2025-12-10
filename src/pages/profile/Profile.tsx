@@ -13,6 +13,7 @@ import { Toast } from "../../components/ui/Toast";
 
 export default function Profile() {
   const { user, firstName, lastName, administrador, statusSubscription } = useUser();
+  const [subscriptionStatus, setSubscriptionStatus] = useState<string | null>(statusSubscription);
   const { registerWebAuthnCredential, fetchUserById, updateUser } = useUserContext();
   const [registrationSuccess, setRegistrationSuccess] = useState(false);
   const [registrationDetails, setRegistrationDetails] = useState<string>("");
@@ -163,6 +164,7 @@ export default function Profile() {
       }
       
       if (result.success) {
+        setSubscriptionStatus('CANCELLED');
         setToast({ message: result.message, type: 'success' });
         setTimeout(() => {
           window.location.reload();
@@ -193,7 +195,7 @@ export default function Profile() {
                 <FaKey className="w-4 h-4" />
                 <span>Change password</span>
               </button>
-              {administrador && statusSubscription !== 'CANCELLED' && (
+              {administrador && subscriptionStatus !== 'CANCELLED' && (
                 <button
                   type="button"
                   onClick={() => setShowConfirmDialog(true)}
