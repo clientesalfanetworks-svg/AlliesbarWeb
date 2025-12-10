@@ -12,7 +12,7 @@ import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import { Toast } from "../../components/ui/Toast";
 
 export default function Profile() {
-  const { user, firstName, lastName, administrador } = useUser();
+  const { user, firstName, lastName, administrador, statusSubscription } = useUser();
   const { registerWebAuthnCredential, fetchUserById, updateUser } = useUserContext();
   const [registrationSuccess, setRegistrationSuccess] = useState(false);
   const [registrationDetails, setRegistrationDetails] = useState<string>("");
@@ -28,7 +28,6 @@ export default function Profile() {
   const [isCancelling, setIsCancelling] = useState(false);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info' | 'warning' } | null>(null);
-
   const {
     selectedBiometric,
     registrationStatus,
@@ -155,7 +154,14 @@ export default function Profile() {
     try {
       setIsCancelling(true);
       setShowConfirmDialog(false);
-      const result = await paymentsService.cancelSubscription();
+      const result: any = await paymentsService.cancelSubscription();
+      
+      // Verificar si es un error (status 400+)
+      if (result.statusCode && result.statusCode >= 400) {
+        setToast({ message: result.message || "Failed to cancel subscription", type: 'error' });
+        return;
+      }
+      
       if (result.success) {
         setToast({ message: result.message, type: 'success' });
         setTimeout(() => {
@@ -172,7 +178,6 @@ export default function Profile() {
 
   // fuente de datos del cliente: preferir clientData (fetched) o fallback a user.client
   const client = clientData ?? user?.client;
-
   return (
     <>
       <div className="p-4 bg-gray-100">
@@ -188,7 +193,7 @@ export default function Profile() {
                 <FaKey className="w-4 h-4" />
                 <span>Change password</span>
               </button>
-              {administrador && (
+              {administrador && statusSubscription !== 'CANCELLED' && (
                 <button
                   type="button"
                   onClick={() => setShowConfirmDialog(true)}

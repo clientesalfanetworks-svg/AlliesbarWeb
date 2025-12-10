@@ -9,6 +9,7 @@ export const useUser = () => {
   const permissionsRef = useRef<typeof permissions>(permissions);
   const [loading, setLoading] = useState(false);
   const [administrador, setAdministrador] = useState(false);
+  const [statusSubscription, setStatusSubscription] = useState<string | null>(null);
 
   const initializeUser = () => {
     setLoading(true);
@@ -23,6 +24,7 @@ export const useUser = () => {
           const permissions = decoded?.roles?.map(role => role.permissions).flat() as Permission[] || [];
           permissionsRef.current = permissions;
           setPermissions(permissions);
+          setStatusSubscription(decoded.statusSubscription || null);
           // name administrador, super administrador hacerlo boolean
           const roleName = decoded?.roles[0]?.name || "";
           if (roleName.toLowerCase() === "administrator") {
@@ -100,6 +102,7 @@ export const useUser = () => {
   return {
     user,
     administrador,
+    statusSubscription,
     ...getUserNames(),
     loading,
     hasPermision

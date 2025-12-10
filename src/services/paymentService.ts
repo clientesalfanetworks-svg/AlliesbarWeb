@@ -36,7 +36,7 @@ class PaymentsService {
      * Reactivate subscription
      */
     async reactivateSubscription(clientId: number): Promise<{ checkoutUrl: string }> {
-        const response = await api.post(`/payments/reactivate-subscription/${clientId}`);
+        const response = await api.post(`/payments/subscription/reactivate/${clientId}`);
         return response.data;
     }
 }

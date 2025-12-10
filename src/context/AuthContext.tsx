@@ -54,6 +54,17 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         try {
             setIsLoading(true);
             const response = await authService.login(data);
+            
+            // Si es error 402, redirigir directamente sin verificar token
+            if (response?.statusCode === 402) {
+                if (response.clientId !== undefined && response.clientId !== null) {
+                    localStorage.setItem("reactivation_clientId", response.clientId.toString());
+                }
+                localStorage.setItem("reactivation_message", response.message ?? "");
+                window.location.replace("/reactivate-subscription");
+                return;
+            }
+            
             if (!response.access_token) {
                 throw new Error("Login failed: No access token received.");
             }
@@ -71,6 +82,13 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             setIsLoading(true);
             setError(null);
             const response = await authService.loginAdmin(data);
+            
+            // Si es error 402, redirigir directamente sin verificar token
+            if (response?.statusCode === 402) {
+                window.location.replace("/reactivate-subscription");
+                return;
+            }
+            
             if (!response.access_token) {
                 throw new Error("Admin login failed: No access token received.");
             }
@@ -92,7 +110,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
                 throw new Error("Some problem with forgot password");
             }
         } catch (error: any) {
-            console.log("Error al recuperar contraseña", error);
             throw error;
         } finally {
             setIsLoading(false);
@@ -108,7 +125,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
                 throw new Error("Some problem Valid OTP");
             }
         } catch (error: any) {
-            console.log("Error al validar otp", error);
             throw error;
         } finally {
             setIsLoading(false);
@@ -125,7 +141,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
                 throw new Error("Some problem Reset password");
             }
         } catch (error: any) {
-            console.log("Error al recuperar contraseña", error);
             throw error;
         } finally {
             setIsLoading(false);

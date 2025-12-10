@@ -2,6 +2,7 @@ export interface UserInfo {
   sub: number;
   email: string;
   name: string;
+  statusSubscription?: string;
   client?: {
     method_payment: string,
     date_payment: string,

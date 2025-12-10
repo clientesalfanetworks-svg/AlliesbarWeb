@@ -28,7 +28,7 @@ const RedirectIfAuthenticated = () => {
         // Validar el token contra el servidor
         const validationResult = await authService.validateToken();
         setIsAuthenticated(validationResult.isValid);
-      } catch (error) {
+      } catch (error: any) {
         console.error("Error al verificar autenticación:", error);
         setIsAuthenticated(false);
       }
