@@ -60,5 +60,20 @@ class Client {
             throw error;
         }
     }
+
+    async updateClientLogo(id: number, logoFile: File): Promise<any> {
+        try {
+            const formData = new FormData();
+            formData.append('logo', logoFile);
+
+            const response = await api.patch(`/clients/${id}/logo`, formData, {
+                headers: { "Content-Type": "multipart/form-data" }
+            });
+            return response.data;
+        } catch (error) {
+            console.error('Error al actualizar logo del cliente:', error);
+            throw error;
+        }
+    }
 }
 export const clientService = new Client() 

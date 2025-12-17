@@ -78,8 +78,7 @@ export default function Payment() {
               Start Your Free Trial
             </h1>
             <p className="text-xl text-center text-white/80 max-w-2xl mx-auto leading-relaxed">
-              Professional inventory management for your bar. Cancel anytime, no
-              questions asked.
+              Professional inventory management for your bar. Cancel anytime. No questions. No hassle.
             </p>
           </div>
         </div>
@@ -218,7 +217,7 @@ export default function Payment() {
                     }
                     className="bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-navy-900 py-3 px-8 rounded-lg transition-all font-bold shadow-xl hover:shadow-amber-500/50"
                   >
-                    Go to ladding page
+                    Go to landing page
                   </button>
                 </div>
               </div>
