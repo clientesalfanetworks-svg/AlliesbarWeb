@@ -5,16 +5,25 @@ import Loader from "@/components/ui/Loader";
 import { Toast } from "@/components/ui/Toast";
 import SettingsFormModal from "./SettingsFormModal";
 import SettingsDetailModal from "./SettingsDetailModal";
-import { FaEye, FaEdit } from "react-icons/fa";
+import ChangeLogoModal from "./ChangeLogoModal";
+import { FaEye, FaEdit, FaImage } from "react-icons/fa";
+import { useUser } from "@/hooks/useUser";
+import { clientService } from "@/services/clientService";
 
 const SettingsManager: React.FC = () => {
   const ctx = useConfigurations();
+  const { administrador, user } = useUser();
+  const isAdministrator = administrador;
+  const clientId = user?.clientId;
+
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [toastType, setToastType] = useState<"success" | "error">("success");
   const [selected, setSelected] = useState<number | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const [isLogoModalOpen, setIsLogoModalOpen] = useState(false);
   const [formLoading, setFormLoading] = useState(false);
+  const [logoLoading, setLogoLoading] = useState(false);
 
   useEffect(() => {
     ctx.fetchConfigurations();
@@ -46,6 +55,32 @@ const SettingsManager: React.FC = () => {
 
   const closeForm = () => setIsFormOpen(false);
   const closeDetail = () => setIsDetailOpen(false);
+
+  const handleLogoSubmit = async (file: File) => {
+    if (!clientId) {
+      setToastType("error");
+      setToastMessage("Client ID not found");
+      setTimeout(() => setToastMessage(null), 2000);
+      return;
+    }
+
+    setLogoLoading(true);
+    try {
+      // Use the specific logo update endpoint with clientId from token
+      await clientService.updateClientLogo(clientId, file);
+
+      setToastType("success");
+      setToastMessage("Logo updated successfully! Please log out and log in again to see the new logo.");
+      
+      setTimeout(() => setToastMessage(null), 5000);
+    } catch (error: any) {
+      setToastType("error");
+      setToastMessage(error?.message || "Failed to update logo");
+      setTimeout(() => setToastMessage(null), 3000);
+    } finally {
+      setLogoLoading(false);
+    }
+  };
 
   const handleSubmit = async (payload: any) => {
     if (selected == null) {
@@ -129,7 +164,15 @@ const SettingsManager: React.FC = () => {
         </div>
 
         <div>
-          {/* Se eliminó la opción de crear nueva configuración */}
+          {isAdministrator && (
+            <button
+              onClick={() => setIsLogoModalOpen(true)}
+              className="flex items-center px-4 py-2 bg-amber-500 text-white rounded-lg hover:bg-amber-600 transition-colors"
+            >
+              <FaImage className="mr-2" />
+              Change Client Logo
+            </button>
+          )}
         </div>
       </div>
 
@@ -160,6 +203,13 @@ const SettingsManager: React.FC = () => {
         isOpen={isDetailOpen}
         onClose={closeDetail}
         configuration={ctx.selected ?? null}
+      />
+
+      <ChangeLogoModal
+        isOpen={isLogoModalOpen}
+        onClose={() => setIsLogoModalOpen(false)}
+        onSubmit={handleLogoSubmit}
+        loading={logoLoading}
       />
     </div>
   );

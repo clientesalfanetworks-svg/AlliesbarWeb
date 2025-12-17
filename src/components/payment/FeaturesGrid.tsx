@@ -50,7 +50,7 @@ export const FeaturesGrid = () => {
   return (
     <div className="bg-white/10 backdrop-blur-md rounded-lg border border-white/20 shadow-2xl p-8">
       <h3 className="text-2xl font-bold text-white mb-8 text-center">
-        Why Choose AlliesBar?
+        Why Allie’s Bar stands out?
       </h3>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
         {features.map((feature, index) => (
