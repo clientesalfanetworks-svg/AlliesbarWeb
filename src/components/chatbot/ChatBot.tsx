@@ -14,7 +14,7 @@ const ChatBotFloat: React.FC = () => {
   const [messages, setMessages] = useState<Message[]>([
     {
       id: '1',
-      text: 'Hello! I\'m you IA assistant. How can I help you today?',
+      text: 'Hello! I\'m you AI assistant. How can I help you today?',
       isUser: false,
       timestamp: new Date()
     }

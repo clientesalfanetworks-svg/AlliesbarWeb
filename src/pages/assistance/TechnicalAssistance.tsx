@@ -62,7 +62,7 @@ const videos = [
   },
   {
     id: "6",
-    title: "Stations Setup",
+    title: "Outlets Setup",
     description: "How to configure and manage multiple stations.",
     youtubeId: "g4Ne5xdR_5U",
     thumbnail: "https://i.ytimg.com/vi/g4Ne5xdR_5U/hqdefault.jpg",
