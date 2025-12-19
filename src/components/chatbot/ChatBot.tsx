@@ -102,7 +102,7 @@ const ChatBotFloat: React.FC = () => {
                 </svg>
               </div>
               <div>
-                <h3 className="font-semibold">IA Assistant</h3>
+                <h3 className="font-semibold">AI Assistant</h3>
                 <div className="flex items-center space-x-1 text-xs opacity-90">
                   <div className="w-2 h-2 bg-green-400 rounded-full"></div>
                   <span>Online</span>
