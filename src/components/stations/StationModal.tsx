@@ -35,18 +35,6 @@ export function StationModal({ onClose, onSave, initialData, isLoading = false }
     } else {
       newErrors.type = "";
     }
-    if (!shedule.trim()) {
-      newErrors.shedule = "Schedule is required";
-      isValid = false;
-    } else {
-      newErrors.shedule = "";
-    }
-    if (!days_attention.trim()) {
-      newErrors.days_attention = "Days of attention are required";
-      isValid = false;
-    } else {
-      newErrors.days_attention = "";
-    }
     setErrors(newErrors);
     return isValid;
   };
@@ -123,44 +111,6 @@ export function StationModal({ onClose, onSave, initialData, isLoading = false }
               />
               {errors.type && (
                 <p className="text-red-500 text-xs mt-1">{errors.type}</p>
-              )}
-            </div>
-            <div>
-              <label htmlFor="shedule" className="block text-gray-700 text-sm font-medium mb-2">
-                Schedule <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                id="shedule"
-                name="shedule"
-                value={shedule}
-                onChange={handleChange(setShedule, "shedule")}
-                placeholder="e.g. 10:00 - 18:00"
-                className={`shadow-sm border rounded-md w-full py-2.5 px-3 text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#092360] ${
-                  errors.shedule ? "border-red-500 bg-red-50" : "border-gray-300"
-                }`}
-              />
-              {errors.shedule && (
-                <p className="text-red-500 text-xs mt-1">{errors.shedule}</p>
-              )}
-            </div>
-            <div>
-              <label htmlFor="days_attention" className="block text-gray-700 text-sm font-medium mb-2">
-                Days of Attention <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                id="days_attention"
-                name="days_attention"
-                value={days_attention}
-                onChange={handleChange(setDaysAttention, "days_attention")}
-                placeholder="e.g. Monday to Friday"
-                className={`shadow-sm border rounded-md w-full py-2.5 px-3 text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#092360] ${
-                  errors.days_attention ? "border-red-500 bg-red-50" : "border-gray-300"
-                }`}
-              />
-              {errors.days_attention && (
-                <p className="text-red-500 text-xs mt-1">{errors.days_attention}</p>
               )}
             </div>
           </form>

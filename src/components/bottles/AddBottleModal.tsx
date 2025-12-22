@@ -715,7 +715,7 @@ export function AddBottleModal({
                   className="bg-white border border-gray-300 hover:bg-gray-100 text-gray-800 font-medium py-2 px-6 rounded-lg shadow-sm flex items-center transition-colors min-w-[120px] justify-center"
                 >
                   <FaArrowLeft className="mr-2" />
-                  Back
+                  Undo
                 </button>
               ) : (
                 <div></div>

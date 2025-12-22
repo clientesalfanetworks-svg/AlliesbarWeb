@@ -286,14 +286,6 @@ const InventoryDetailsModal = ({ inventory, onClose }: Props) => {
                         {inv.station.type}
                       </span>
                     </div>
-                    {inv.station.shedule && (
-                      <div className="flex justify-between gap-1">
-                        <span className="text-gray-500">Schedule: </span>
-                        <span className="font-medium text-xs">
-                          {inv.station.shedule}
-                        </span>
-                      </div>
-                    )}
                   </div>
                 ) : (
                   <p className="text-gray-500 text-sm italic">
