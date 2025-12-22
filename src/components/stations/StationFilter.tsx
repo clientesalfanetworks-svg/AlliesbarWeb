@@ -29,7 +29,7 @@ export const StationFilter: React.FC<StationFilterProps> = ({
         <input
           type="text"
           className="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-accent focus:border-accent block w-full p-2.5"
-          placeholder="Search by type, schedule, days..."
+          placeholder="Search by type"
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
           onKeyPress={(e) => {
