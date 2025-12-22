@@ -247,14 +247,6 @@ export default function Stations() {
       width: "60px",
     },
     {
-      key: "shedule",
-      title: "Schedule",
-    },
-    {
-      key: "days_attention",
-      title: "Days of Attention",
-    },
-    {
       key: "is_active",
       title: "Status",
       render: (station: any) => (

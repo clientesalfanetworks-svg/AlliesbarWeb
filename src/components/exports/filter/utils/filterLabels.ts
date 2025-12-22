@@ -42,10 +42,6 @@ export const getFilterLabel = (key: string, value: any, reportType?: ReportType)
       return `From: ${new Date(value).toLocaleDateString()}`;
     case "dateTo":
       return `To: ${new Date(value).toLocaleDateString()}`;
-    case "days_attention":
-      return `Days: ${value}`;
-    case "shedule":
-      return `Schedule: ${value}`;
     default:
       const title = key
         .replace(/_/g, " ")

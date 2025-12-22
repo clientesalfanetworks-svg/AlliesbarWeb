@@ -16,8 +16,6 @@ export const Outletpreview: React.FC<Props> = ({ items }) => {
                 <th className="px-4 py-2 text-left text-xs font-medium text-white uppercase">ID</th>
                 <th className="px-4 py-2 text-left text-xs font-medium text-white uppercase">Type</th>
                 <th className="px-4 py-2 text-left text-xs font-medium text-white uppercase">Status</th>
-                <th className="px-4 py-2 text-left text-xs font-medium text-white uppercase">Days</th>
-                <th className="px-4 py-2 text-left text-xs font-medium text-white uppercase">Schedule</th>
               </tr>
             </thead>
             <tbody>
