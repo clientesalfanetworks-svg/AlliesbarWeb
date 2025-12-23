@@ -74,6 +74,29 @@ export const InventoryFilters: React.FC<BaseFilterProps> = ({
         </select>
       </div>
 
+      {/* Abandoned Bottles Toggle */}
+      <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
+        <label className="flex items-center cursor-pointer">
+          <input
+            type="checkbox"
+            className="w-5 h-5 text-accent bg-white border-gray-300 rounded focus:ring-accent focus:ring-2"
+            checked={currentFilters.abandoned === true}
+            onChange={(e) =>
+              onFilterChange({ abandoned: e.target.checked || undefined })
+            }
+            disabled={isLoading}
+          />
+          <span className="ml-3">
+            <span className="text-sm font-medium text-gray-900 block">
+              Show deleted Bottles
+            </span>
+            <span className="text-xs text-gray-600">
+              Filter bottles marked as deleted
+            </span>
+          </span>
+        </label>
+      </div>
+
       {/* Search */}
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-1">

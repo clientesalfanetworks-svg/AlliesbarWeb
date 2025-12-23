@@ -191,6 +191,20 @@ class InventoryService {
       throw error;
     }
   }
+
+  async abandonedInventory(inventoryId: number): Promise<void> {
+    try {
+      const response = await api.patch(`/inventory/abandoned/${inventoryId}`);
+      if (response.status !== 200) {
+        throw new Error(
+          `Error marking inventory ${inventoryId} as deleted: ${response.statusText}`,
+        );
+      }
+    } catch (error) {
+      console.error("Error marking inventory as deleted:", error);
+      throw error;
+    }
+  }
 }
 
 export const inventoryService = new InventoryService();

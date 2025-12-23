@@ -34,6 +34,8 @@ export const getFilterLabel = (key: string, value: any, reportType?: ReportType)
       return `Status: ${value}`;
     case "isActive":
       return `Status: ${value ? "Active" : "Inactive"}`;
+    case "abandoned":
+      return value ? "Deleted Bottles" : null;
     case "location":
       return `Location: ${value}`;
     case "number_people":

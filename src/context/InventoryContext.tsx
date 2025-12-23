@@ -60,6 +60,7 @@ interface InventoryContextType {
       levelDetected?: number;
     }
   ) => Promise<void>;
+  abandonedInventory: (inventoryId: number) => Promise<void>;
   fetchDashboard: () => Promise<DashboardData | null>;
 }
 
@@ -162,6 +163,22 @@ export function InventoriesProvider({
     } catch (err) {
       setError("Error marking bottle as courtesy");
       console.error("Error marking bottle as courtesy:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const abandonedInventory = async (inventoryId: number) => {
+    setLoading(true);
+    clearMessages();
+    try {
+      await inventoryService.abandonedInventory(inventoryId);
+      fetchPaginatedInventories(currentFilters);
+      setSuccessMessage("Bottle marked as deleted successfully");
+      return;
+    } catch (err) {
+      setError("Error marking bottle as deleted");
+      console.error("Error marking bottle as deleted:", err);
     } finally {
       setLoading(false);
     }
@@ -409,6 +426,7 @@ export function InventoriesProvider({
     updateFilters,
     getInventoryActions,
     restoreInventory,
+    abandonedInventory,
     fetchDashboard,
   };
 
