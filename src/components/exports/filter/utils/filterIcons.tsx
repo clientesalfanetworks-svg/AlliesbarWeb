@@ -8,6 +8,7 @@ import {
   FaMapMarkerAlt,
   FaUsers,
 } from "react-icons/fa";
+import { MdOutlineRemoveCircleOutline } from "react-icons/md";
 
 export const iconForFilter = (key: string) => {
   switch (key) {
@@ -34,6 +35,8 @@ export const iconForFilter = (key: string) => {
       return <FaMapMarkerAlt className="w-3 h-3 text-slate-600" />;
     case "number_people":
       return <FaUsers className="w-3 h-3 text-slate-600" />;
+    case "abandoned":
+      return <MdOutlineRemoveCircleOutline className="w-3 h-3 text-red-600" />;
     default:
       return <FaTag className="w-3 h-3 text-slate-600" />;
   }

@@ -21,6 +21,8 @@ import { useLocation } from "react-router-dom";
 import { BiCheckCircle } from "react-icons/bi";
 import { MdWaterDrop, MdWarning } from "react-icons/md";
 import { GiWaterBottle } from "react-icons/gi";
+import { MdOutlineRemoveCircleOutline } from "react-icons/md";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
 export default function Inventory() {
   const { stations, fetchStations } = useStations();
@@ -35,9 +37,10 @@ export default function Inventory() {
     updateFilters,
     fetchPaginatedInventories,
     clearMessages,
+    abandonedInventory,
   } = useInventories();
 
-  const { hasPermision } = useUser();
+  const { hasPermision, administrador } = useUser();
 
   const location = useLocation();
 
@@ -52,6 +55,8 @@ export default function Inventory() {
   const [currentInventory, setCurrentInventory] = useState<Inventory | null>(
     null
   );
+  const [showAbandonConfirm, setShowAbandonConfirm] = useState(false);
+  const [inventoryToAbandon, setInventoryToAbandon] = useState<number | null>(null);
 
   // Usar un ref para evitar cargas duplicadas
   const initialLoadDone = useRef(false);
@@ -81,6 +86,29 @@ export default function Inventory() {
   const handleDetailsNext = (data: any) => {
     setDetailsData(data);
     setModalStep("final");
+  };
+
+  // Handler para abandonar botella
+  const handleAbandonBottle = (inventoryId: number) => {
+    setInventoryToAbandon(inventoryId);
+    setShowAbandonConfirm(true);
+  };
+
+  const confirmAbandonBottle = async () => {
+    if (inventoryToAbandon) {
+      try {
+        await abandonedInventory(inventoryToAbandon);
+        setShowAbandonConfirm(false);
+        setInventoryToAbandon(null);
+      } catch (error) {
+        console.error("Error abandoning bottle:", error);
+      }
+    }
+  };
+
+  const cancelAbandonBottle = () => {
+    setShowAbandonConfirm(false);
+    setInventoryToAbandon(null);
   };
 
   // Placeholder para el paso final
@@ -624,6 +652,15 @@ export default function Inventory() {
               },
               icon: IoMdEye,
             },
+            ...(administrador
+              ? [
+                  {
+                    label: "Mark as Deleted",
+                    onClick: (item: Inventory) => handleAbandonBottle(item.id!),
+                    icon: MdOutlineRemoveCircleOutline
+                  },
+                ]
+              : []),
           ]}
         />
 
@@ -663,6 +700,19 @@ export default function Inventory() {
             }}
           />
         )}
+
+        {/* Confirm Dialog para abandonar botella */}
+        <ConfirmDialog
+          isOpen={showAbandonConfirm}
+          title="Delete Bottle"
+          message="Are you sure you want to mark this bottle as deleted? This action cannot be undone."
+          confirmText="Yes, Delete"
+          cancelText="Cancel"
+          onConfirm={confirmAbandonBottle}
+          onClose={cancelAbandonBottle}
+          type="danger"
+          isLoading={loading}
+        />
 
         {/* Toasts */}
         {error && (
