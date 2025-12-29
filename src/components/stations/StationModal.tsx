@@ -74,7 +74,7 @@ export function StationModal({ onClose, onSave, initialData, isLoading = false }
         <div className="bg-navy-700 rounded-t-lg px-4 py-3 flex justify-between items-center text-white sticky top-0 z-10">
           <h3 className="text-lg font-bold flex items-center">
             <FaPlus className="mr-2" />
-            {initialData ? "Edit Station" : "Add New Station"}
+            {initialData ? "Edit Outlet" : "Add New Outlet"}
           </h3>
           <button 
             onClick={handleClose}
@@ -91,8 +91,8 @@ export function StationModal({ onClose, onSave, initialData, isLoading = false }
         >
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="border-l-4 border-[#092360] pl-3 mb-6">
-              <h4 className="font-semibold text-[#092360] text-lg">Station Details</h4>
-              <p className="text-sm text-gray-500">Fill in the station information</p>
+              <h4 className="font-semibold text-[#092360] text-lg">Outlet Details</h4>
+              <p className="text-sm text-gray-500">Fill in the outlet information</p>
             </div>
             <div>
               <label htmlFor="type" className="block text-gray-700 text-sm font-medium mb-2">
@@ -130,7 +130,7 @@ export function StationModal({ onClose, onSave, initialData, isLoading = false }
             ) : (
               <>
                 <FaSave className="mr-2" />
-                {initialData ? "Save Changes" : "Create Station"}
+                {initialData ? "Save Changes" : "Create Outlet"}
               </>
             )}
           </button>

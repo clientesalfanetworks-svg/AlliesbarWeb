@@ -197,7 +197,7 @@ const AddBottleDetailsModal: React.FC<AddBottleDetailsModalProps> = ({
             </div>
             <div>
               <label className="block text-sm font-medium text-navy-700 mb-1">
-                Station <span className="text-red-500">*</span>
+                Outlet <span className="text-red-500">*</span>
               </label>
               <select
                 value={idStation}
