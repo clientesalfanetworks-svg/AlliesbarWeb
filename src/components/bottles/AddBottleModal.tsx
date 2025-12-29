@@ -660,7 +660,7 @@ export function AddBottleModal({
                         <span className="font-medium text-gray-600">Sale Price:</span>
                         <span className="text-gray-900">${confirmationData.sale_price}</span>
                       </div>
-                      <div className="flex justify-between border-t pt-2">
+                      <div className="flex justify-between pt-2">
                         <span className="font-medium text-gray-600">Cost:</span>
                         <span className="font-semibold text-gray-900">${confirmationData.cost}</span>
                       </div>
