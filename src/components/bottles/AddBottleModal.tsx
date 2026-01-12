@@ -607,10 +607,10 @@ export function AddBottleModal({
                       <div className="flex items-center justify-between">
                         <div>
                           <h5 className="font-medium text-amber-800">
-                            {pendingLoads.length} load(s) pending
+                            {pendingLoads.length} bottle(s) pending
                           </h5>
                           <p className="text-sm text-amber-700">
-                            Click to view and manage pending loads
+                            Click to view and manage pending bottles
                           </p>
                         </div>
                         <button
@@ -684,7 +684,7 @@ export function AddBottleModal({
                         disabled={loading || labelsLoading}
                         className="w-full bg-navy-700 hover:bg-navy-800 text-white font-medium py-2 px-6 rounded-lg shadow-sm flex items-center justify-center transition-colors disabled:opacity-70 disabled:cursor-not-allowed"
                       >
-                        {labelsLoading ? "Saving..." : `Confirm and Save ${pendingLoads.length + 1} Load(s)`}
+                        {labelsLoading ? "Saving..." : `Confirm and Save ${pendingLoads.length + 1} Bottle(s)`}
                       </button>
                     )}
 
@@ -693,7 +693,7 @@ export function AddBottleModal({
                       disabled={loading}
                       className="w-full bg-gray-600 hover:bg-gray-700 text-white font-medium py-2 px-6 rounded-lg shadow-sm flex items-center justify-center transition-colors disabled:opacity-70 disabled:cursor-not-allowed"
                     >
-                      {loading ? "Saving..." : pendingLoads.length > 0 ? "Save Only This Load" : "Confirm and Save"}
+                      {loading ? "Saving..." : pendingLoads.length > 0 ? "Save Only This Bottle" : "Confirm and Save"}
                     </button>
                   </div>
                 </div>

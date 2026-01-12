@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { FaExclamationTriangle, FaSpinner } from "react-icons/fa";
 import QRScanner from "@/components/ui/QrScanner";
+import UpcScannerModal from "@/components/labels/UpcScannerModal";
+import ScannerSelectionModal from "@/components/management/ScannerSelectionModal";
 import { useInventories } from "@/context/InventoryContext";
 import { InventoryStatus } from "@/core/models/inventory";
 import CheckoutFlow from "@/components/management/Checkout";
@@ -20,7 +22,9 @@ type ActionType =
 export default function InventoryManagement({}) {
   const { fecthInventory, loading } = useInventories();
   const { hasPermision } = useUser();
-  const [showScanner, setShowScanner] = useState(false);
+  const [showScannerSelection, setShowScannerSelection] = useState(false);
+  const [showQRScanner, setShowQRScanner] = useState(false);
+  const [showUPCScanner, setShowUPCScanner] = useState(false);
   const [currentFlow, setCurrentFlow] = useState<ActionType>(null);
   const [actionType, setActionType] = useState<ActionType>(null);
   const [scannedInventory, setScannedInventory] = useState<any>(undefined);
@@ -41,29 +45,29 @@ export default function InventoryManagement({}) {
     if (mode === "transfer") {
       // Activar modo de autoconfirmar checkout
       setAutoConfirmCheckout(true);
-      // Abrir el scanner automáticamente
-      setShowScanner(true);
+      // Abrir el selector de scanner automáticamente
+      setShowScannerSelection(true);
     } else if (mode === "measure") {
       setMeasureMode(true);
-      setShowScanner(true);
+      setShowScannerSelection(true);
     } else if (mode === "empty") {
       // Nueva lógica para el modo empty
-      setShowScanner(true);
+      setShowScannerSelection(true);
       // Crear estado para seguimiento de modo empty
       setEmptyMode(true);
     } else if (mode === "broken") {
       // Nueva lógica para el modo broken
-      setShowScanner(true);
+      setShowScannerSelection(true);
       setBrokenMode(true);
     } else if (mode === "courtesy") {
       // Nueva lógica para el modo courtesy
-      setShowScanner(true);
+      setShowScannerSelection(true);
       setCourtesyMode(true);
     }
   }, [location]);
 
   const handleQRScan = async (inventoryId: string) => {
-    setShowScanner(false);
+    setShowQRScanner(false);
     setError(null);
 
     try {
@@ -134,6 +138,74 @@ export default function InventoryManagement({}) {
     }
   };
 
+  const handleUPCScan = async (barcode: string) => {
+    setShowUPCScanner(false);
+    setError(null);
+
+    try {
+      // El barcode es el ID del inventario
+      const inventory = await fecthInventory(parseInt(barcode));
+      setScannedInventory(inventory);
+
+      if (courtesyMode) {
+        setCurrentFlow("checkout");
+        setActionType("courtesy");
+        setStep(2);
+      } else if (brokenMode) {
+        setCurrentFlow("checkin");
+        setActionType("broken");
+        setStep(2);
+      } else if (emptyMode) {
+        setCurrentFlow("checkin");
+        setActionType("checkin");
+        setStep(2);
+      } else if (measureMode) {
+        setCurrentFlow("checkin");
+        setActionType("checkin");
+        setStep(3);
+      } else if (
+        inventory.status === InventoryStatus.NEW ||
+        inventory.status === InventoryStatus.CHECK_IN
+      ) {
+        setCurrentFlow("checkout");
+
+        if (autoConfirmCheckout) {
+          setStep(2);
+        }
+      } else if (inventory.status === InventoryStatus.CHECK_OUT) {
+        setCurrentFlow("checkin");
+      } else if (
+        inventory.status === InventoryStatus.BROKEN &&
+        !hasPermision({ action: "broken", resource: "inventory" })
+      ) {
+        setError("This bottle is already marked as broken");
+        return;
+      } else if (inventory.status === InventoryStatus.FINISHED) {
+        setError("This bottle is already marked as finished");
+        return;
+      } else if (
+        inventory.status === InventoryStatus.COURTESY &&
+        !hasPermision({ action: "courtesy", resource: "inventory" })
+      ) {
+        setError("This bottle is already marked as courtesy");
+        return;
+      } else if (
+        (inventory.status === InventoryStatus.COURTESY &&
+          hasPermision({ action: "courtesy", resource: "inventory" })) ||
+        (inventory.status === InventoryStatus.BROKEN &&
+          hasPermision({ action: "broken", resource: "inventory" }))
+      ) {
+        setCurrentFlow("checkin");
+        return;
+      }
+
+      setStep(2);
+    } catch (err) {
+      setError("Could not find the bottle in inventory");
+      console.error(err);
+    }
+  };
+
   const resetFlow = () => {
     setCurrentFlow(null);
     setScannedInventory(null);
@@ -166,7 +238,7 @@ export default function InventoryManagement({}) {
           {!loading && step === 1 && (
             <StartScreen
               onStartCamera={() => {
-                setShowScanner(true);
+                setShowScannerSelection(true);
               }}
               onFileSelect={() => {}}
               cameraError={null}
@@ -222,12 +294,33 @@ export default function InventoryManagement({}) {
         </div>
       </div>
 
+      {/* Scanner Selection Modal */}
+      <ScannerSelectionModal
+        open={showScannerSelection}
+        onClose={() => setShowScannerSelection(false)}
+        onSelectQR={() => {
+          setShowScannerSelection(false);
+          setShowQRScanner(true);
+        }}
+        onSelectUPC={() => {
+          setShowScannerSelection(false);
+          setShowUPCScanner(true);
+        }}
+      />
+
       {/* QR Scanner Modal */}
       <QRScanner
-        open={showScanner}
+        open={showQRScanner}
         onResult={handleQRScan}
-        onClose={() => setShowScanner(false)}
+        onClose={() => setShowQRScanner(false)}
         matcher={new RegExp(/inventory\/(\d+)/)}
+      />
+
+      {/* UPC Scanner Modal */}
+      <UpcScannerModal
+        open={showUPCScanner}
+        onResult={handleUPCScan}
+        onClose={() => setShowUPCScanner(false)}
       />
     </div>
   );
