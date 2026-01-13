@@ -26,6 +26,7 @@ export interface ReportFilters {
   clientId?: number;
   discharge_date?: string;
   discharge_date_end?: string;
+  sortDescending?: boolean;
   [key: string]: any;
 }
 

@@ -33,6 +33,8 @@ const LabelsExportPage: React.FC = () => {
     setExportFormat,
     reportGroupType,
     setReportGroupType,
+    sortDescending,
+    setSortDescending,
     showGroupOption,
     dateRange,
     handleDateRangeChange,
@@ -95,6 +97,38 @@ const LabelsExportPage: React.FC = () => {
               onReportGroupTypeChange={setReportGroupType}
               showGroupOption={showGroupOption}
             />
+
+            {/* Sort Order Toggle */}
+            <div className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <label className="text-sm font-medium text-gray-700">
+                    Sort Order
+                  </label>
+                  <span className="text-xs text-gray-500">
+                    ({sortDescending ? "Descending" : "Ascending"})
+                  </span>
+                </div>
+                <button
+                  onClick={() => setSortDescending(!sortDescending)}
+                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 ${
+                    sortDescending ? "bg-amber-500" : "bg-gray-300"
+                  }`}
+                  disabled={loading}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                      sortDescending ? "translate-x-6" : "translate-x-1"
+                    }`}
+                  />
+                </button>
+              </div>
+              <p className="mt-2 text-xs text-gray-500">
+                {sortDescending
+                  ? "Items are sorted from newest to oldest (Z-A)"
+                  : "Items are sorted from oldest to newest (A-Z)"}
+              </p>
+            </div>
           </div>
 
           <div className="lg:col-span-1 w-full">

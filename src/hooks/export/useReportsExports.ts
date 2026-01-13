@@ -87,6 +87,7 @@ export function useReportExport() {
   const [exportFormat, setExportFormat] = useState<ExportFormat>("pdf");
   const [dateRange, setDateRange] = useState<DateRange>({});
   const [reportGroupType, setReportGroupType] = useState<ReportGroupType>("general");
+  const [sortDescending, setSortDescending] = useState<boolean>(false);
   const [reportData, setReportData] = useState<any[]>([]);
   const [reportPagination, setReportPagination] = useState<ReportPagination>({
     totalItems: 0,
@@ -207,6 +208,12 @@ export function useReportExport() {
     setReportError(null);
 
     try {
+      // Agregar sortDescending a los filtros
+      const enrichedFilters = {
+        ...filters,
+        sortDescending,
+      };
+
       const dependencies: DataLoaderDependencies = {
         fetchPaginatedInventories,
         fetchPaginatedClients,
@@ -219,7 +226,7 @@ export function useReportExport() {
         userClientId,
       };
 
-      await loadReportData(reportType, filters, dependencies);
+      await loadReportData(reportType, enrichedFilters, dependencies);
 
       // Verificación para catalog
       setTimeout(() => {
@@ -254,6 +261,7 @@ export function useReportExport() {
     fetchPaginatedStations,
     isSuperAdmin,
     userClientId,
+    sortDescending,
     getDataFromContext
   ]);
 
@@ -328,6 +336,14 @@ export function useReportExport() {
 
     await loadData(selectedReport, filterUpdates);
   }, [isInitialized, reportLoading, selectedReport, loadData]);
+
+  // Cambiar orden de clasificación
+  const handleSortOrderChange = useCallback(async (descending: boolean) => {
+    if (!isInitialized || reportLoading) return;
+
+    setSortDescending(descending);
+    await loadData(selectedReport, { ...appliedFilters, sortDescending: descending });
+  }, [isInitialized, reportLoading, selectedReport, appliedFilters, loadData]);
 
   // Label del rango de fechas
   const getDateRangeLabel = useCallback(() => {
@@ -592,10 +608,13 @@ export function useReportExport() {
     setExportFormat,
     reportGroupType,
     setReportGroupType,
+    sortDescending,
+    setSortDescending: handleSortOrderChange,
     showGroupOption: shouldShowGroupOption(selectedReport),
     dateRange,
     handleDateRangeChange,
     handleFilterChange,
+    handleSortOrderChange,
     handleExport,
     currentFilters: appliedFilters,
     getDateRangeLabel,

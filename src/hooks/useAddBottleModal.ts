@@ -14,9 +14,11 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
   } = useSuppliers();
 
   const [selectedSupplierId, setSelectedSupplierId] = useState<string>("");
+  const [selectedStationId, setSelectedStationId] = useState<string>("");
   const [invoiceNumber, setInvoiceNumber] = useState<string>("000");
   const [supplierSearchTerm, setSupplierSearchTerm] = useState<string>("");
   const [showSupplierAlert, setShowSupplierAlert] = useState(false);
+  const [showStationAlert, setShowStationAlert] = useState(false);
 
   const filteredSuppliers = ReactLikeSlice(suppliers);
 
@@ -51,7 +53,13 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
     setTimeout(() => setShowSupplierAlert(false), 2000);
   };
 
-  const canProceedToBottleSelection = !!selectedSupplierId && !!invoiceNumber.trim();
+  const handleStationSelect = (stationId: string) => {
+    setSelectedStationId(stationId);
+    setShowStationAlert(true);
+    setTimeout(() => setShowStationAlert(false), 2000);
+  };
+
+  const canProceedToBottleSelection = !!selectedSupplierId && !!invoiceNumber.trim() && !!selectedStationId;
   // --- end supplier/invoice moved code ---
 
   const { getPaginatedBottles, loading: clientLoading } = useBottleClient();
@@ -322,6 +330,10 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
   const resetAndClose = () => {
     setCurrentStep(1);
     setSelectedBottleId("");
+    setSelectedSupplierId("");
+    setSelectedStationId("");
+    setInvoiceNumber("000");
+    setSupplierSearchTerm("");
     setMode(null);
     setShowAlert(false);
     setConfirmationData(null);
@@ -454,12 +466,16 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
     filteredSuppliers,
     selectedSupplierId,
     setSelectedSupplierId,
+    selectedStationId,
+    setSelectedStationId,
     invoiceNumber,
     setInvoiceNumber,
     supplierSearchTerm,
     setSupplierSearchTerm,
     showSupplierAlert,
+    showStationAlert,
     handleSupplierSelect,
+    handleStationSelect,
     canProceedToBottleSelection,
     handleManualClick,
     handleQRClick,
