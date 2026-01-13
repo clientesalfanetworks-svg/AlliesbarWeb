@@ -112,6 +112,7 @@ export function useReportExport() {
       case ReportType.INVENTORY:
       case ReportType.INCOMING:
       case ReportType.INVOICE:
+      case ReportType.USAGE:
         items = inventories || [];
         pagination = inventoryPagination || {};
         break;
@@ -173,6 +174,16 @@ export function useReportExport() {
     if (!isInitialized) return;
 
     const { items, pagination } = getDataFromContext(selectedReport);
+    
+    // Log para debug de USAGE
+    if (selectedReport === ReportType.USAGE) {
+      console.log('[USAGE REPORT] Data synchronized:', { 
+        itemsCount: items?.length, 
+        items: items,
+        pagination 
+      });
+    }
+    
     setReportData(items);
     setReportPagination(pagination);
 
@@ -540,6 +551,17 @@ export function useReportExport() {
           dataToExport = mapper(reportData);
           reportTitle = "Outlet Report";
         }
+        break;
+
+      case ReportType.USAGE:
+        dataToExport = mapper(reportData);
+        reportTitle = "Top 10 Most Consumed Bottles Report";
+        const totalBottlesUsed = reportData.reduce((sum, item) => sum + (item.totalBottlesUsed || 0), 0);
+        const totalCostUsage = reportData.reduce((sum, item) => sum + (item.totalCost || 0), 0);
+        extraHeaderInfo = [
+          { label: "Total bottles used:", value: totalBottlesUsed },
+          { label: "Total cost:", value: `$${totalCostUsage.toFixed(2)}` }
+        ];
         break;
 
       default:

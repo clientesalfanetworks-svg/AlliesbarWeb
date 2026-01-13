@@ -14,6 +14,7 @@ import { CatalogFilters } from "./filters/CatalogFilters";
 import { PointSaleFilters } from "./filters/PointSaleFilters";
 import { EventFilters } from "./filters/EventFilters";
 import { OutletFilters } from "./filters/OutletFilters";
+import { UsageFilters } from "./filters/UsageFilters";
 
 interface ReportFiltersProps {
   reportType: ReportType;
@@ -66,7 +67,7 @@ export const ReportFilters: React.FC<ReportFiltersProps> = ({
       }
     };
     
-    if (reportType === ReportType.OUTLET || reportType === ReportType.POINTSALE) {
+    if (reportType === ReportType.OUTLET || reportType === ReportType.POINTSALE || reportType === ReportType.USAGE) {
       loadStations();
     }
   }, [reportType]);
@@ -236,6 +237,17 @@ export const ReportFilters: React.FC<ReportFiltersProps> = ({
         return <EventFilters {...baseProps} />;
       case ReportType.OUTLET:
         return <OutletFilters {...baseProps} stations={allStations} />;
+      case ReportType.USAGE:
+        return (
+          <UsageFilters
+            {...baseProps}
+            startDate={startDate}
+            setStartDate={setStartDate}
+            endDate={endDate}
+            setEndDate={setEndDate}
+            stations={allStations}
+          />
+        );
       default:
         return (
           <div className="text-gray-500 text-sm">

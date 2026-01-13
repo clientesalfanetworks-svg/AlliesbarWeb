@@ -125,7 +125,8 @@ export default function InventoryManagement({}) {
         setStep(3);
       } else if (
         inventory.status === InventoryStatus.NEW ||
-        inventory.status === InventoryStatus.CHECK_IN
+        inventory.status === InventoryStatus.CHECK_IN ||
+        inventory.status === InventoryStatus.CHECK_OUT // Permitir checkout desde CHECK_OUT
       ) {
         setCurrentFlow("checkout");
 
@@ -133,8 +134,6 @@ export default function InventoryManagement({}) {
         if (autoConfirmCheckout) {
           setStep(2);
         }
-      } else if (inventory.status === InventoryStatus.CHECK_OUT) {
-        setCurrentFlow("checkin");
       } else if (
         inventory.status === InventoryStatus.BROKEN &&
         !hasPermision({ action: "broken", resource: "inventory" })
@@ -194,15 +193,14 @@ export default function InventoryManagement({}) {
         setStep(3);
       } else if (
         inventory.status === InventoryStatus.NEW ||
-        inventory.status === InventoryStatus.CHECK_IN
+        inventory.status === InventoryStatus.CHECK_IN ||
+        inventory.status === InventoryStatus.CHECK_OUT // Permitir checkout desde CHECK_OUT
       ) {
         setCurrentFlow("checkout");
 
         if (autoConfirmCheckout) {
           setStep(2);
         }
-      } else if (inventory.status === InventoryStatus.CHECK_OUT) {
-        setCurrentFlow("checkin");
       } else if (
         inventory.status === InventoryStatus.BROKEN &&
         !hasPermision({ action: "broken", resource: "inventory" })

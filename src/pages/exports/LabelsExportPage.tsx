@@ -16,6 +16,7 @@ import { PointSalePreview } from "@/components/exports/preview/PointSalePreview"
 import { useStations } from "@/context/StationContext";
 import { EventPreview } from "@/components/exports/preview/EventPreview";
 import { Outletpreview } from "@/components/exports/preview/Outletpreview";
+import { UsagePreview } from "@/components/exports/preview/UsagePreview";
 
 const LabelsExportPage: React.FC = () => {
   const { user } = useUser();
@@ -163,6 +164,8 @@ const LabelsExportPage: React.FC = () => {
           <EventPreview items={inventories} />
         ) : selectedReport === ReportType.OUTLET ? (
           <Outletpreview items={inventories} />
+        ) : selectedReport === ReportType.USAGE ? (
+          <UsagePreview items={inventories} />
         ) : (
           <ReportPreview
             inventories={inventories}
