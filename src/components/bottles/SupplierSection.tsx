@@ -1,4 +1,5 @@
-import { FaSearch, FaSpinner, FaFileInvoice, FaTruckLoading } from "react-icons/fa";
+import { FaSearch, FaSpinner, FaFileInvoice, FaTruckLoading, FaPlus } from "react-icons/fa";
+import { useNavigate } from "react-router-dom";
 
 interface Props {
   suppliers: any[];
@@ -24,6 +25,12 @@ export default function SupplierSection({
   invoiceNumber,
   setInvoiceNumber,
 }: Props) {
+  const navigate = useNavigate();
+
+  const handleCreateSupplier = () => {
+    navigate('/suppliers?add=true');
+  };
+
   return (
     <div className="space-y-6">
       <div className="border-l-4 border-[#092360] pl-3 mb-6">
@@ -32,10 +39,20 @@ export default function SupplierSection({
       </div>
 
       <div className="space-y-3">
-        <label className="block text-sm font-medium text-navy-700">
-          <FaTruckLoading className="inline mr-2" />
-          Search and select supplier
-        </label>
+        <div className="flex items-center justify-between">
+          <label className="block text-sm font-medium text-navy-700">
+            <FaTruckLoading className="inline mr-2" />
+            Search and select supplier
+          </label>
+          <button
+            onClick={handleCreateSupplier}
+            className="flex items-center gap-1 px-3 py-1.5 bg-navy-700 hover:bg-navy-800 text-white text-xs font-medium rounded-md transition-colors"
+            title="Create new supplier"
+          >
+            <FaPlus size={10} />
+            New Supplier
+          </button>
+        </div>
         <div className="relative">
           <span className="absolute left-3 top-2.5 text-gray-400">
             {suppliersLoading ? <FaSpinner className="animate-spin" /> : <FaSearch />}

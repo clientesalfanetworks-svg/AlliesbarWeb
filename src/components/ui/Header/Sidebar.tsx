@@ -24,6 +24,7 @@ import {
   FaSmile,
   FaRuler,
   FaCashRegister,
+  FaSync,
 } from "react-icons/fa";
 import type { IconType } from "react-icons";
 import { useUser } from "@/hooks/useUser";
@@ -34,7 +35,7 @@ import { MdAssistant, MdDelete } from "react-icons/md";
 // Definir interfaces para los tipos
 interface MenuItem {
   name: string;
-  path: string;
+  path?: string; // Hacer path opcional para items que solo son contenedores
   icon?: IconType;
   permissions: { action: string; resource: string; isSuperAdmin?: boolean }[];
   children?: MenuItem[];
@@ -191,20 +192,49 @@ const MenuSectionComponent = ({
     })
   );
 
-  // Manage dropdown state for all items with children
+  // Manage dropdown state for all items with children (both level 2 and level 3)
   const initialDropdownState: Record<number, boolean> = {};
+  const initialNestedDropdownState: Record<string, boolean> = {};
+
   filteredItems.forEach((item, idx) => {
     if (item.children) {
-      const isChildActive = item.children.some(
-        (child) => child.path === currentPath
-      );
+      const isChildActive = item.children.some((child) => {
+        // Check if child itself is active
+        if (child.path === currentPath) return true;
+        // Check if any grandchild is active
+        if (child.children) {
+          return child.children.some(
+            (grandchild) => grandchild.path === currentPath
+          );
+        }
+        return false;
+      });
       initialDropdownState[idx] = isChildActive;
+
+      // Initialize nested dropdowns for children with grandchildren
+      item.children.forEach((child, cidx) => {
+        if (child.children) {
+          const isGrandchildActive = child.children.some(
+            (grandchild) => grandchild.path === currentPath
+          );
+          initialNestedDropdownState[`${idx}-${cidx}`] = isGrandchildActive;
+        }
+      });
     }
   });
+
   const [dropdownOpen, setDropdownOpen] =
     useState<Record<number, boolean>>(initialDropdownState);
+  const [nestedDropdownOpen, setNestedDropdownOpen] = useState<
+    Record<string, boolean>
+  >(initialNestedDropdownState);
+
   const handleDropdownToggle = (idx: number) => {
     setDropdownOpen((prev) => ({ ...prev, [idx]: !prev[idx] }));
+  };
+
+  const handleNestedDropdownToggle = (key: string) => {
+    setNestedDropdownOpen((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
   const SectionIcon = section.icon || FaChevronRight;
@@ -231,7 +261,7 @@ const MenuSectionComponent = ({
       {/* Lista de elementos que se muestra/oculta */}
       <div
         className={`overflow-hidden transition-all duration-300 ${
-          isExpanded ? "max-h-[500px]" : "max-h-0"
+          isExpanded ? "max-h-[1000px]" : "max-h-0"
         }`}
       >
         <div className="pl-4 ml-2 mt-2 space-y-1">
@@ -241,20 +271,42 @@ const MenuSectionComponent = ({
 
             if (item.children) {
               // Filtrar hijos accesibles
-              const accessibleChildren = item.children.filter((child) =>
-                hasAccess(userPermissions, child.permissions, isSuperAdmin)
-              );
+              const accessibleChildren = item.children.filter((child) => {
+                if (child.children) {
+                  // Si el hijo tiene sus propios hijos, verificar si alguno es accesible
+                  return child.children.some((grandchild) =>
+                    hasAccess(
+                      userPermissions,
+                      grandchild.permissions,
+                      isSuperAdmin
+                    )
+                  );
+                }
+                return hasAccess(
+                  userPermissions,
+                  child.permissions,
+                  isSuperAdmin
+                );
+              });
 
               // Si no hay hijos accesibles, no mostrar el item
               if (accessibleChildren.length === 0) {
                 return null;
               }
 
-              // Renderizar dropdown para items con hijos
-              const isChildActive = accessibleChildren.some(
-                (child) => child.path === currentPath
-              );
+              // Verificar si algún hijo o nieto está activo
+              const isChildActive = accessibleChildren.some((child) => {
+                if (child.path === currentPath) return true;
+                if (child.children) {
+                  return child.children.some(
+                    (grandchild) => grandchild.path === currentPath
+                  );
+                }
+                return false;
+              });
+
               const isOpen = dropdownOpen[index] || false;
+
               return (
                 <div key={index} className="mb-1">
                   <button
@@ -279,15 +331,108 @@ const MenuSectionComponent = ({
                       <FaChevronRight className="ml-2 text-amber-400" />
                     )}
                   </button>
+
+                  {/* Nivel 2: Hijos del item */}
                   {isOpen && (
                     <div className="ml-6 mt-1 space-y-1">
                       {accessibleChildren.map((child, cidx) => {
                         const ChildIcon =
                           child.icon || getMenuItemIcon(child.name);
+
+                        // Si el hijo tiene sus propios hijos (nivel 3)
+                        if (child.children) {
+                          const accessibleGrandchildren = child.children.filter(
+                            (grandchild) =>
+                              hasAccess(
+                                userPermissions,
+                                grandchild.permissions,
+                                isSuperAdmin
+                              )
+                          );
+
+                          if (accessibleGrandchildren.length === 0) {
+                            return null;
+                          }
+
+                          const nestedKey = `${index}-${cidx}`;
+                          const isNestedOpen =
+                            nestedDropdownOpen[nestedKey] || false;
+                          const isGrandchildActive =
+                            accessibleGrandchildren.some(
+                              (grandchild) => grandchild.path === currentPath
+                            );
+
+                          return (
+                            <div key={cidx} className="mb-1">
+                              <button
+                                className={`flex items-center px-4 py-2 rounded-lg w-full transition-all ${
+                                  isGrandchildActive
+                                    ? "bg-amber-400 text-white"
+                                    : "text-white/90 hover:bg-primary-500 hover:text-white"
+                                }`}
+                                onClick={() =>
+                                  handleNestedDropdownToggle(nestedKey)
+                                }
+                              >
+                                <ChildIcon
+                                  className={`mr-3 text-sm ${
+                                    isGrandchildActive
+                                      ? "text-white"
+                                      : "text-amber-300"
+                                  }`}
+                                />
+                                <span className="font-medium flex-1 text-left text-sm">
+                                  {child.name}
+                                </span>
+                                {isNestedOpen ? (
+                                  <FaChevronDown className="ml-2 text-xs" />
+                                ) : (
+                                  <FaChevronRight className="ml-2 text-xs text-amber-300" />
+                                )}
+                              </button>
+
+                              {/* Nivel 3: Nietos (grandchildren) */}
+                              {isNestedOpen && (
+                                <div className="ml-6 mt-1 space-y-1">
+                                  {accessibleGrandchildren.map(
+                                    (grandchild, gidx) => {
+                                      const GrandchildIcon =
+                                        grandchild.icon ||
+                                        getMenuItemIcon(grandchild.name);
+                                      return (
+                                        <Link
+                                          key={gidx}
+                                          to={grandchild.path || "#"}
+                                          onClick={onClose}
+                                          className={`flex items-center px-3 py-1.5 rounded-lg transition-all text-sm ${
+                                            currentPath === grandchild.path
+                                              ? "bg-amber-500 text-white font-semibold"
+                                              : "text-white/80 hover:bg-primary-500 hover:text-white"
+                                          }`}
+                                        >
+                                          <GrandchildIcon
+                                            className={`mr-2 text-xs ${
+                                              currentPath === grandchild.path
+                                                ? "text-white"
+                                                : "text-amber-200"
+                                            }`}
+                                          />
+                                          <span>{grandchild.name}</span>
+                                        </Link>
+                                      );
+                                    }
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        }
+
+                        // Si el hijo NO tiene hijos (nivel 2 simple)
                         return (
                           <Link
                             key={cidx}
-                            to={child.path}
+                            to={child.path || "#"}
                             onClick={onClose}
                             className={`flex items-center px-4 py-2 rounded-lg transition-all ${
                               currentPath === child.path
@@ -321,7 +466,7 @@ const MenuSectionComponent = ({
             return (
               <Link
                 key={index}
-                to={item.path}
+                to={item.path || "#"}
                 onClick={() => {
                   if (isExpanded) setIsExpanded(false);
                   onClose();
@@ -458,16 +603,29 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
       ],
       items: [
         {
-          name: "Bottle Labels",
-          path: "/labels",
-          icon: FaTag,
+          name: "Synchronize",
+          path: "/labels?sync=true",
+          icon: FaSync,
           permissions: [{ action: "read", resource: "bottle" }],
         },
         {
-          name: "Inventory Labels",
-          path: "/labels/inventory",
-          icon: FaTag,
-          permissions: [{ action: "read", resource: "inventory" }],
+          name: "Bottle",
+          icon: FaWineBottle,
+          permissions: [{ action: "read", resource: "bottle" }],
+          children: [
+            {
+              name: "Bottle Labels",
+              path: "/labels",
+              icon: FaTag,
+              permissions: [{ action: "read", resource: "bottle" }],
+            },
+            {
+              name: "Inventory Labels",
+              path: "/labels/inventory",
+              icon: FaTag,
+              permissions: [{ action: "read", resource: "inventory" }],
+            },
+          ],
         },
       ],
     },

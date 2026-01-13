@@ -29,6 +29,14 @@ export interface SyncStatus {
   results?: SyncResult;
 }
 
+export interface SyncState {
+  isActive: boolean;
+  jobId: string | null;
+  progress: number;
+  startedAt: string;
+  results?: SyncResult;
+}
+
 export interface SortOption {
   field: SortField;
   direction: SortDirection;
@@ -70,9 +78,69 @@ export function useBottleLabelManager() {
   });
   const [syncResults, setSyncResults] = useState<SyncResult | null>(null);
   const [activePollingId, setActivePollingId] = useState<number | null>(null);
+  const [currentJobId, setCurrentJobId] = useState<string | null>(null);
+
+  const SYNC_STORAGE_KEY = 'alliesbar_sync_state';
 
   const isLoading = clientLoading;
   const error = clientError as string | null;
+
+  // Load sync state from localStorage on mount
+  useEffect(() => {
+    const storedState = localStorage.getItem(SYNC_STORAGE_KEY);
+    if (storedState) {
+      try {
+        const syncState: SyncState = JSON.parse(storedState);
+        
+        // Check if sync is still active (less than 15 minutes old)
+        const startedAt = new Date(syncState.startedAt);
+        const now = new Date();
+        const minutesSinceStart = (now.getTime() - startedAt.getTime()) / 1000 / 60;
+        
+        if (syncState.isActive && minutesSinceStart < 15) {
+          // Reconnect to ongoing sync
+          setIsSynchronizing(true);
+          setCurrentJobId(syncState.jobId); // Set the jobId from storage
+          setSyncProgress(syncState.progress || 0);
+          if (syncState.results) {
+            setSyncResults(syncState.results);
+          }
+          setSyncToast({
+            visible: true,
+            message: "Reconnecting to synchronization...",
+            type: "info",
+          });
+          
+          // Start polling with the existing jobId
+          if (syncState.jobId) {
+            startPolling(syncState.jobId);
+          }
+        } else {
+          // Clear stale sync state
+          localStorage.removeItem(SYNC_STORAGE_KEY);
+        }
+      } catch (err) {
+        console.error('Error loading sync state:', err);
+        localStorage.removeItem(SYNC_STORAGE_KEY);
+      }
+    }
+  }, []);
+
+  // Save sync state to localStorage whenever it changes
+  useEffect(() => {
+    if (isSynchronizing && currentJobId) {
+      const syncState: SyncState = {
+        isActive: true,
+        jobId: currentJobId, // Use the real jobId from backend
+        progress: syncProgress,
+        startedAt: new Date().toISOString(),
+        results: syncResults || undefined,
+      };
+      localStorage.setItem(SYNC_STORAGE_KEY, JSON.stringify(syncState));
+    } else if (!isSynchronizing) {
+      localStorage.removeItem(SYNC_STORAGE_KEY);
+    }
+  }, [isSynchronizing, currentJobId, syncProgress, syncResults, SYNC_STORAGE_KEY]);
 
   // Cleanup polling on unmount
   useEffect(() => {
@@ -129,6 +197,108 @@ export function useBottleLabelManager() {
 
   const refreshData = useCallback(() => fetchPage(currentPage, itemsPerPage), [fetchPage, currentPage, itemsPerPage]);
 
+  // Polling function that can be reused for both new syncs and reconnections
+  const startPolling = useCallback((jobId: string) => {
+    let elapsed = 0;
+    const pollInterval = 2000;
+    const maxTimeout = 10 * 60 * 1000; // 10 minutes
+    let consecutiveErrors = 0;
+    const maxErrors = 5;
+    
+    const poller = window.setInterval(async () => {
+      try {
+        const statusResp = await clientGetSyncStatus(jobId) as SyncStatus;
+        
+        consecutiveErrors = 0;
+        
+        const status = String(statusResp?.status || "").toUpperCase();
+        const progressFromServer = statusResp?.progress ?? null;
+
+        if (progressFromServer != null && !Number.isNaN(Number(progressFromServer))) {
+          setSyncProgress(Math.min(100, Number(progressFromServer)));
+        } else {
+          setSyncProgress(prev => Math.min(prev + 5, 90));
+        }
+
+        if (statusResp?.results) {
+          setSyncResults(statusResp.results);
+        }
+
+        if (status === "COMPLETED" || status === "DONE" || status === "FINISHED") {
+          window.clearInterval(poller);
+          setActivePollingId(null);
+          setCurrentJobId(null);
+          setSyncProgress(100);
+          
+          let successMessage = "Synchronization completed successfully!";
+          if (statusResp?.results) {
+            const r = statusResp.results;
+            successMessage += ` (${r.created} created, ${r.updated} updated, ${r.unchanged} unchanged)`;
+          }
+          
+          await refreshData();
+          setSyncToast({
+            visible: true,
+            message: successMessage,
+            type: "success",
+          });
+          setTimeout(() => setSyncToast(s => ({ ...s, visible: false })), 5000);
+          setIsSynchronizing(false);
+          localStorage.removeItem(SYNC_STORAGE_KEY);
+          return;
+        } else if (status === "FAILED" || status === "ERROR") {
+          window.clearInterval(poller);
+          setActivePollingId(null);
+          setCurrentJobId(null);
+          setSyncToast({
+            visible: true,
+            message: "Error synchronizing labels",
+            type: "error",
+          });
+          setTimeout(() => setSyncToast(s => ({ ...s, visible: false })), 4000);
+          setIsSynchronizing(false);
+          localStorage.removeItem(SYNC_STORAGE_KEY);
+          return;
+        }
+      } catch (err) {
+        consecutiveErrors++;
+        console.error("Error polling sync status:", err);
+        
+        if (consecutiveErrors >= maxErrors) {
+          window.clearInterval(poller);
+          setActivePollingId(null);
+          setCurrentJobId(null);
+          setSyncToast({
+            visible: true,
+            message: "Connection error while monitoring synchronization",
+            type: "error",
+          });
+          setTimeout(() => setSyncToast(s => ({ ...s, visible: false })), 4000);
+          setIsSynchronizing(false);
+          localStorage.removeItem(SYNC_STORAGE_KEY);
+          return;
+        }
+      }
+
+      elapsed += pollInterval;
+      if (elapsed >= maxTimeout) {
+        window.clearInterval(poller);
+        setActivePollingId(null);
+        setCurrentJobId(null);
+        setSyncToast({
+          visible: true,
+          message: "Synchronization timed out. Please try again.",
+          type: "error",
+        });
+        setIsSynchronizing(false);
+        localStorage.removeItem(SYNC_STORAGE_KEY);
+        setTimeout(() => setSyncToast(s => ({ ...s, visible: false })), 4000);
+      }
+    }, pollInterval);
+
+    setActivePollingId(poller);
+  }, [clientGetSyncStatus, refreshData, SYNC_STORAGE_KEY]);
+
   const synchronizeWithStatus = useCallback(async () => {
     if (isSynchronizing) return;
     
@@ -173,104 +343,20 @@ export function useBottleLabelManager() {
         return;
       }
 
-      // Setup polling
-      let elapsed = 0;
-      const pollInterval = 2000;
-      const maxTimeout = 10 * 60 * 1000; // 10 minutes
-      let consecutiveErrors = 0;
-      const maxErrors = 5; // Max consecutive errors before aborting
-      
-      const poller = window.setInterval(async () => {
-        try {
-          const statusResp = await clientGetSyncStatus(jobId) as SyncStatus;
-          
-          // Reset error counter on successful response
-          consecutiveErrors = 0;
-          
-          // Check status - matching both lowercase and uppercase status values
-          const status = String(statusResp?.status || "").toUpperCase();
-          const progressFromServer = statusResp?.progress ?? null;
+      // Set the current jobId in state
+      setCurrentJobId(jobId);
 
-          if (progressFromServer != null && !Number.isNaN(Number(progressFromServer))) {
-            setSyncProgress(Math.min(100, Number(progressFromServer)));
-          } else {
-            // Visual progress when server doesn't report it
-            setSyncProgress(prev => Math.min(prev + 5, 90));
-          }
+      // Save sync state to localStorage with jobId
+      const syncState: SyncState = {
+        isActive: true,
+        jobId: jobId,
+        progress: 0,
+        startedAt: new Date().toISOString(),
+      };
+      localStorage.setItem(SYNC_STORAGE_KEY, JSON.stringify(syncState));
 
-          // Store results if available
-          if (statusResp?.results) {
-            setSyncResults(statusResp.results);
-          }
-
-          // Status checks for completion or failure
-          if (status === "COMPLETED" || status === "DONE" || status === "FINISHED") {
-            window.clearInterval(poller);
-            setActivePollingId(null);
-            setSyncProgress(100);
-            
-            // Show detailed results if available
-            let successMessage = "Synchronization completed successfully!";
-            if (statusResp?.results) {
-              const r = statusResp.results;
-              successMessage += ` (${r.created} created, ${r.updated} updated, ${r.unchanged} unchanged)`;
-            }
-            
-            await refreshData();
-            setSyncToast({
-              visible: true,
-              message: successMessage,
-              type: "success",
-            });
-            setTimeout(() => setSyncToast(s => ({ ...s, visible: false })), 5000);
-            setIsSynchronizing(false);
-            return;
-          } else if (status === "FAILED" || status === "ERROR") {
-            window.clearInterval(poller);
-            setActivePollingId(null);
-            setSyncToast({
-              visible: true,
-              message: "Error synchronizing labels",
-              type: "error",
-            });
-            setTimeout(() => setSyncToast(s => ({ ...s, visible: false })), 4000);
-            setIsSynchronizing(false);
-            return;
-          }
-        } catch (err) {
-          consecutiveErrors++;
-          console.error("Error polling sync status:", err);
-          
-          // Abort after too many consecutive errors
-          if (consecutiveErrors >= maxErrors) {
-            window.clearInterval(poller);
-            setActivePollingId(null);
-            setSyncToast({
-              visible: true,
-              message: "Connection error while monitoring synchronization",
-              type: "error",
-            });
-            setTimeout(() => setSyncToast(s => ({ ...s, visible: false })), 4000);
-            setIsSynchronizing(false);
-            return;
-          }
-        }
-
-        elapsed += pollInterval;
-        if (elapsed >= maxTimeout) {
-          window.clearInterval(poller);
-          setActivePollingId(null);
-          setSyncToast({
-            visible: true,
-            message: "Synchronization timed out. Please try again.",
-            type: "error",
-          });
-          setIsSynchronizing(false);
-          setTimeout(() => setSyncToast(s => ({ ...s, visible: false })), 4000);
-        }
-      }, pollInterval);
-
-      setActivePollingId(poller);
+      // Start polling
+      startPolling(jobId);
     } catch (error) {
       console.error("Error starting synchronization:", error);
       setSyncToast({
@@ -280,13 +366,16 @@ export function useBottleLabelManager() {
       });
       setTimeout(() => setSyncToast(prev => ({ ...prev, visible: false })), 3000);
       setIsSynchronizing(false);
+      setCurrentJobId(null);
+      localStorage.removeItem(SYNC_STORAGE_KEY);
     }
   }, [
     clientSynchronize,
-    clientGetSyncStatus,
     refreshData,
     activePollingId,
     isSynchronizing,
+    startPolling,
+    SYNC_STORAGE_KEY,
   ]);
 
   // Original synchronize function (without status polling)
