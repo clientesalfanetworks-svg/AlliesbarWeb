@@ -15,6 +15,7 @@ import { PointSaleFilters } from "./filters/PointSaleFilters";
 import { EventFilters } from "./filters/EventFilters";
 import { OutletFilters } from "./filters/OutletFilters";
 import { UsageFilters } from "./filters/UsageFilters";
+import { InventoryFlowFilters } from "./filters/InventoryFlowFilters";
 
 interface ReportFiltersProps {
   reportType: ReportType;
@@ -67,7 +68,7 @@ export const ReportFilters: React.FC<ReportFiltersProps> = ({
       }
     };
     
-    if (reportType === ReportType.OUTLET || reportType === ReportType.POINTSALE || reportType === ReportType.USAGE) {
+    if (reportType === ReportType.OUTLET || reportType === ReportType.POINTSALE || reportType === ReportType.USAGE || reportType === ReportType.INVENTORY_FLOW) {
       loadStations();
     }
   }, [reportType]);
@@ -240,6 +241,17 @@ export const ReportFilters: React.FC<ReportFiltersProps> = ({
       case ReportType.USAGE:
         return (
           <UsageFilters
+            {...baseProps}
+            startDate={startDate}
+            setStartDate={setStartDate}
+            endDate={endDate}
+            setEndDate={setEndDate}
+            stations={allStations}
+          />
+        );
+      case ReportType.INVENTORY_FLOW:
+        return (
+          <InventoryFlowFilters
             {...baseProps}
             startDate={startDate}
             setStartDate={setStartDate}
