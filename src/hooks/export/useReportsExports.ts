@@ -10,6 +10,8 @@ import { useEvents } from "@/context/EventContext";
 import { useStations } from "@/context/StationContext"; // ✅ NUEVO
 import { exportToExcel as exportToExcelUtil } from '@/lib/utils/reports/excel';
 import { exportToPdf as exportPdfUtil } from '@/lib/utils/reports/pdf';
+import { generateInventoryFlowPdf } from '@/lib/utils/reports/inventoryFlowPdf';
+import { generateInventoryFlowExcel } from '@/lib/utils/reports/inventoryFlowExcel';
 
 // Imports de módulos refactorizados
 import {
@@ -113,6 +115,7 @@ export function useReportExport() {
       case ReportType.INCOMING:
       case ReportType.INVOICE:
       case ReportType.USAGE:
+      case ReportType.INVENTORY_FLOW:
         items = inventories || [];
         pagination = inventoryPagination || {};
         break;
@@ -564,6 +567,29 @@ export function useReportExport() {
         ];
         break;
 
+      case ReportType.INVENTORY_FLOW:
+        // Para Inventory Flow, aplicamos el mapper para transformar los datos
+        dataToExport = mapper(reportData);
+        reportTitle = "Inventory Flow Report";
+        
+        // Calcular totales desde los datos mapeados
+        const mappedData = Array.isArray(dataToExport) ? dataToExport : [];
+        const flowTotals = mappedData.reduce(
+          (acc: any, item: any) => ({
+            incoming: acc.incoming + (item.totalIncoming || 0),
+            empty: acc.empty + (item.totalEmpty || 0),
+            available: acc.available + (item.totalAvailable || 0),
+          }),
+          { incoming: 0, empty: 0, available: 0 }
+        );
+        
+        extraHeaderInfo = [
+          { label: "Total Incoming:", value: flowTotals.incoming },
+          { label: "Total Empty:", value: flowTotals.empty },
+          { label: "Total Available:", value: flowTotals.available }
+        ];
+        break;
+
       default:
         dataToExport = [];
     }
@@ -579,6 +605,50 @@ export function useReportExport() {
     try {
       const { dataToExport, reportTitle, extraHeaderInfo } = prepareExportData();
 
+      // ✅ Manejo especial para INVENTORY_FLOW
+      if (selectedReport === ReportType.INVENTORY_FLOW) {
+        console.log('[INVENTORY_FLOW] Starting export...', {
+          dataToExport: dataToExport,
+          isArray: Array.isArray(dataToExport),
+          length: Array.isArray(dataToExport) ? dataToExport.length : 'not array'
+        });
+
+        const logo = getLogo() || '';
+        const clientName = getDisplayName();
+        const filters = {
+          startDate: appliedFilters.discharge_date,
+          endDate: appliedFilters.discharge_date_end,
+          outlet: appliedFilters.id_station ? 
+            reportData.find((d: any) => d.outletId === Number(appliedFilters.id_station))?.outletName : 
+            undefined
+        };
+
+        // Asegurar que dataToExport es un array
+        const flowData = Array.isArray(dataToExport) ? dataToExport : [];
+
+        console.log('[INVENTORY_FLOW] Flow data prepared:', {
+          flowDataLength: flowData.length,
+          firstItem: flowData[0],
+          filters
+        });
+
+        if (flowData.length === 0) {
+          console.error('[INVENTORY_FLOW] No data to export!');
+          setReportError("No data available for export");
+          setIsExporting(false);
+          return;
+        }
+
+        if (exportFormat === "excel") {
+          await generateInventoryFlowExcel(flowData, logo, clientName, filters);
+        } else {
+          const doc = await generateInventoryFlowPdf(flowData, logo, clientName, filters);
+          doc.save(`Inventory_Flow_Report_${new Date().toISOString().split('T')[0]}.pdf`);
+        }
+        return;
+      }
+
+      // ✅ Flujo estándar para otros reportes
       const exportData = Array.isArray(dataToExport)
         ? dataToExport
         : dataToExport?.groups ?? [];

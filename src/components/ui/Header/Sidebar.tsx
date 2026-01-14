@@ -726,15 +726,6 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
             { action: "read", resource: "dashboard", isSuperAdmin: false },
           ],
         },
-        {
-          name: "Analytics",
-          path: "/analytics",
-          icon: FaChartBar,
-          permissions: [
-            { action: "read", resource: "dashboard", isSuperAdmin: true },
-            { action: "read", resource: "dashboard", isSuperAdmin: false },
-          ],
-        },
       ],
     },
   ];

@@ -33,13 +33,11 @@ export function mapInvoiceData(items: any[]): any[] {
   return items.map((item) => ({
     ID: item.id,
     Bottle: item.bottle?.name || "N/A",
-    Brand: item.bottle?.brand || "N/A",
     Supplier: item.supplier?.name || "N/A",
     "Invoice #": item.invoice_number || "N/A",
     "Date Added": item.createdAt ? new Date(item.createdAt).toLocaleDateString() : "N/A",
     "User Registered": item.user?.name || "N/A",
     "Sale Price": `$${item.sale_price || 0}`,
-    "Current Cost": `$${item.current_cost || 0}`,
     Cost: `$${item.cost || 0}`,
   }));
 }
@@ -127,6 +125,82 @@ export function mapUsageData(items: any[]): any[] {
   }));
 }
 
+export function mapInventoryFlowData(items: any[]): any[] {
+  console.log('[mapInventoryFlowData] Starting mapping...', {
+    itemsCount: items?.length,
+    firstItem: items?.[0]
+  });
+
+  // Validar que items existe y es un array
+  if (!items || !Array.isArray(items) || items.length === 0) {
+    console.warn('[mapInventoryFlowData] No items to map');
+    return [];
+  }
+
+  // ✅ Agrupar por station y retornar formato para PDF/Excel personalizado
+  const stationMap = new Map<number, {
+    outletName: string;
+    outletId: number;
+    totalIncoming: number;
+    totalEmpty: number;
+    totalAvailable: number;
+    availableBottles: any[];
+  }>();
+
+  items.forEach((item) => {
+    // Validar que el item tiene id_station
+    if (!item.id_station) {
+      console.warn('[mapInventoryFlowData] Item without id_station:', item);
+      return;
+    }
+
+    const stationId = item.id_station;
+    const stationName = item.station?.type || `Station ${stationId}`;
+    
+    if (!stationMap.has(stationId)) {
+      stationMap.set(stationId, {
+        outletName: stationName,
+        outletId: stationId,
+        totalIncoming: 0,
+        totalEmpty: 0,
+        totalAvailable: 0,
+        availableBottles: [],
+      });
+    }
+
+    const data = stationMap.get(stationId)!;
+    data.totalIncoming++;
+    
+    // Contar vacías (status FINISHED o remainingML <= 0)
+    if (item.status === 'FINISHED' || item.remainingML <= 0) {
+      data.totalEmpty++;
+    } 
+    // Contar disponibles (status NEW o CHECK_IN y remainingML > 0)
+    else if ((item.status === 'NEW' || item.status === 'CHECK_IN') && item.remainingML > 0) {
+      data.totalAvailable++;
+      data.availableBottles.push({
+        id: item.id,
+        id_bottle: item.id_bottle,
+        bottleName: item.bottle?.name || 'N/A',
+        remainingML: item.remainingML || 0,
+        volumeML: item.bottle?.volume || 0,
+        status: item.status,
+      });
+    }
+  });
+
+  // ✅ Retornar array de objetos con estructura para exportadores personalizados
+  const result = Array.from(stationMap.values());
+  
+  console.log('[mapInventoryFlowData] Mapping completed:', {
+    stationsCount: result.length,
+    firstStation: result[0],
+    totalBottles: result.reduce((sum, s) => sum + s.totalIncoming, 0)
+  });
+
+  return result;
+}
+
 export function getDataMapper(reportType: ReportType) {
   const mappers = {
     [ReportType.INVENTORY]: mapInventoryData,
@@ -139,6 +213,7 @@ export function getDataMapper(reportType: ReportType) {
     [ReportType.EVENT]: mapEventData,
     [ReportType.OUTLET]: mapOutletData,
     [ReportType.USAGE]: mapUsageData,
+    [ReportType.INVENTORY_FLOW]: mapInventoryFlowData,
   };
 
   return mappers[reportType];

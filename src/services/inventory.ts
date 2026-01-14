@@ -7,6 +7,29 @@ import type { checkinData } from "@/context/InventoryContext";
 import type { PaginatedResponse, PaginationParams } from "./paginationService";
 import { paginationService } from "./paginationService";
 
+/**
+ * Get current date and time in ISO 8601 format with local timezone
+ * Example: 2026-01-14T15:30:00-05:00
+ */
+const getCurrentDateTime = (): string => {
+  const now = new Date();
+  const offset = -now.getTimezoneOffset(); // Get offset in minutes
+  const offsetHours = Math.floor(Math.abs(offset) / 60);
+  const offsetMinutes = Math.abs(offset) % 60;
+  const offsetSign = offset >= 0 ? '+' : '-';
+  
+  // Format date components
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  const hours = String(now.getHours()).padStart(2, '0');
+  const minutes = String(now.getMinutes()).padStart(2, '0');
+  const seconds = String(now.getSeconds()).padStart(2, '0');
+  
+  // Build ISO 8601 string with timezone offset
+  return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}${offsetSign}${String(offsetHours).padStart(2, '0')}:${String(offsetMinutes).padStart(2, '0')}`;
+};
+
 class InventoryService {
   async createInventory(inventoryData: createInventory): Promise<any> {
     try {
@@ -92,7 +115,8 @@ class InventoryService {
     try {
       const response = await api.patch(`/inventory/checkout/${inventoryId}`,
         {
-          stationId
+          stationId,
+          actionDateTime: getCurrentDateTime()
         }
       );
       if (response.status !== 200) {
@@ -131,6 +155,7 @@ class InventoryService {
     try {
       const formData = new FormData();
       formData.append("photo", photoFile as Blob);
+      formData.append("actionDateTime", getCurrentDateTime());
       const response = await api.patch(
         `/inventory/broken/${inventoryId}`,
         formData,
@@ -153,7 +178,9 @@ class InventoryService {
 
   async courtesyInventory(inventoryId: number): Promise<void> {
     try {
-      const response = await api.patch(`/inventory/courtesy/${inventoryId}`);
+      const response = await api.patch(`/inventory/courtesy/${inventoryId}`, {
+        actionDateTime: getCurrentDateTime()
+      });
       if (response.status !== 200) {
         throw new Error(
           `Error marking inventory ${inventoryId} as courtesy: ${response.statusText}`,
@@ -194,7 +221,9 @@ class InventoryService {
 
   async abandonedInventory(inventoryId: number): Promise<void> {
     try {
-      const response = await api.patch(`/inventory/abandoned/${inventoryId}`);
+      const response = await api.patch(`/inventory/abandoned/${inventoryId}`, {
+        actionDateTime: getCurrentDateTime()
+      });
       if (response.status !== 200) {
         throw new Error(
           `Error marking inventory ${inventoryId} as deleted: ${response.statusText}`,

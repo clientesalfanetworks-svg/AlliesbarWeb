@@ -26,7 +26,7 @@ export async function loadReportData(
 
   // Auto-añadir clientId para usuarios no-admin
   if (!deps.isSuperAdmin && deps.userClientId &&
-    [ReportType.INVENTORY, ReportType.INCOMING, ReportType.INVOICE, ReportType.USAGE].includes(reportType)) {
+    [ReportType.INVENTORY, ReportType.INCOMING, ReportType.INVOICE, ReportType.USAGE, ReportType.INVENTORY_FLOW].includes(reportType)) {
     baseFilters.clientId = deps.userClientId;
   }
 
@@ -89,6 +89,12 @@ export async function loadReportData(
         usage: true,
       });
       console.log('[USAGE REPORT] Load completed');
+      break;
+
+    case ReportType.INVENTORY_FLOW:
+      console.log('[INVENTORY FLOW] Loading with filters:', baseFilters);
+      await deps.fetchPaginatedInventories(baseFilters);
+      console.log('[INVENTORY FLOW] Load completed');
       break;
   }
 }

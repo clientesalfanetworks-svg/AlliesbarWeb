@@ -1,4 +1,7 @@
-import { FaCheck, FaTrash, FaWineBottle, FaCheckDouble } from "react-icons/fa";
+import { FaCheck, FaTrash, FaWineBottle, FaCheckDouble, FaEye } from "react-icons/fa";
+import { useState, useEffect } from "react";
+import { useBottleClient } from "@/context/BottleClientContext";
+import BottlePreviewModal from "./BottlePreviewModal";
 
 interface PendingLoad {
   id_bottle: string;
@@ -8,6 +11,11 @@ interface PendingLoad {
   cost: number;
   id_supplier: string;
   invoice_number: string;
+}
+
+interface BottleData {
+  photo?: string;
+  name?: string;
 }
 
 interface Props {
@@ -30,9 +38,47 @@ export default function PendingLoadsModal({
   suppliers,
   onConfirmLoad,
   onCancelLoad,
-  onConfirmAll, // Nueva prop
+  onConfirmAll,
   loading = false,
 }: Props) {
+  const { getPaginatedBottles } = useBottleClient();
+  const [bottleDataMap, setBottleDataMap] = useState<Record<string, BottleData>>({});
+  const [previewBottle, setPreviewBottle] = useState<{ photo: string; name: string } | null>(null);
+
+  // Cargar información de las botellas
+  useEffect(() => {
+    if (!open || pendingLoads.length === 0) return;
+
+    const loadBottleData = async () => {
+      const uniqueBottleIds = [...new Set(pendingLoads.map(load => load.id_bottle))];
+      const dataMap: Record<string, BottleData> = {};
+
+      for (const bottleId of uniqueBottleIds) {
+        try {
+          const response = await getPaginatedBottles({ 
+            id: parseInt(bottleId),
+            page: 1, 
+            limit: 1 
+          });
+          
+          if (response.items && response.items.length > 0) {
+            const bottle = response.items[0];
+            dataMap[bottleId] = {
+              photo: bottle.photo,
+              name: bottle.name,
+            };
+          }
+        } catch (error) {
+          console.error(`Error loading bottle ${bottleId}:`, error);
+        }
+      }
+
+      setBottleDataMap(dataMap);
+    };
+
+    loadBottleData();
+  }, [open, pendingLoads, getPaginatedBottles]);
+
   if (!open) return null;
 
   const getStationName = (id: number) => {
@@ -91,16 +137,33 @@ export default function PendingLoadsModal({
                 </div>
               </div>
 
-              {pendingLoads.map((load, index) => (
+              {pendingLoads.map((load, index) => {
+                const bottleData = bottleDataMap[load.id_bottle];
+                
+                return (
                 <div
                   key={index}
                   className="border border-gray-200 rounded-lg p-4 bg-gray-50 hover:bg-gray-100 transition-colors"
                 >
                   <div className="flex justify-between items-start mb-4">
-                    <div className="flex items-center">
+                    <div className="flex items-center gap-3">
                       <span className="bg-amber-100 text-amber-800 px-3 py-1 rounded-full text-sm font-medium">
                         Bottle #{index + 1}
                       </span>
+                      
+                      {/* Preview button si hay foto */}
+                      {bottleData?.photo && (
+                        <button
+                          onClick={() => setPreviewBottle({ 
+                            photo: bottleData.photo!, 
+                            name: bottleData.name || `Bottle ${load.id_bottle}` 
+                          })}
+                          className="text-navy-700 hover:text-amber-600 transition-colors p-1.5 hover:bg-navy-100 rounded-full"
+                          title="View bottle photo"
+                        >
+                          <FaEye size={16} />
+                        </button>
+                      )}
                     </div>
                     <div className="flex gap-2">
                       <button
@@ -121,6 +184,26 @@ export default function PendingLoadsModal({
                       </button>
                     </div>
                   </div>
+
+                  {/* Bottle Image and Name Preview */}
+                  {bottleData && (bottleData.photo || bottleData.name) && (
+                    <div className="mb-4 p-3 bg-white rounded-lg border border-gray-200">
+                      <div className="flex items-center gap-3">
+                        {bottleData.photo && (
+                          <img 
+                            src={bottleData.photo} 
+                            alt={bottleData.name || 'Bottle'} 
+                            className="w-16 h-16 object-contain rounded"
+                          />
+                        )}
+                        {bottleData.name && (
+                          <div className="flex-1">
+                            <p className="font-medium text-gray-800">{bottleData.name}</p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                     <div className="space-y-2">
@@ -160,7 +243,8 @@ export default function PendingLoadsModal({
                     </div>
                   </div>
                 </div>
-              ))}
+              );
+              })}
             </div>
           )}
         </div>
@@ -182,6 +266,14 @@ export default function PendingLoadsModal({
           </div>
         )}
       </div>
+
+      {/* Bottle Preview Modal */}
+      <BottlePreviewModal
+        open={!!previewBottle}
+        onClose={() => setPreviewBottle(null)}
+        bottlePhotoUrl={previewBottle?.photo || ""}
+        bottleName={previewBottle?.name}
+      />
     </div>
   );
 }

@@ -5,7 +5,6 @@ import {
   FaWineBottle,
   FaEye,
   FaPlus,
-  FaTimes,
 } from "react-icons/fa";
 import AddBottleDetailsModal from "../inventory/AddBottleDetailsModal";
 import { Toast } from "@/components/ui/Toast";
@@ -20,7 +19,7 @@ import ManualBottleSearch from "./ManualBottleSearch";
 import PrintLabelsModal from "./PrintLabelsModal";
 import PendingLoadsModal from "./PendingLoadsModal";
 import UpcScanner from "../labels/UpcScannerModal";
-import ImageView from "@/components/ui/ImageView";
+import BottlePreviewModal from "./BottlePreviewModal";
 
 interface AddBottleModalProps {
   open: boolean;
@@ -88,6 +87,7 @@ export function AddBottleModal({
     lastSalePrice,
     lastCost,
     bottlePhotoUrl,
+    bottleName,
     showPhotoPreview,
     setShowPhotoPreview,
   } = useAddBottleModal(open, onClose);
@@ -360,41 +360,12 @@ export function AddBottleModal({
   return (
     <>
       {/* Photo Preview Modal */}
-      {showPhotoPreview && bottlePhotoUrl && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-sm">
-          <div className="bg-white rounded-xl shadow-2xl p-6 max-w-lg w-full mx-4 relative animate-fadeIn">
-            <button
-              onClick={() => setShowPhotoPreview(false)}
-              className="absolute top-4 right-4 text-gray-500 hover:text-gray-700 transition-colors z-10 bg-white rounded-full p-1 shadow-md"
-            >
-              <FaTimes size={20} />
-            </button>
-            
-            <div className="flex flex-col items-center">
-              <div className="bg-navy-700 text-white px-5 py-2.5 rounded-full mb-6 flex items-center shadow-lg">
-                <FaWineBottle className="mr-2 text-amber-400" />
-                <span className="font-semibold text-lg">Bottle Preview</span>
-              </div>
-              
-              <div className="w-full bg-gradient-to-b from-gray-50 to-white rounded-xl p-6 shadow-inner mb-4">
-                <ImageView
-                  src={bottlePhotoUrl}
-                  alt="Bottle preview"
-                  className="max-h-96 w-full object-contain rounded-lg"
-                  isBottle={true}
-                />
-              </div>
-              
-              <button
-                onClick={() => setShowPhotoPreview(false)}
-                className="w-full bg-navy-700 hover:bg-navy-800 text-white font-medium py-3 px-6 rounded-lg shadow-md transition-colors"
-              >
-                Close Preview
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <BottlePreviewModal
+        open={showPhotoPreview && !!bottlePhotoUrl}
+        onClose={() => setShowPhotoPreview(false)}
+        bottlePhotoUrl={bottlePhotoUrl || ""}
+        bottleName={bottleName ?? undefined}
+      />
 
       {/* QR Scanner Modal */}
       <QrScannerModal
@@ -587,6 +558,8 @@ export function AddBottleModal({
                   idBottle={selectedBottleId}
                   stations={stations}
                   onNext={handleDetailsNext}
+                  bottlePhotoUrl={bottlePhotoUrl}
+                  bottleName={bottleName}
                   initialData={{
                     ...(confirmationData || {}),
                     id_station: confirmationData?.id_station,
@@ -782,6 +755,8 @@ export function AddBottleModal({
           idBottle={selectedBottleId}
           stations={stations}
           onNext={handleDetailsNext}
+          bottlePhotoUrl={bottlePhotoUrl}
+          bottleName={bottleName}
           initialData={{
             ...(confirmationData || {}),
             id_station: confirmationData?.id_station || selectedStationId,
