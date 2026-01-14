@@ -9,6 +9,7 @@ import {
 import { paymentsService } from "@/services/paymentService";
 import CopaIcon from "@/components/icons/CopaIcon";
 import SuccessPayment from "@/components/payment/SuccessPayment";
+import { Toast } from "@/components/ui/Toast";
 
 export default function Reactivate() {
   const [searchParams] = useSearchParams();
@@ -17,6 +18,10 @@ export default function Reactivate() {
   const [message, setMessage] = useState("");
   const [clientId, setClientId] = useState<number | null>(null);
   const [planType, setPlanType] = useState<"monthly" | "yearly">("monthly");
+  const [toast, setToast] = useState<{
+    message: string;
+    type: 'success' | 'error' | 'info' | 'warning';
+  } | null>(null);
 
   const sessionId = searchParams.get("session_id");
   if (sessionId) {
@@ -51,7 +56,10 @@ export default function Reactivate() {
 
   const handleReactivate = async () => {
     if (!clientId) {
-      alert("Client information not found");
+      setToast({
+        message: "Client information not found",
+        type: "error"
+      });
       return;
     }
 
@@ -72,7 +80,10 @@ export default function Reactivate() {
       }
     } catch (error: any) {
       console.error("Error reactivating subscription:", error);
-      alert(error?.data?.message || "Error trying to reactivate subscription");
+      setToast({
+        message: error?.data?.message || "Error trying to reactivate subscription",
+        type: "error"
+      });
     } finally {
       setLoading(false);
     }
@@ -257,6 +268,16 @@ export default function Reactivate() {
           </div>
         </div>
       </div>
+
+      {/* Toast Notification */}
+      {toast && (
+        <Toast
+          message={toast.message}
+          type={toast.type}
+          duration={5000}
+          onClose={() => setToast(null)}
+        />
+      )}
     </div>
   );
 }

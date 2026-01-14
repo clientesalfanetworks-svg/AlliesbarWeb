@@ -1,6 +1,5 @@
 import { FaArrowLeft, FaCheckCircle, FaSpinner } from "react-icons/fa";
 import { useInventories } from "@/context/InventoryContext";
-import { Button } from "@/components/ui/Button";
 import { InventoryStatus, type Inventory } from "@/core/models/inventory";
 import { useState, useEffect } from "react";
 import ImageView from "../ui/ImageView";
@@ -17,6 +16,9 @@ interface CheckoutFlowProps {
   actionType?: "checkout" | "courtesy" | null;
   autoConfirm?: boolean; // Nueva prop
   autoCourtesy?: boolean; // Nueva prop
+  isBulkTransfer?: boolean; // Para indicar transferencia masiva
+  bulkCount?: number; // Cantidad de botellas a transferir
+  onBulkTransfer?: (stationId: number) => Promise<void>; // Callback para transferencia masiva
 }
 
 export default function CheckoutFlow({
@@ -29,6 +31,9 @@ export default function CheckoutFlow({
   onSetActionType,
   autoConfirm = false,
   autoCourtesy = false,
+  isBulkTransfer = false,
+  bulkCount = 0,
+  onBulkTransfer,
 }: CheckoutFlowProps) {
   const { checkoutInventory, courtesyInventory } = useInventories();
   const { hasPermision } = useUser();
@@ -53,19 +58,31 @@ export default function CheckoutFlow({
   const performCheckout = async () => {
     setLoadingCheckout(true);
     try {
-      const res = await checkoutInventory(inventory.id, selectedStationId!);
-      setStep(3);
-      setTimeout(() => {
-        onSuccess("checkout");
-      }, 2000);
-      return res;
-    } catch (error) {
-      try {
-        await checkoutInventory(inventory.id, selectedStationId!);
+      // Si es transferencia masiva, usar la función específica
+      if (isBulkTransfer && onBulkTransfer && selectedStationId) {
+        await onBulkTransfer(selectedStationId);
         setStep(3);
         setTimeout(() => {
           onSuccess("checkout");
         }, 2000);
+      } else {
+        // Checkout normal de una sola botella
+        const res = await checkoutInventory(inventory.id, selectedStationId!);
+        setStep(3);
+        setTimeout(() => {
+          onSuccess("checkout");
+        }, 2000);
+        return res;
+      }
+    } catch (error) {
+      try {
+        if (!isBulkTransfer) {
+          await checkoutInventory(inventory.id, selectedStationId!);
+          setStep(3);
+          setTimeout(() => {
+            onSuccess("checkout");
+          }, 2000);
+        }
       } catch (err) {
         console.error("Checkout failed:", err);
       }
@@ -193,6 +210,11 @@ export default function CheckoutFlow({
       <div className="bg-white border border-blue-200 rounded-xl p-4">
         <h3 className="text-lg font-bold text-blue-900 mb-2">
           Bottle Information
+          {isBulkTransfer && bulkCount > 0 && (
+            <span className="ml-2 text-sm font-normal bg-blue-100 text-blue-800 px-3 py-1 rounded-full">
+              Bulk Transfer: {bulkCount} bottles
+            </span>
+          )}
         </h3>
         <div className="space-y-2">
           <div className="">

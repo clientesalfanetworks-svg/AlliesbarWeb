@@ -695,7 +695,7 @@ export function AddBottleModal({
                       disabled={loading}
                       className="w-full bg-gray-600 hover:bg-gray-700 text-white font-medium py-2 px-6 rounded-lg shadow-sm flex items-center justify-center transition-colors disabled:opacity-70 disabled:cursor-not-allowed"
                     >
-                      {loading ? "Saving..." : pendingLoads.length > 0 ? "Save Only This Bottle" : "Confirm and Save"}
+                      {loading ? "Saving..." : pendingLoads.length > 0 ? "Save Only This Bottle" : "Finish"}
                     </button>
 
                     {pendingLoads.length > 0 && (

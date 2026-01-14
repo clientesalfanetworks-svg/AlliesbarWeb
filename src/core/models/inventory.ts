@@ -89,6 +89,7 @@ export interface DashboardData {
 }
 
 export interface FilterInventoryDto {
+  barcode?: string;
   id_bottle?: number;
   id_station?: number;
   status?: InventoryStatus | string;
@@ -103,6 +104,7 @@ export interface FilterInventoryDto {
   lowLevel?: boolean;
   criticalLevel?: boolean;
   invoice_number?: string;
+  sortDescending?: boolean;
 }
 
 export interface createInventory {

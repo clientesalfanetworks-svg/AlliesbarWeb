@@ -25,6 +25,9 @@ interface CheckinFlowProps {
   autoStartMeasure?: boolean;
   autoEmpty?: boolean;
   autoBroken?: boolean;
+  isBulkEmpty?: boolean;
+  bulkCount?: number;
+  onBulkEmpty?: () => void;
 }
 
 export default function CheckinFlow({
@@ -37,7 +40,9 @@ export default function CheckinFlow({
   actionType,
   autoStartMeasure = false,
   autoEmpty = false,
-  autoBroken = false
+  autoBroken = false,
+  isBulkEmpty = false,
+  onBulkEmpty
 }: CheckinFlowProps) {
   const { checkinInventory, brokenInventory, restoreInventory } = useInventories();
   const { hasPermision } = useUser();
@@ -286,15 +291,29 @@ export default function CheckinFlow({
 
   // Efecto para activar automáticamente el botón "Removed" (Empty)
   useEffect(() => {
-    if (autoEmpty && inventory.status === InventoryStatus.CHECK_OUT && step === 2) {
+    // Para modo empty, aceptar botellas con status CHECK_OUT o CHECK_IN
+    const validForEmpty = autoEmpty && step === 2 && (
+      inventory.status === InventoryStatus.CHECK_OUT || 
+      inventory.status === InventoryStatus.CHECK_IN
+    );
+    
+    if (validForEmpty) {
       // Pequeño timeout para asegurar que la UI se ha renderizado
       const timer = setTimeout(() => {
-        handleFinish(); // Llamar directamente a la función que vacía la botella
+        // Si es procesamiento masivo, llamar a onBulkEmpty
+        if (isBulkEmpty && onBulkEmpty) {
+          console.log('Calling onBulkEmpty for bulk processing');
+          onBulkEmpty();
+        } else {
+          // Si es individual, llamar a handleFinish
+          console.log('Calling handleFinish for individual bottle');
+          handleFinish();
+        }
       }, 300);
       
       return () => clearTimeout(timer);
     }
-  }, [autoEmpty, inventory?.status, step]);
+  }, [autoEmpty, inventory?.status, step, isBulkEmpty]);
 
   // Añadir un nuevo useEffect para activar automáticamente la cámara para broken
   useEffect(() => {
