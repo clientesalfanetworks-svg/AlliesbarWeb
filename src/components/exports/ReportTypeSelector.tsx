@@ -174,6 +174,25 @@ export const ReportTypeSelector: React.FC<ReportTypeSelectorProps> = ({
                 </p>
               </div>
             </button>
+
+            <button
+              type="button"
+              className={`w-full flex items-center p-4 rounded-lg border ${
+                selectedReport === ReportType.INVENTORY_FLOW
+                  ? "bg-accent text-white border-accent"
+                  : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
+              }`}
+              onClick={() => onReportChange(ReportType.INVENTORY_FLOW)}
+              disabled={isLoading}
+            >
+              <FaChartBar className="text-xl mr-3" />
+              <div className="text-left">
+                <h3 className="font-medium">Inventory Flow Report</h3>
+                <p className="text-sm opacity-80">
+                  Incoming, empty and available bottles by date and outlet
+                </p>
+              </div>
+            </button>
           </>
         )}
 

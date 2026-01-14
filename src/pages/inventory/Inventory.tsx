@@ -408,7 +408,7 @@ export default function Inventory() {
       color: "text-green-600",
     },
     {
-      title: "Checked Out",
+      title: "Transfered",
       value: pagination.checkout,
       color: "text-yellow-600",
     },
@@ -444,7 +444,7 @@ export default function Inventory() {
       options: [
         { value: InventoryStatus.NEW, label: "New" },
         { value: InventoryStatus.CHECK_IN, label: "Checked In" },
-        { value: InventoryStatus.CHECK_OUT, label: "Checked Out" },
+        { value: InventoryStatus.CHECK_OUT, label: "Transfered" },
         { value: InventoryStatus.BROKEN, label: "Broken" },
         { value: InventoryStatus.COURTESY, label: "Courtesy" },
         { value: InventoryStatus.FINISHED, label: "Finished" },

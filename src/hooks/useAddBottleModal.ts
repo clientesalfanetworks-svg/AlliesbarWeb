@@ -83,10 +83,13 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
   // Último precio / costo conocidos para la botella seleccionada
   const [lastSalePrice, setLastSalePrice] = useState<number | null>(null);
   const [lastCost, setLastCost] = useState<number | null>(null);
-  
+
   // Nuevos estados para preview de foto
   const [bottlePhotoUrl, setBottlePhotoUrl] = useState<string | null>(null);
   const [showPhotoPreview, setShowPhotoPreview] = useState(false);
+
+  // estado para nombre de botella
+  const [bottleName, setBottleName] = useState<string | null>(null);
 
   // Cargar la página inicial cuando se abre el modal
   useEffect(() => {
@@ -189,6 +192,7 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
     setLastSalePrice(null);
     setLastCost(null);
     setBottlePhotoUrl(null);
+    setBottleName(null)
 
     try {
       if (typeof fetchInventoriesByBottle === "function") {
@@ -205,10 +209,10 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
           const latest = items[0];
           const sale = latest.sale_price ?? latest.salePrice ?? latest.retailPrice ?? null;
           const cost = latest.cost ?? latest.current_cost ?? latest.currentCost ?? latest.costo ?? null;
-          
+
           setLastSalePrice(sale !== null && sale !== "" ? Number(sale) : null);
           setLastCost(cost !== null && cost !== "" ? Number(cost) : null);
-          
+
           // Siempre intentar obtener la foto desde client-bottle, no del inventario
           // porque la foto del inventario puede ser un path local que no funciona
           const bottleResp = await getPaginatedBottles({
@@ -221,7 +225,11 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
           if (bottleItems.length > 0) {
             const bottle = bottleItems[0];
             const photo = bottle.photo ?? null;
-            
+            const name = bottle.name ?? null
+
+            if (name) {
+              setBottleName(name);
+            }
             if (photo) {
               setBottlePhotoUrl(photo);
             }
@@ -240,7 +248,11 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
         if (bottleItems.length > 0) {
           const bottle = bottleItems[0];
           const photo = bottle.photo ?? null;
-          
+          const name = bottle.name ?? null
+
+          if (name) {
+            setBottleName(name);
+          }
           if (photo) {
             setBottlePhotoUrl(photo);
           }
@@ -385,7 +397,7 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
         const found = items[0];
         // Use the unified selection flow so lastSalePrice/lastCost are fetched.
         await handleBottleSelect(String(found.id));
-        
+
         // Avanzar al siguiente paso (el usuario puede ver la foto con el ojo si quiere)
         setCurrentStep(2);
         setDetailsOpen(true);
@@ -432,6 +444,7 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
   // Reset photo preview al cerrar
   useEffect(() => {
     if (!open) {
+      setBottleName(null)
       setBottlePhotoUrl(null);
       setShowPhotoPreview(false);
     }
@@ -498,6 +511,7 @@ export function useAddBottleModal(open: boolean, onClose: () => void) {
     lastSalePrice,
     lastCost,
     bottlePhotoUrl,
+    bottleName,
     showPhotoPreview,
     setShowPhotoPreview,
   };
