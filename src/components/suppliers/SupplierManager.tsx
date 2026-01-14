@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { FaPlus, FaEye, FaEdit, FaTrash, FaBuilding, FaMapMarkerAlt, FaEnvelope, FaPhoneAlt } from "react-icons/fa";
 import { useSupplierManager } from "@/hooks/useSupplierManager";
 import SupplierHeader from "./SupplierHeader";
@@ -14,6 +15,7 @@ import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
 const SupplierManager: React.FC = () => {
   const manager = useSupplierManager();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [toastType, setToastType] = useState<"success" | "error">("success");
@@ -29,6 +31,19 @@ const SupplierManager: React.FC = () => {
   useEffect(() => {
     manager.refreshData();
   }, []);
+
+  // Auto-open modal if add=true in URL
+  useEffect(() => {
+    const shouldAdd = searchParams.get('add') === 'true';
+    if (shouldAdd) {
+      // Remove the query parameter to avoid reopening on refresh
+      searchParams.delete('add');
+      setSearchParams(searchParams, { replace: true });
+      
+      // Open the create modal
+      openCreateModal();
+    }
+  }, [searchParams, setSearchParams]);
 
   const showToast = (message: string, type: "success" | "error" = "success") => {
     setToastMessage(message);

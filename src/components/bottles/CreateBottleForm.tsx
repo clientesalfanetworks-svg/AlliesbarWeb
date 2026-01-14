@@ -178,13 +178,21 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({
     if (file) {
       // Validar tamaño del archivo (máximo 5MB)
       if (file.size > 5 * 1024 * 1024) {
-        alert("El archivo es demasiado grande. Máximo 5MB.");
+        setToastConfig({
+          message: "El archivo es demasiado grande. Máximo 5MB.",
+          type: "error",
+          visible: true,
+        });
         return;
       }
 
       // Validar tipo de archivo
       if (!file.type.startsWith("image/")) {
-        alert("Solo se permiten archivos de imagen.");
+        setToastConfig({
+          message: "Solo se permiten archivos de imagen.",
+          type: "error",
+          visible: true,
+        });
         return;
       }
 

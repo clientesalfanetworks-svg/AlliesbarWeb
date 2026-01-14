@@ -42,7 +42,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({
                       Cost
                     </th>
                     <th className="px-6 py-3 border-b border-gray-200 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Level
+                      ML
                     </th>
                     <th className="px-6 py-3 border-b border-gray-200 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                       Location
@@ -99,14 +99,14 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({
                               : "bg-gray-100 text-gray-800"
                           }`}
                         >
-                          {item.status}
+                          {(item.status as string) === "ABANDONED" ? "DELETED" : item.status}
                         </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                         ${item.cost || 0}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                        {item.lastUseML || 0}%
+                        {item.lastUseML || 0}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                         {item.station?.type || "N/A"}

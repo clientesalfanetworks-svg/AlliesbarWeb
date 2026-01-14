@@ -294,6 +294,8 @@ const InventoryLabelManager: React.FC = () => {
         setSearchTerm={manager.setSearchTerm}
         statusFilter={manager.statusFilter}
         setStatusFilter={manager.setStatusFilter}
+        invoiceFilter={manager.invoiceFilter}
+        setInvoiceFilter={manager.setInvoiceFilter}
         statuses={[...manager.statuses]}
         sortOption={manager.sortOption}
         setSortOption={manager.setSortOption}

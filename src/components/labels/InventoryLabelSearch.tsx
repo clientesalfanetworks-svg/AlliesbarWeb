@@ -7,6 +7,8 @@ interface InventoryLabelSearchProps {
   setSearchTerm: (term: string) => void;
   statusFilter: string;
   setStatusFilter: (status: string) => void;
+  invoiceFilter?: string;
+  setInvoiceFilter?: (invoice: string) => void;
   statuses: string[];
   sortOption: SortOption;
   setSortOption: (option: SortOption) => void;
@@ -17,17 +19,33 @@ const InventoryLabelSearch: React.FC<InventoryLabelSearchProps> = ({
   setSearchTerm,
   statusFilter,
   setStatusFilter,
+  invoiceFilter = '',
+  setInvoiceFilter,
   statuses,
   sortOption,
   setSortOption,
 }) => {
-  const [showFilters, setShowFilters] = useState(false);
+  // Recuperar el estado de showFilters desde localStorage
+  const [showFilters, setShowFilters] = useState(() => {
+    const saved = localStorage.getItem('inventoryLabelShowFilters');
+    return saved === 'true';
+  });
   const [localSearchTerm, setLocalSearchTerm] = useState(searchTerm);
+  const [localInvoiceFilter, setLocalInvoiceFilter] = useState(invoiceFilter);
+
+  // Guardar el estado de showFilters en localStorage cuando cambie
+  useEffect(() => {
+    localStorage.setItem('inventoryLabelShowFilters', String(showFilters));
+  }, [showFilters]);
 
   // Sincronizar el valor local con el prop
   useEffect(() => {
     setLocalSearchTerm(searchTerm);
   }, [searchTerm]);
+
+  useEffect(() => {
+    setLocalInvoiceFilter(invoiceFilter);
+  }, [invoiceFilter]);
 
   // Implementar debounce para la búsqueda
   useEffect(() => {
@@ -39,6 +57,17 @@ const InventoryLabelSearch: React.FC<InventoryLabelSearchProps> = ({
 
     return () => clearTimeout(timer);
   }, [localSearchTerm, searchTerm, setSearchTerm]);
+
+  // Implementar debounce para filtro de factura
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (localInvoiceFilter !== invoiceFilter && setInvoiceFilter) {
+        setInvoiceFilter(localInvoiceFilter);
+      }
+    }, 500); // 500ms debounce
+
+    return () => clearTimeout(timer);
+  }, [localInvoiceFilter, invoiceFilter, setInvoiceFilter]);
 
   const handleSortChange = (field: 'bottleName' | 'status' | 'salePrice' | 'stationId') => {
     if (sortOption.field === field) {
@@ -131,6 +160,20 @@ const InventoryLabelSearch: React.FC<InventoryLabelSearchProps> = ({
                   </option>
                 ))}
               </select>
+            </div>
+
+            {/* Invoice Number filter */}
+            <div>
+              <label className="block mb-2 text-sm font-medium text-gray-900">
+                Invoice Number
+              </label>
+              <input
+                type="text"
+                className="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-accent focus:border-accent block w-full p-2.5"
+                placeholder="Enter invoice number..."
+                value={localInvoiceFilter}
+                onChange={(e) => setLocalInvoiceFilter(e.target.value)}
+              />
             </div>
           </div>
         </div>

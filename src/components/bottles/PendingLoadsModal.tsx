@@ -50,7 +50,7 @@ export default function PendingLoadsModal({
         <div className="bg-amber-600 rounded-t-lg px-6 py-4 flex justify-between items-center text-white">
           <h3 className="text-xl font-bold flex items-center">
             <FaWineBottle className="mr-3" />
-            Pending Loads ({pendingLoads.length})
+            Pending Bottle ({pendingLoads.length})
           </h3>
           <button
             onClick={onClose}
@@ -65,7 +65,7 @@ export default function PendingLoadsModal({
           {pendingLoads.length === 0 ? (
             <div className="text-center py-8 text-gray-500">
               <FaWineBottle className="mx-auto text-4xl mb-4 opacity-50" />
-              <p>No pending loads</p>
+              <p>No pending bottle</p>
             </div>
           ) : (
             <div className="space-y-4">
@@ -74,10 +74,10 @@ export default function PendingLoadsModal({
                 <div className="flex items-center justify-between">
                   <div>
                     <h4 className="font-medium text-green-800">
-                      Confirm All Loads
+                      Confirm All Bottle
                     </h4>
                     <p className="text-sm text-green-700">
-                      Save all {pendingLoads.length} pending loads at once
+                      Save all {pendingLoads.length} pending bottle at once
                     </p>
                   </div>
                   <button
@@ -99,7 +99,7 @@ export default function PendingLoadsModal({
                   <div className="flex justify-between items-start mb-4">
                     <div className="flex items-center">
                       <span className="bg-amber-100 text-amber-800 px-3 py-1 rounded-full text-sm font-medium">
-                        Load #{index + 1}
+                        Bottle #{index + 1}
                       </span>
                     </div>
                     <div className="flex gap-2">
@@ -170,7 +170,7 @@ export default function PendingLoadsModal({
           <div className="px-6 py-4 bg-gray-50 border-t border-gray-200 rounded-b-lg">
             <div className="flex justify-between items-center">
               <span className="text-sm text-gray-600">
-                Total loads pending: {pendingLoads.length}
+                Total bottles pending: {pendingLoads.length}
               </span>
               <button
                 onClick={onClose}

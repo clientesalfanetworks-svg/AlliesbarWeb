@@ -49,7 +49,7 @@ interface InventoryContextType {
     photoFile: File | null
   ) => Promise<void>;
   courtesyInventory: (inventoryId: number) => Promise<void>;
-  fetchPaginatedInventories: (filters?: InventoryFilters) => Promise<void>;
+  fetchPaginatedInventories: (filters?: InventoryFilters) => Promise<{ items: any[]; pagination: any }>;
   currentFilters: InventoryFilters;
   updateFilters: (newFilters: Partial<InventoryFilters>) => void;
   getInventoryActions: (idInventory: number) => Promise<InventoryAction[]>;
@@ -98,7 +98,6 @@ export function InventoriesProvider({
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [currentFilters, setCurrentFilters] = useState<InventoryFilters>({
     search: "",
-    sortBy: "updatedAt-desc",
     page: 1,
     limit: 10,
   });
@@ -376,7 +375,7 @@ export function InventoriesProvider({
 
       // Si entre el envío y la respuesta hubo otra llamada, descartamos esta respuesta
       if (requestId !== lastRequestIdRef.current) {
-        return;
+        return { items: [], pagination: null };
       }
 
       // Aplicar resultado y filtros globales
@@ -385,12 +384,16 @@ export function InventoriesProvider({
       if (filters) {
         setCurrentFilters(filters);
       }
+      
+      // Retornar los datos para uso inmediato
+      return { items: response.items, pagination: response.pagination };
     } catch (err) {
       // Solo setear error si esta es la última respuesta
       if (requestId === lastRequestIdRef.current) {
         setError("Error fetching paginated inventories");
         console.error("Error fetching paginated inventories:", err);
       }
+      return { items: [], pagination: null };
     } finally {
       // Solo la última llamada controla el estado loading
       if (requestId === lastRequestIdRef.current) {

@@ -334,7 +334,7 @@ export default function Inventory() {
 
         const statusLabels: Record<string, string> = {
           [InventoryStatus.NEW]: "New",
-          [InventoryStatus.CHECK_OUT]: "Checked Out",
+          [InventoryStatus.CHECK_OUT]: "Transfered",
           [InventoryStatus.CHECK_IN]: "Checked In",
           [InventoryStatus.BROKEN]: "Broken",
           [InventoryStatus.COURTESY]: "Courtesy",
