@@ -235,11 +235,11 @@ export async function generateInventoryFlowExcel(
       sheet.getCell(`D${currentRow}`).value = bottle.bottleName;
       sheet.getCell(`E${currentRow}`).value = bottle.remainingML;
       sheet.getCell(`F${currentRow}`).value = bottle.volumeML;
-      sheet.getCell(`G${currentRow}`).value = `inventory-${bottle.id}`;
+      sheet.getCell(`G${currentRow}`).value = `allies-bar://inventory/${bottle.id}`;
 
       // Try to add QR code image
       try {
-        const qrDataUrl = await QRCode.toDataURL(`inventory-${bottle.id}`, {
+        const qrDataUrl = await QRCode.toDataURL(`allies-bar://inventory/${bottle.id}`, {
           width: 100,
           margin: 1,
         });

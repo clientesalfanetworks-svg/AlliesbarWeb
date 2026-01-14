@@ -253,7 +253,7 @@ export async function generateInventoryFlowPdf(
       // Generate QR Code
       let qrDataUrl = '';
       try {
-        qrDataUrl = await QRCode.toDataURL(`inventory-${bottle.id}`, {
+        qrDataUrl = await QRCode.toDataURL(`allies-bar://inventory/${bottle.id}`, {
           width: 100,
           margin: 1,
         });
