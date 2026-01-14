@@ -50,7 +50,7 @@ class InventoryLabelExportService {
             .label-container { width: 58mm; height: 38mm; margin: 0 auto; box-sizing: border-box; overflow: hidden; border: none; position: relative; }
             .label { padding: 0; border: none; height: 100%; }
             .label-content { display: flex; border: none; padding: 1mm; align-items: center; box-sizing: border-box; height: 100%; position: relative; }
-            .qr-code { width: 30mm; height: 30mm; margin-right: 3mm; flex-shrink: 0; }
+            .qr-code { width: 15mm; height: 15mm; margin-right: 3mm; flex-shrink: 0; }
             .qr-image { width: 100%; height: 100%; object-fit: contain; display: block; }
             .qr-placeholder { width: 100%; height: 100%; border: 1px dashed #ccc; display: flex; justify-content: center; align-items: center; font-size: 6pt; }
              .label-text { 

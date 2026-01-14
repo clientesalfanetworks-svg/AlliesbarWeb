@@ -33,13 +33,11 @@ export function mapInvoiceData(items: any[]): any[] {
   return items.map((item) => ({
     ID: item.id,
     Bottle: item.bottle?.name || "N/A",
-    Brand: item.bottle?.brand || "N/A",
     Supplier: item.supplier?.name || "N/A",
     "Invoice #": item.invoice_number || "N/A",
     "Date Added": item.createdAt ? new Date(item.createdAt).toLocaleDateString() : "N/A",
     "User Registered": item.user?.name || "N/A",
     "Sale Price": `$${item.sale_price || 0}`,
-    "Current Cost": `$${item.current_cost || 0}`,
     Cost: `$${item.cost || 0}`,
   }));
 }

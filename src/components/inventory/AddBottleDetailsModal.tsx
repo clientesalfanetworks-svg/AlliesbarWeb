@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
-import { FaArrowLeft, FaSave, FaSpinner } from "react-icons/fa";
+import { FaArrowLeft, FaSave, FaSpinner, FaEye } from "react-icons/fa";
+import BottlePreviewModal from "@/components/bottles/BottlePreviewModal";
 
 interface Station {
   id: number;
@@ -22,10 +23,11 @@ interface AddBottleDetailsModalProps {
     id_supplier?: number;
   }) => void;
   isLoading?: boolean;
-  initialData?: any; // Nuevo: datos iniciales para rellenar el formulario
-  // nueva prop para bloquear selección de estación
+  initialData?: any;
   lockedStation?: boolean;
   lockedStationId?: number | string | undefined;
+  bottlePhotoUrl?: string | null;
+  bottleName?: string | null;
 }
 
 const AddBottleDetailsModal: React.FC<AddBottleDetailsModalProps> = ({
@@ -36,7 +38,10 @@ const AddBottleDetailsModal: React.FC<AddBottleDetailsModalProps> = ({
   onNext,
   isLoading = false,
   initialData,
+  bottlePhotoUrl,
+  bottleName,
 }) => {
+  const [showPhotoPreview, setShowPhotoPreview] = useState(false);
   const [idStation, setIdStation] = useState<number | "">(
     initialData?.id_station ?? ""
   );
@@ -145,19 +150,44 @@ const AddBottleDetailsModal: React.FC<AddBottleDetailsModalProps> = ({
 
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden bg-black/50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-lg shadow-2xl w-full max-w-md transform transition-all animate-fadeIn flex flex-col max-h-[90vh]">
+    <>
+      {/* Bottle Preview Modal */}
+      <BottlePreviewModal
+        open={showPhotoPreview && !!bottlePhotoUrl}
+        onClose={() => setShowPhotoPreview(false)}
+        bottlePhotoUrl={bottlePhotoUrl || ""}
+        bottleName={bottleName ?? undefined}
+      />
+      
+      <div className="fixed inset-0 z-50 overflow-hidden bg-black/50 flex items-center justify-center p-4">
+        <div className="bg-white rounded-lg shadow-2xl w-full max-w-md transform transition-all animate-fadeIn flex flex-col max-h-[90vh]">
         {/* Header */}
         <div className="bg-navy-700 rounded-t-lg px-4 py-3 flex justify-between items-center text-white sticky top-0 z-10">
           <h3 className="text-lg font-bold flex items-center">
             Bottle Details
           </h3>
-          <button
-            onClick={onClose}
-            className="text-white hover:text-gray-200 transition-colors"
-          >
-            &times;
-          </button>
+          
+          <div className="flex items-center gap-2">
+            {/* Botón de vista previa de foto */}
+            {bottlePhotoUrl && (
+              <button
+                onClick={() => setShowPhotoPreview(true)}
+                type="button"
+                className="text-amber-400 hover:text-amber-300 transition-colors p-1.5 hover:bg-navy-800 rounded-full"
+                title="View bottle photo"
+              >
+                <FaEye size={20} />
+              </button>
+            )}
+            
+            <button
+              onClick={onClose}
+              type="button"
+              className="text-white hover:text-gray-200 transition-colors text-2xl"
+            >
+              &times;
+            </button>
+          </div>
         </div>
         {/* Step indicator (always step 2/2) */}
         <div className="px-6 pt-4 pb-0 sticky top-[52px] bg-white z-10 border-b border-gray-100">
@@ -294,8 +324,9 @@ const AddBottleDetailsModal: React.FC<AddBottleDetailsModalProps> = ({
             )}
           </button>
         </div>
+        </div>
       </div>
-    </div>
+    </>
   );
 };
 

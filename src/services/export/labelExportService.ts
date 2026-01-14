@@ -76,8 +76,8 @@ class LabelExportService {
               position: relative;
             }
             .qr-code { 
-              width: 20mm; 
-              height: 20mm; 
+              width: 10mm; 
+              height: 10mm; 
               margin-right: 2mm; 
               flex-shrink: 0; 
             }
