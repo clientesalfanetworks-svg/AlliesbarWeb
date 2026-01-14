@@ -1,4 +1,5 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useBottleLabelManager } from "@/hooks/useBottleLabelManager";
 import BottleLabelHeader from "./BottleLabelHeader";
 import BottleLabelSearch from "./BottleLabelSearch";
@@ -14,6 +15,7 @@ import EditBottleForm from "@/components/bottles/EditBottleForm";
 import { labelExportService } from "@/services/export/labelExportService";
 
 const BottleLabelManager: React.FC = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
   const manager = useBottleLabelManager();
   
   const {
@@ -76,6 +78,19 @@ const BottleLabelManager: React.FC = () => {
 
   const [editBottle, setEditBottle] = useState<any | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+
+  // Auto-sync when URL has ?sync=true
+  useEffect(() => {
+    const shouldSync = searchParams.get('sync') === 'true';
+    if (shouldSync && !isSynchronizing) {
+      // Remove the sync parameter from URL to avoid re-triggering
+      searchParams.delete('sync');
+      setSearchParams(searchParams, { replace: true });
+      
+      // Start synchronization
+      synchronizeWithStatus();
+    }
+  }, [searchParams, setSearchParams, synchronizeWithStatus, isSynchronizing]);
 
   const openLabelDetail = (label: BottleLabel) => {
     setSelectedLabel(label);

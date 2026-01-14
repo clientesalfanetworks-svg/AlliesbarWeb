@@ -6,9 +6,9 @@ export function mapInventoryData(items: any[]): any[] {
     ID: item.id,
     Bottle: item.bottle?.name || "N/A",
     Brand: item.bottle?.brand || "N/A",
-    Status: item.status,
+    Status: item.status === "ABANDONED" ? "DELETED" : item.status,
     "Current Cost": `$${item.cost || 0}`,
-    "Current Level": `${item.lastUseML || 0}%`,
+    "ML": `${item.lastUseML || 0}`,
     Location: item.station?.type || "N/A",
     "Last Updated": item.updatedAt
       ? new Date(item.updatedAt).toLocaleDateString()
@@ -117,6 +117,16 @@ export function mapOutletData(items: any[]): any[] {
   }));
 }
 
+export function mapUsageData(items: any[]): any[] {
+  return items.map((item) => ({
+    Quantity: item.totalBottlesUsed || 0,
+    "Bottle Name": item.bottle.name || "N/A",
+    "Total Cost": `$${item.totalCost?.toFixed(2) || "0.00"}`,
+    "Count New": item.countNew || 0,
+    "Count Transferred": item.countTransferred || 0,
+  }));
+}
+
 export function getDataMapper(reportType: ReportType) {
   const mappers = {
     [ReportType.INVENTORY]: mapInventoryData,
@@ -128,6 +138,7 @@ export function getDataMapper(reportType: ReportType) {
     [ReportType.POINTSALE]: mapPointSaleData,
     [ReportType.EVENT]: mapEventData,
     [ReportType.OUTLET]: mapOutletData,
+    [ReportType.USAGE]: mapUsageData,
   };
 
   return mappers[reportType];

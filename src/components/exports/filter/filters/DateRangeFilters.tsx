@@ -1,6 +1,14 @@
 import React from "react";
 import type { DateRangeFilterProps } from "../types/filterTypes";
 
+// Helper para formatear fecha a YYYY-MM-DD sin cambiar zona horaria
+const formatDateToLocal = (date: Date): string => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
 export const DateRangeFilters: React.FC<DateRangeFilterProps> = ({
   dateRange,
   onDateRangeChange,
@@ -23,12 +31,12 @@ export const DateRangeFilters: React.FC<DateRangeFilterProps> = ({
             className="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-accent focus:border-accent block w-full p-2.5"
             value={
               dateRange.start
-                ? dateRange.start.toISOString().split("T")[0]
+                ? formatDateToLocal(dateRange.start)
                 : ""
             }
             onChange={(e) => {
               const newStart = e.target.value
-                ? new Date(e.target.value)
+                ? new Date(e.target.value + 'T00:00:00')
                 : undefined;
               onDateRangeChange(newStart, dateRange.end);
             }}
@@ -45,16 +53,16 @@ export const DateRangeFilters: React.FC<DateRangeFilterProps> = ({
             type="date"
             className="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-accent focus:border-accent block w-full p-2.5"
             value={
-              dateRange.end ? dateRange.end.toISOString().split("T")[0] : ""
+              dateRange.end ? formatDateToLocal(dateRange.end) : ""
             }
             onChange={(e) => {
-              const newEnd = e.target.value ? new Date(e.target.value) : undefined;
+              const newEnd = e.target.value ? new Date(e.target.value + 'T00:00:00') : undefined;
               onDateRangeChange(dateRange.start, newEnd);
             }}
             disabled={isLoading}
             min={
               dateRange.start
-                ? dateRange.start.toISOString().split("T")[0]
+                ? formatDateToLocal(dateRange.start)
                 : undefined
             }
           />

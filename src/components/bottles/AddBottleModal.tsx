@@ -14,6 +14,7 @@ import QrScannerModal from "@/components/ui/QrScanner";
 import { inventoryLabelExportService } from "@/services/export/inventoryLabelExportService";
 import { inventoryLabelService } from "@/services/inventoryLabelService";
 import SupplierSection from "./SupplierSection";
+import StationSection from "./StationSection";
 import BottleMethodButtons from "./BottleMethodButtons";
 import ManualBottleSearch from "./ManualBottleSearch";
 import PrintLabelsModal from "./PrintLabelsModal";
@@ -73,12 +74,16 @@ export function AddBottleModal({
     filteredSuppliers,
     selectedSupplierId,
     setSelectedSupplierId,
+    selectedStationId,
     invoiceNumber,
     setInvoiceNumber,
     supplierSearchTerm,
     setSupplierSearchTerm,
     showSupplierAlert,
+    showStationAlert,
     handleSupplierSelect,
+    handleStationSelect,
+    canProceedToBottleSelection,
     saveInventoryFromData,
     lastSalePrice,
     lastCost,
@@ -541,13 +546,20 @@ export function AddBottleModal({
                     setInvoiceNumber={setInvoiceNumber}
                   />
 
+                  <StationSection
+                    stations={stations}
+                    selectedStationId={selectedStationId}
+                    handleStationSelect={handleStationSelect}
+                    showStationAlert={showStationAlert}
+                  />
+
                   <div className="space-y-4">
                     <BottleMethodButtons
                       mode={mode}
                       handleQRClick={handleQRClick}
                       handlePhotoClick={handlePhotoClick}
                       handleManualClick={handleManualClick}
-                      canProceedToBottleSelection={true}
+                      canProceedToBottleSelection={canProceedToBottleSelection}
                     />
 
                     {mode === "manual" && (
@@ -560,7 +572,7 @@ export function AddBottleModal({
                         selectedBottleId={selectedBottleId}
                         handleBottleSelect={handleBottleSelect}
                         showAlert={showAlert}
-                        canProceedToBottleSelection={true}
+                        canProceedToBottleSelection={canProceedToBottleSelection}
                       />
                     )}
                   </div>
@@ -607,10 +619,10 @@ export function AddBottleModal({
                       <div className="flex items-center justify-between">
                         <div>
                           <h5 className="font-medium text-amber-800">
-                            {pendingLoads.length} load(s) pending
+                            {pendingLoads.length} bottle(s) pending
                           </h5>
                           <p className="text-sm text-amber-700">
-                            Click to view and manage pending loads
+                            Click to view and manage pending bottles
                           </p>
                         </div>
                         <button
@@ -678,23 +690,24 @@ export function AddBottleModal({
                       Add Another Bottle
                     </button>
 
+                    <button
+                      onClick={handleConfirmAndSaveWithPrint}
+                      disabled={loading}
+                      className="w-full bg-gray-600 hover:bg-gray-700 text-white font-medium py-2 px-6 rounded-lg shadow-sm flex items-center justify-center transition-colors disabled:opacity-70 disabled:cursor-not-allowed"
+                    >
+                      {loading ? "Saving..." : pendingLoads.length > 0 ? "Save Only This Bottle" : "Finish"}
+                    </button>
+
                     {pendingLoads.length > 0 && (
                       <button
                         onClick={handleSaveAllLoads}
                         disabled={loading || labelsLoading}
                         className="w-full bg-navy-700 hover:bg-navy-800 text-white font-medium py-2 px-6 rounded-lg shadow-sm flex items-center justify-center transition-colors disabled:opacity-70 disabled:cursor-not-allowed"
                       >
-                        {labelsLoading ? "Saving..." : `Confirm and Save ${pendingLoads.length + 1} Load(s)`}
+                        {labelsLoading ? "Saving..." : `Finish`}
                       </button>
                     )}
 
-                    <button
-                      onClick={handleConfirmAndSaveWithPrint}
-                      disabled={loading}
-                      className="w-full bg-gray-600 hover:bg-gray-700 text-white font-medium py-2 px-6 rounded-lg shadow-sm flex items-center justify-center transition-colors disabled:opacity-70 disabled:cursor-not-allowed"
-                    >
-                      {loading ? "Saving..." : pendingLoads.length > 0 ? "Save Only This Load" : "Confirm and Save"}
-                    </button>
                   </div>
                 </div>
               )}
@@ -725,11 +738,11 @@ export function AddBottleModal({
                   type="button"
                   onClick={handleNextStep}
                   className={`bg-[#092360] hover:bg-[#071c4a] text-white font-medium py-2 px-6 rounded-lg shadow-sm flex items-center transition-colors min-w-[120px] justify-center ${
-                    !selectedBottleId
+                    !selectedBottleId || !selectedStationId
                       ? "opacity-60 cursor-not-allowed"
                       : ""
                   }`}
-                  disabled={!selectedBottleId}
+                  disabled={!selectedBottleId || !selectedStationId}
                 >
                   Next
                   <FaArrowRight className="ml-2" />
@@ -771,7 +784,7 @@ export function AddBottleModal({
           onNext={handleDetailsNext}
           initialData={{
             ...(confirmationData || {}),
-            id_station: confirmationData?.id_station,
+            id_station: confirmationData?.id_station || selectedStationId,
             id_supplier: selectedSupplierId,
             invoice_number: invoiceNumber,
             sale_price:

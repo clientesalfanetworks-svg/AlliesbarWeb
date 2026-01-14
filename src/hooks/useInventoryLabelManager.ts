@@ -37,6 +37,7 @@ export function useInventoryLabelManager() {
   const [viewType, setViewType] = useState<ViewType>('grid');
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('NEW'); // Por defecto filtrar por "NEW"
+  const [invoiceFilter, setInvoiceFilter] = useState<string>(''); // Nuevo: filtro de factura
   const [sortOption, setSortOption] = useState<SortOption>({ 
     field: 'bottleName',
     direction: 'desc' 
@@ -85,6 +86,12 @@ export function useInventoryLabelManager() {
   const handleStatusFilterChange = (status: string) => {
     setStatusFilter(status);
     updateFiltersAndFetch({ status: status || undefined, page: 1 });
+  };
+
+  // Manejar cambio en el filtro de factura
+  const handleInvoiceFilterChange = (invoice: string) => {
+    setInvoiceFilter(invoice);
+    updateFiltersAndFetch({ invoice_number: invoice || undefined, page: 1 });
   };
 
   // Modificar el manejador para aceptar el tipo correcto
@@ -150,6 +157,8 @@ export function useInventoryLabelManager() {
     setSearchTerm: handleSearchChange,
     statusFilter,
     setStatusFilter: handleStatusFilterChange,
+    invoiceFilter,
+    setInvoiceFilter: handleInvoiceFilterChange,
     statuses,
     sortOption,
     setSortOption: handleSortOptionChange,
