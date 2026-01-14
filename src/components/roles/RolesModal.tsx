@@ -283,8 +283,8 @@ const RoleDetailsModal = ({ role, onClose, onSave, mode = "view", title }: Props
                                                 required
                                             >
                                                 <option value="GLOBAL">Global</option>
-                                                <option value="REGIONAL">Regional</option>
-                                                <option value="STATION">Station</option>
+                                                <option value="REGIONAL">Edition & Reading</option>
+                                                <option value="STATION">Outlet</option>
                                             </select>
                                         ) : (
                                             <div className="flex items-center space-x-2">

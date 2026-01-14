@@ -123,6 +123,14 @@ const InventoryDetailsModal = ({ inventory, onClose }: Props) => {
     }
   };
 
+  // Get action label with custom handling for CHECK_OUT
+  const getActionLabel = (actionType: string) => {
+    if (actionType === "CHECK_OUT") {
+      return "Transferred";
+    }
+    return statusLabels[actionType as InventoryStatus] || actionType;
+  };
+
   return (
     <div className="fixed inset-0 z-50 overflow-hidden bg-black/50 flex items-center justify-center p-4">
       <div className="bg-white rounded-lg shadow-2xl w-full max-w-[85vw] transform transition-all animate-fadeIn flex flex-col max-h-[90vh]">
@@ -159,7 +167,7 @@ const InventoryDetailsModal = ({ inventory, onClose }: Props) => {
                   statusColors[inv.status]
                 }`}
               >
-                {statusLabels[inv.status]}
+                {getActionLabel(inv.status)}
               </span>
             </div>
             <button
@@ -417,11 +425,7 @@ const InventoryDetailsModal = ({ inventory, onClose }: Props) => {
                           <div className="flex-1 min-w-0">
                             <div className="flex justify-between items-start">
                               <p className="text-sm font-medium text-gray-800">
-                                {
-                                  statusLabels[
-                                    action.action_type as InventoryStatus
-                                  ]
-                                }
+                                {getActionLabel(action.action_type as string)}
                               </p>
                               <span className="text-xs text-gray-500">
                                 {new Date(
