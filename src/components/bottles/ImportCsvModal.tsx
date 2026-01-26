@@ -302,7 +302,7 @@ const ImportCsvModal: React.FC<ImportCsvModalProps> = ({ isOpen, onClose }) => {
     setImportStatus("importing");
     setProgress(0);
     setMessage(
-      "Iniciando importación. Esto puede tardar varios minutos para archivos grandes."
+      "Starting import. This may take several minutes for large files."
     );
     setServerMessage(null);
     setErrors([]);
