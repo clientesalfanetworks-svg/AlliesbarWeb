@@ -105,8 +105,32 @@ export default function InventoryManagement({}) {
     if (mode === "transfer") {
       // Activar modo de autoconfirmar checkout
       setAutoConfirmCheckout(true);
-      // Abrir el selector de scanner automáticamente
-      setShowScannerSelection(true);
+      
+      // Verificar qué tipo de scanner abrir
+      const scanQr = searchParams.get("scanqr");
+      const scanUpc = searchParams.get("scanUpc");
+      const scanUpcBR = searchParams.get("scanUpcBR");
+      const scanUpcWN = searchParams.get("scanUpcWN");
+      
+      if (scanQr === "true") {
+        // Abrir QR scanner directamente
+        setShowQRScanner(true);
+      } else if (scanUpc === "true") {
+        // Abrir UPC scanner con selector de categoría
+        setShowCategorySelection(true);
+      } else if (scanUpcBR === "true") {
+        // Abrir UPC scanner con categoría BEER pre-seleccionada
+        setSelectedCategory(CategoryBottleClient.BEER);
+        setShowUPCScanner(true);
+      } else if (scanUpcWN === "true") {
+        // Abrir UPC scanner con categoría WINE pre-seleccionada
+        setSelectedCategory(CategoryBottleClient.WINE);
+        setShowUPCScanner(true);
+      } else {
+        // Comportamiento por defecto: mostrar selector de scanner
+        setShowScannerSelection(true);
+      }
+      
       // Cargar últimas 10 botellas transferidas
       fetchRecentBottles('transfer');
     } else if (mode === "measure") {
@@ -116,8 +140,32 @@ export default function InventoryManagement({}) {
     } else if (mode === "empty") {
       // Nueva lógica para el modo empty
       setEmptyMode(true);
-      // Mostrar selector de scanner para empty
-      setShowScannerSelection(true);
+      
+      // Verificar qué tipo de scanner abrir
+      const scanQr = searchParams.get("scanqr");
+      const scanUpc = searchParams.get("scanUpc");
+      const scanUpcBR = searchParams.get("scanUpcBR");
+      const scanUpcWN = searchParams.get("scanUpcWN");
+      
+      if (scanQr === "true") {
+        // Abrir QR scanner directamente
+        setShowQRScanner(true);
+      } else if (scanUpc === "true") {
+        // Abrir UPC scanner con selector de categoría
+        setShowCategorySelection(true);
+      } else if (scanUpcBR === "true") {
+        // Abrir UPC scanner con categoría BEER pre-seleccionada
+        setSelectedCategory(CategoryBottleClient.BEER);
+        setShowUPCScanner(true);
+      } else if (scanUpcWN === "true") {
+        // Abrir UPC scanner con categoría WINE pre-seleccionada
+        setSelectedCategory(CategoryBottleClient.WINE);
+        setShowUPCScanner(true);
+      } else {
+        // Comportamiento por defecto: mostrar selector de scanner
+        setShowScannerSelection(true);
+      }
+      
       // Cargar últimas 10 botellas vacías
       fetchRecentBottles('empty');
     } else if (mode === "broken") {

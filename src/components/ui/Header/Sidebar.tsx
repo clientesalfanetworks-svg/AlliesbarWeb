@@ -30,7 +30,9 @@ import type { IconType } from "react-icons";
 import { useUser } from "@/hooks/useUser";
 import { GrShieldSecurity } from "react-icons/gr";
 import type { Permission } from "@/core/models/permission";
-import { MdAssistant, MdDelete } from "react-icons/md";
+import { MdAssistant, MdDelete, MdOutlineLiquor } from "react-icons/md";
+import { PiWineFill } from "react-icons/pi";
+import { IoMdBeer } from "react-icons/io";
 
 // Definir interfaces para los tipos
 interface MenuItem {
@@ -61,7 +63,7 @@ const hasAccess = (
     resource: string;
     isSuperAdmin?: boolean;
   }[],
-  isSuperAdmin?: boolean
+  isSuperAdmin?: boolean,
 ): boolean => {
   // Si no hay permisos definidos (array vacío), solo permitir a usuarios NO super admin
   if (allowedPermissions.length === 0) {
@@ -88,7 +90,7 @@ const hasAccess = (
     if (!isSuperAdmin) {
       return userPermissions.some(
         (user) =>
-          user.action === allowed.action && user.resource === allowed.resource
+          user.action === allowed.action && user.resource === allowed.resource,
       );
     }
 
@@ -100,12 +102,12 @@ const hasAccess = (
 const sectionHasAccessibleItems = (
   section: MenuSection,
   userPermissions: Permission[],
-  isSuperAdmin?: boolean
+  isSuperAdmin?: boolean,
 ): boolean => {
   const accessibleItems = section.items.filter((item) => {
     if (item.children) {
       const hasChildAccess = item.children.some((child) =>
-        hasAccess(userPermissions, child.permissions, isSuperAdmin)
+        hasAccess(userPermissions, child.permissions, isSuperAdmin),
       );
       return hasChildAccess;
     }
@@ -159,7 +161,7 @@ const MenuSectionComponent = ({
   const hasAccessibleItems = sectionHasAccessibleItems(
     section,
     userPermissions,
-    isSuperAdmin
+    isSuperAdmin,
   );
 
   // Si no tiene acceso a la sección O no tiene items accesibles, no mostrar
@@ -171,7 +173,7 @@ const MenuSectionComponent = ({
   const filteredItems = section.items.filter((item) => {
     if (item.children) {
       return item.children.some((child) =>
-        hasAccess(userPermissions, child.permissions, isSuperAdmin)
+        hasAccess(userPermissions, child.permissions, isSuperAdmin),
       );
     }
     return hasAccess(userPermissions, item.permissions, isSuperAdmin);
@@ -189,7 +191,7 @@ const MenuSectionComponent = ({
         return item.children.some((child) => child.path === currentPath);
       }
       return item.path === currentPath;
-    })
+    }),
   );
 
   // Manage dropdown state for all items with children (both level 2 and level 3)
@@ -204,7 +206,7 @@ const MenuSectionComponent = ({
         // Check if any grandchild is active
         if (child.children) {
           return child.children.some(
-            (grandchild) => grandchild.path === currentPath
+            (grandchild) => grandchild.path === currentPath,
           );
         }
         return false;
@@ -215,7 +217,7 @@ const MenuSectionComponent = ({
       item.children.forEach((child, cidx) => {
         if (child.children) {
           const isGrandchildActive = child.children.some(
-            (grandchild) => grandchild.path === currentPath
+            (grandchild) => grandchild.path === currentPath,
           );
           initialNestedDropdownState[`${idx}-${cidx}`] = isGrandchildActive;
         }
@@ -278,14 +280,14 @@ const MenuSectionComponent = ({
                     hasAccess(
                       userPermissions,
                       grandchild.permissions,
-                      isSuperAdmin
-                    )
+                      isSuperAdmin,
+                    ),
                   );
                 }
                 return hasAccess(
                   userPermissions,
                   child.permissions,
-                  isSuperAdmin
+                  isSuperAdmin,
                 );
               });
 
@@ -299,7 +301,7 @@ const MenuSectionComponent = ({
                 if (child.path === currentPath) return true;
                 if (child.children) {
                   return child.children.some(
-                    (grandchild) => grandchild.path === currentPath
+                    (grandchild) => grandchild.path === currentPath,
                   );
                 }
                 return false;
@@ -346,8 +348,8 @@ const MenuSectionComponent = ({
                               hasAccess(
                                 userPermissions,
                                 grandchild.permissions,
-                                isSuperAdmin
-                              )
+                                isSuperAdmin,
+                              ),
                           );
 
                           if (accessibleGrandchildren.length === 0) {
@@ -359,7 +361,7 @@ const MenuSectionComponent = ({
                             nestedDropdownOpen[nestedKey] || false;
                           const isGrandchildActive =
                             accessibleGrandchildren.some(
-                              (grandchild) => grandchild.path === currentPath
+                              (grandchild) => grandchild.path === currentPath,
                             );
 
                           return (
@@ -420,7 +422,7 @@ const MenuSectionComponent = ({
                                           <span>{grandchild.name}</span>
                                         </Link>
                                       );
-                                    }
+                                    },
                                   )}
                                 </div>
                               )}
@@ -528,15 +530,53 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
       items: [
         {
           name: "Receiving",
-          path: "/inventory?openAddBottle=true",
           icon: FaTruckLoading,
           permissions: [{ action: "read", resource: "inventory" }],
+          children: [
+            {
+              name: "Receiving Liquor",
+              icon: MdOutlineLiquor,
+              path: "/inventory?openAddBottle=true",
+              permissions: [{ action: "read", resource: "inventory" }],
+            },
+            {
+              name: "Receiving Beer",
+              icon: IoMdBeer,
+              path: "/inventory?openAddBottle=true&scanqr=false",
+              permissions: [{ action: "read", resource: "inventory" }],
+            },
+            {
+              name: "Receiving Wine",
+              icon: PiWineFill,
+              path: "/inventory?openAddBottle=true&scanqrWN=false",
+              permissions: [{ action: "read", resource: "inventory" }],
+            },
+          ],
         },
         {
           name: "Transfer or move",
-          path: "/checkout?mode=transfer",
           icon: FaExchangeAlt,
           permissions: [{ action: "read", resource: "inventory" }],
+          children: [
+            {
+              name: "Transfer Liquor",
+              icon: MdOutlineLiquor,
+              path: "/checkout?mode=transfer&scanqr=true",
+              permissions: [{ action: "read", resource: "inventory" }],
+            },
+            {
+              name: "Transfer Beer",
+              icon: IoMdBeer,
+              path: "/checkout?mode=transfer&scanUpcBR=true",
+              permissions: [{ action: "read", resource: "inventory" }],
+            },
+            {
+              name: "Transfer Wine",
+              icon: PiWineFill,
+              path: "/checkout?mode=transfer&scanUpcWN=true",
+              permissions: [{ action: "read", resource: "inventory" }],
+            },
+          ],
         },
         {
           name: "Measure",
@@ -546,9 +586,28 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
         },
         {
           name: "Empty",
-          path: "/checkout?mode=empty",
           icon: MdDelete,
           permissions: [{ action: "read", resource: "inventory" }],
+          children: [
+            {
+              name: "Empty Liquor",
+              icon: MdOutlineLiquor,
+              path: "/checkout?mode=empty&scanqr=true",
+              permissions: [{ action: "read", resource: "inventory" }],
+            },
+            {
+              name: "Empty Beer",
+              icon: IoMdBeer,
+              path: "/checkout?mode=empty&scanUpcBR=true",
+              permissions: [{ action: "read", resource: "inventory" }],
+            },
+            {
+              name: "Empty Wine",
+              icon: PiWineFill,
+              path: "/checkout?mode=empty&scanUpcWN=true",
+              permissions: [{ action: "read", resource: "inventory" }],
+            },
+          ],
         },
         {
           name: "Courtesy",
@@ -735,7 +794,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
     const hasItems = sectionHasAccessibleItems(
       section,
       userPermissions,
-      isSuperAdmin
+      isSuperAdmin,
     );
     return hasItems;
   });
@@ -780,7 +839,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
           {hasAccess(
             userPermissions,
             dashboardItem.permissions,
-            isSuperAdmin
+            isSuperAdmin,
           ) && (
             <Link
               to={dashboardItem.path}

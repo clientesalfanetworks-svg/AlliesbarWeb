@@ -57,6 +57,7 @@ export default function Inventory() {
   );
   const [showAbandonConfirm, setShowAbandonConfirm] = useState(false);
   const [inventoryToAbandon, setInventoryToAbandon] = useState<number | null>(null);
+  const [showQrButton, setShowQrButton] = useState(true); // Estado para controlar la visibilidad del botón QR
 
   // Usar un ref para evitar cargas duplicadas
   const initialLoadDone = useRef(false);
@@ -79,6 +80,7 @@ export default function Inventory() {
     setModalStep(null);
     setSelectedBottleId(null);
     setDetailsData(null);
+    setShowQrButton(true); // Resetear al cerrar
     fetchPaginatedInventories();
   };
 
@@ -183,11 +185,19 @@ export default function Inventory() {
   useEffect(() => {
     const searchParams = new URLSearchParams(location.search);
     if (searchParams.get("openAddBottle") === "true") {
-      handleOpenAddModal();
-
-      // Opcional: Limpiar el parámetro de la URL después de abrir el modal
+      // Leer el parámetro scanqr o scanqrWN
+      const scanQrParam = searchParams.get("scanqr");
+      const scanQrWNParam = searchParams.get("scanqrWN");
+      // Mostrar QR solo si ambos parámetros son null o true
+      const shouldShowQr = (scanQrParam === null || scanQrParam === "true") && 
+                           (scanQrWNParam === null || scanQrWNParam === "true");
+      setShowQrButton(shouldShowQr);
+      
+      // Limpiar el parámetro de la URL ANTES de abrir el modal para evitar bucles
       const newSearchParams = new URLSearchParams(location.search);
       newSearchParams.delete("openAddBottle");
+      newSearchParams.delete("scanqr");
+      newSearchParams.delete("scanqrWN");
       const newSearch = newSearchParams.toString();
       const newPath = newSearch
         ? `${location.pathname}?${newSearch}`
@@ -195,7 +205,15 @@ export default function Inventory() {
 
       // Reemplazar la URL sin el parámetro, sin añadir una nueva entrada al historial
       window.history.replaceState({}, "", newPath);
+      
+      // Abrir el modal después de limpiar la URL
+      handleOpenAddModal();
     }
+  }, [location.search]); // Solo location.search como dependencia
+
+  // Efecto separado para manejar filtros de Dashboard
+  useEffect(() => {
+    const searchParams = new URLSearchParams(location.search);
 
     // Manejar filtro de estación desde el Dashboard
     if (searchParams.get("mode") === "station-filter") {
@@ -674,6 +692,7 @@ export default function Inventory() {
               setModalStep("details");
             }}
             stations={stations.map((s) => ({ id: s.id!, name: s.type }))}
+            showQrButton={showQrButton}
           />
         )}
         {isAddModalOpen && modalStep === "details" && selectedBottleId && (
