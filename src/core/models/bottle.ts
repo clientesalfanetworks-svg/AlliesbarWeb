@@ -88,6 +88,7 @@ export enum CategoryBottleClient {
   CLERICOT = "CLERICOT",
   CARAJILLO = "CARAJILLO",
   SUPPLIES = "SUPPLIES",
+  LIQUOR="LIQUOR",
 }
 
 export const bottleContainers: Record<string, string> = {
@@ -132,18 +133,23 @@ export const bottleTypes: Record<string, string> = {
 };
 
 export const bottleCategories: Record<string, string> = {
+  [CategoryBottleClient.WINE]: "Wine",
+  [CategoryBottleClient.BEER]: "Beer",
+  [CategoryBottleClient.SUPPLIES]: "Supplies",
+  [CategoryBottleClient.LIQUOR]: "Liquor",
+};
+
+export const bottleTypeCategories: Record<string, string> = {
+  [CategoryBottleClient.RUM]: "Rum",
+  [CategoryBottleClient.VODKA]: "Vodka",
   [CategoryBottleClient.WHISKEY]: "Whiskey",
   [CategoryBottleClient.WHISKY]: "Whisky",
-  [CategoryBottleClient.VODKA]: "Vodka",
-  [CategoryBottleClient.RUM]: "Rum",
   [CategoryBottleClient.TEQUILA]: "Tequila",
   [CategoryBottleClient.MEZCAL]: "Mezcal",
   [CategoryBottleClient.GIN]: "Gin",
   [CategoryBottleClient.AGUARDIENTE]: "Aguardiente",
   [CategoryBottleClient.BRANDY]: "Brandy",
   [CategoryBottleClient.COGNAC]: "Cognac",
-  [CategoryBottleClient.WINE]: "Wine",
-  [CategoryBottleClient.BEER]: "Beer",
   [CategoryBottleClient.CIDER]: "Cider",
   [CategoryBottleClient.SAKE]: "Sake",
   [CategoryBottleClient.MEAD]: "Mead",
@@ -164,13 +170,10 @@ export const bottleCategories: Record<string, string> = {
   [CategoryBottleClient.PULQUE]: "Pulque",
   [CategoryBottleClient.BOURBON]: "Bourbon",
   [CategoryBottleClient.MOONSHINE]: "Moonshine",
-  [CategoryBottleClient.CACHAÇA]: "Cachaça",
   [CategoryBottleClient.FERNET]: "Fernet",
   [CategoryBottleClient.CLERICOT]: "Clericot",
   [CategoryBottleClient.CARAJILLO]: "Carajillo",
-  [CategoryBottleClient.SUPPLIES]: "Supplies",
-
-};
+}
 
 export const bottleColors: Record<string, string> = {
   [ColorClient.BLACK]: "Black",

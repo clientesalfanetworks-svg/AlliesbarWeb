@@ -96,6 +96,7 @@ function App() {
                       Feature.STATION,
                       Feature.BOTTLES_CLIENT,
                       Feature.SUPPLIERS,
+                      Feature.PQR
                     ]}
                   >
                     <Inventory />

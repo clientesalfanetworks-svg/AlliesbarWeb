@@ -1,5 +1,5 @@
 import { FaCheck, FaTrash, FaWineBottle, FaCheckDouble, FaEye } from "react-icons/fa";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useBottleClient } from "@/context/BottleClientContext";
 import BottlePreviewModal from "./BottlePreviewModal";
 
@@ -28,6 +28,7 @@ interface Props {
   onCancelLoad: (index: number) => void;
   onConfirmAll: () => void; // Nueva función
   loading?: boolean;
+  selectedIndex?: number | null; // Índice de la botella seleccionada
 }
 
 export default function PendingLoadsModal({
@@ -40,10 +41,12 @@ export default function PendingLoadsModal({
   onCancelLoad,
   onConfirmAll,
   loading = false,
+  selectedIndex = null,
 }: Props) {
   const { getPaginatedBottles } = useBottleClient();
   const [bottleDataMap, setBottleDataMap] = useState<Record<string, BottleData>>({});
   const [previewBottle, setPreviewBottle] = useState<{ photo: string; name: string } | null>(null);
+  const selectedBottleRef = useRef<HTMLDivElement>(null);
 
   // Cargar información de las botellas
   useEffect(() => {
@@ -78,6 +81,30 @@ export default function PendingLoadsModal({
 
     loadBottleData();
   }, [open, pendingLoads, getPaginatedBottles]);
+
+  // Scroll a la botella seleccionada cuando se abre el modal
+  useEffect(() => {
+    if (open && selectedIndex !== null && selectedBottleRef.current) {
+      setTimeout(() => {
+        selectedBottleRef.current?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'center',
+        });
+      }, 100);
+    }
+  }, [open, selectedIndex]);
+
+  // Scroll a la botella seleccionada cuando se abre el modal
+  useEffect(() => {
+    if (open && selectedIndex !== null && selectedBottleRef.current) {
+      setTimeout(() => {
+        selectedBottleRef.current?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'center',
+        });
+      }, 100);
+    }
+  }, [open, selectedIndex]);
 
   if (!open) return null;
 
@@ -139,17 +166,33 @@ export default function PendingLoadsModal({
 
               {pendingLoads.map((load, index) => {
                 const bottleData = bottleDataMap[load.id_bottle];
+                const isSelected = selectedIndex === index;
                 
                 return (
                 <div
                   key={index}
-                  className="border border-gray-200 rounded-lg p-4 bg-gray-50 hover:bg-gray-100 transition-colors"
+                  ref={isSelected ? selectedBottleRef : null}
+                  className={`border rounded-lg p-4 transition-all ${
+                    isSelected 
+                      ? 'bg-amber-100 border-amber-500 border-2 shadow-lg' 
+                      : 'bg-gray-50 border-gray-200 hover:bg-gray-100'
+                  }`}
                 >
                   <div className="flex justify-between items-start mb-4">
                     <div className="flex items-center gap-3">
-                      <span className="bg-amber-100 text-amber-800 px-3 py-1 rounded-full text-sm font-medium">
+                      <span className={`px-3 py-1 rounded-full text-sm font-medium ${
+                        isSelected 
+                          ? 'bg-amber-600 text-white' 
+                          : 'bg-amber-100 text-amber-800'
+                      }`}>
                         Bottle #{index + 1}
                       </span>
+                      
+                      {isSelected && (
+                        <span className="text-xs font-medium text-amber-700 bg-amber-200 px-2 py-1 rounded-full">
+                          Selected
+                        </span>
+                      )}
                       
                       {/* Preview button si hay foto */}
                       {bottleData?.photo && (

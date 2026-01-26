@@ -5,6 +5,7 @@ import {
   FaWineBottle,
   FaEye,
   FaPlus,
+  FaBarcode,
 } from "react-icons/fa";
 import AddBottleDetailsModal from "../inventory/AddBottleDetailsModal";
 import { Toast } from "@/components/ui/Toast";
@@ -20,6 +21,7 @@ import PrintLabelsModal from "./PrintLabelsModal";
 import PendingLoadsModal from "./PendingLoadsModal";
 import UpcScanner from "../labels/UpcScannerModal";
 import BottlePreviewModal from "./BottlePreviewModal";
+import UpcLookupModal from "../labels/UpcLookupModal";
 
 interface AddBottleModalProps {
   open: boolean;
@@ -96,6 +98,10 @@ export function AddBottleModal({
   const [pendingLoads, setPendingLoads] = React.useState<any[]>([]);
   const [showPendingModal, setShowPendingModal] = React.useState(false);
   const [confirmingLoad, setConfirmingLoad] = React.useState(false);
+  const [selectedPendingIndex, setSelectedPendingIndex] = React.useState<number | null>(null);
+  
+  // Estado para el modal de UPC
+  const [showUpcModal, setShowUpcModal] = React.useState(false);
 
   // Estados existentes para modal de impresión
   const [printModalOpen, setPrintModalOpen] = React.useState(false);
@@ -121,6 +127,7 @@ export function AddBottleModal({
       ...confirmationData,
       id_supplier: selectedSupplierId,
       invoice_number: invoiceNumber,
+      name: bottleName, // Agregar el nombre de la botella
     };
 
     setPendingLoads(prev => [...prev, currentLoad]);
@@ -356,7 +363,7 @@ export function AddBottleModal({
   };
 
   if (!open && !showSuccess) return null;
-
+console.log(pendingLoads)
   return (
     <>
       {/* Photo Preview Modal */}
@@ -380,10 +387,26 @@ export function AddBottleModal({
         onResult={handlePhotoScanResult}
       />
       
+      {/* UPC Lookup Modal */}
+      <UpcLookupModal
+        open={showUpcModal}
+        onClose={() => setShowUpcModal(false)}
+        onSuccess={() => {
+          setShowUpcModal(false);
+          setShowSuccess(true);
+        }}
+        onError={(message) => {
+          console.error("UPC lookup error:", message);
+        }}
+      />
+      
       {/* Pending Loads Modal */}
       <PendingLoadsModal
         open={showPendingModal}
-        onClose={() => setShowPendingModal(false)}
+        onClose={() => {
+          setShowPendingModal(false);
+          setSelectedPendingIndex(null);
+        }}
         pendingLoads={pendingLoads}
         stations={stations}
         suppliers={suppliers}
@@ -391,6 +414,7 @@ export function AddBottleModal({
         onCancelLoad={handleCancelLoad}
         onConfirmAll={handleConfirmAllPendingLoads}
         loading={confirmingLoad || labelsLoading}
+        selectedIndex={selectedPendingIndex}
       />
 
       {open && (
@@ -413,7 +437,10 @@ export function AddBottleModal({
                 Add Bottle to Inventory
                 {pendingLoads.length > 0 && (
                   <button
-                    onClick={() => setShowPendingModal(true)}
+                    onClick={() => {
+                      setSelectedPendingIndex(null);
+                      setShowPendingModal(true);
+                    }}
                     className="ml-2 bg-amber-500 hover:bg-amber-600 text-navy-700 px-2 py-1 rounded-full text-xs font-bold transition-colors"
                   >
                     {pendingLoads.length} pending
@@ -524,6 +551,21 @@ export function AddBottleModal({
                     showStationAlert={showStationAlert}
                   />
 
+                  {/* New UPC Button */}
+                  <div className="border-l-4 border-[#092360] pl-3 mb-4">
+                    <h4 className="font-semibold text-[#092360] text-sm mb-2">
+                      Can't find the bottle?
+                    </h4>
+                    <button
+                      type="button"
+                      onClick={() => setShowUpcModal(true)}
+                      className="w-full bg-amber-600 hover:bg-amber-700 text-white font-medium py-2 px-4 rounded-lg shadow-sm flex items-center justify-center transition-colors"
+                    >
+                      <FaBarcode className="mr-2" />
+                      Search New UPC
+                    </button>
+                  </div>
+
                   <div className="space-y-4">
                     <BottleMethodButtons
                       mode={mode}
@@ -589,30 +631,65 @@ export function AddBottleModal({
                   {/* Mostrar resumen de cargas pendientes si existen */}
                   {pendingLoads.length > 0 && (
                     <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-4">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <h5 className="font-medium text-amber-800">
-                            {pendingLoads.length} bottle(s) pending
-                          </h5>
-                          <p className="text-sm text-amber-700">
-                            Click to view and manage pending bottles
-                          </p>
-                        </div>
+                      <div className="flex items-center justify-between mb-3">
+                        <h5 className="font-medium text-amber-800">
+                          {pendingLoads.length} bottle(s) pending
+                        </h5>
                         <button
-                          onClick={() => setShowPendingModal(true)}
+                          onClick={() => {
+                            setSelectedPendingIndex(null);
+                            setShowPendingModal(true);
+                          }}
                           className="bg-amber-600 hover:bg-amber-700 text-white px-3 py-2 rounded-lg text-sm flex items-center transition-colors"
                         >
                           <FaEye className="mr-1" />
-                          View Details
+                          View All
                         </button>
+                      </div>
+                      
+                      {/* Scrollable list of pending bottles */}
+                      <div className="max-h-40 overflow-y-auto space-y-2 pr-2" style={{
+                        scrollbarWidth: "thin",
+                        scrollbarColor: "#d97706 #fef3c7",
+                      }}>
+                        {pendingLoads.map((load, index) => (
+                          <div
+                            key={index}
+                            className="bg-white border border-amber-300 rounded-lg p-3 flex items-center justify-between hover:bg-amber-100 transition-colors"
+                          >
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-medium text-gray-800 truncate">
+                                {load.name|| `Bottle ${load.id_bottle}`}
+                              </p>
+                              <p className="text-xs text-gray-600">
+                                ID: {load.id_bottle} • Qty: {load.quantity}
+                              </p>
+                            </div>
+                            <button
+                              onClick={() => {
+                                setSelectedPendingIndex(index);
+                                setShowPendingModal(true);
+                              }}
+                              className="ml-2 text-amber-600 hover:text-amber-800 hover:bg-amber-200 p-2 rounded-full transition-colors flex-shrink-0"
+                              title="View details"
+                            >
+                              <FaEye size={16} />
+                            </button>
+                          </div>
+                        ))}
                       </div>
                     </div>
                   )}
 
                   {/* Detalles de la carga actual */}
                   <div className="bg-gray-50 rounded-lg p-4">
-                    <div className="text-sm text-gray-600 mb-3 font-medium">Current Load:</div>
                     <div className="grid grid-cols-1 gap-2 text-sm">
+                      <div className="flex justify-between">
+                        <span className="font-medium text-gray-600">Bottle:</span>
+                        <span className="text-gray-900">
+                          {bottleName || selectedBottleId}
+                        </span>
+                      </div>
                       <div className="flex justify-between">
                         <span className="font-medium text-gray-600">Supplier:</span>
                         <span className="text-gray-900">

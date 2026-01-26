@@ -19,7 +19,7 @@ import {
 } from "react-icons/fi";
 import { useInventories } from "@/context/InventoryContext";
 import ImageView from "../ui/ImageView";
-import { bottleTypes } from "@/core/models/bottle";
+import { bottleTypeCategories } from "@/core/models/bottle";
 import BottleLiquiImage from "../ui/bottleLiquidImage";
 
 interface Props {
@@ -248,7 +248,7 @@ const InventoryDetailsModal = ({ inventory, onClose }: Props) => {
                     <div className="flex justify-between">
                       <span className="text-gray-500">Type:</span>
                       <span className="font-medium">
-                        {bottleTypes[inv.bottle.type]}
+                        {bottleTypeCategories[inv.bottle.category]}
                       </span>
                     </div>
                     <div className="flex justify-between">

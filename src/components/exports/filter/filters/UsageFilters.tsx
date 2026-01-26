@@ -1,7 +1,7 @@
 import React from "react";
 import type { BaseFilterProps } from "../types/filterTypes";
 import type { Station } from "@/core/models/station";
-import { bottleTypes } from "@/core/models/bottle";
+import { bottleTypeCategories } from "@/core/models/bottle";
 
 interface UsageFiltersProps extends BaseFilterProps {
   startDate?: string;
@@ -107,7 +107,7 @@ export const UsageFilters: React.FC<UsageFiltersProps> = ({
             className="w-full px-3 py-2 border border-gray-300 text-black rounded-md focus:outline-none focus:ring-2 focus:ring-accent"
           >
             <option value="">All Categories</option>
-            {Object.entries(bottleTypes).map(([key, label]) => (
+            {Object.entries(bottleTypeCategories).map(([key, label]) => (
               <option key={key} value={key}>
                 {label}
               </option>
