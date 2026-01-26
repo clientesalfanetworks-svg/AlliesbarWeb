@@ -1,6 +1,6 @@
 import React from "react";
 import { FaTimes } from "react-icons/fa";
-import { bottleCategories, bottleTypes, StatusCount } from "@/core/models/bottle";
+import { bottleCategories, bottleTypeCategories, StatusCount } from "@/core/models/bottle";
 import type { BaseFilterProps } from "../types/filterTypes";
 
 export const InventoryFilters: React.FC<BaseFilterProps> = ({
@@ -41,12 +41,12 @@ export const InventoryFilters: React.FC<BaseFilterProps> = ({
         </label>
         <select
           className="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-accent focus:border-accent block w-full p-2.5"
-          value={currentFilters.type || ""}
-          onChange={(e) => onFilterChange({ type: e.target.value || undefined })}
+          value={currentFilters.category || ""}
+          onChange={(e) => onFilterChange({ category: e.target.value || undefined })}
           disabled={isLoading}
         >
           <option value="">All Types</option>
-          {Object.entries(bottleTypes).map(([key, label]) => (
+          {Object.entries(bottleTypeCategories).map(([key, label]) => (
             <option key={key} value={key}>
               {label}
             </option>

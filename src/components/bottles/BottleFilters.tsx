@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { FaFilter, FaTimes } from "react-icons/fa";
 import Search from "../ui/Search";
-import type { FilterClientBottle, TypeBottleClient, CategoryBottleClient, ColorClient } from "@/core/models/bottle";
-import { bottleTypes, bottleCategories, bottleColors } from "@/core/models/bottle";
+import type { FilterClientBottle, CategoryBottleClient, ColorClient } from "@/core/models/bottle";
+import { bottleTypeCategories, bottleCategories, bottleColors } from "@/core/models/bottle";
 
 interface BottleFiltersProps {
   initialFilters?: Partial<FilterClientBottle>;
@@ -30,7 +30,7 @@ export default function BottleFilters({ initialFilters, onApply, onReset }: Bott
     const payload: Partial<FilterClientBottle> = {};
     if (search.trim()) payload.search = search.trim();
     if (brand.trim()) payload.brand = brand.trim();
-    if (type) payload.type = (type as TypeBottleClient) || undefined;
+    if (type) payload.category = (type as CategoryBottleClient) || undefined;
     if (category) payload.category = (category as CategoryBottleClient) || undefined;
     if (color) payload.color = (color as ColorClient) || undefined;
     onApply(payload);
@@ -106,7 +106,7 @@ export default function BottleFilters({ initialFilters, onApply, onReset }: Bott
                 className="w-full p-3 border border-gray-300 rounded-lg"
               >
                 <option value="">All Types</option>
-                {Object.entries(bottleTypes).map(([key, label]) => (
+                {Object.entries(bottleTypeCategories).map(([key, label]) => (
                   <option key={key} value={key}>
                     {label}
                   </option>

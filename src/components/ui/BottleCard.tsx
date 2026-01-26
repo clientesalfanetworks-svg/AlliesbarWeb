@@ -1,4 +1,4 @@
-import { bottleTypes, type Bottle } from "@/core/models/bottle";
+import { bottleTypeCategories, type Bottle } from "@/core/models/bottle";
 import { useState } from "react";
 import { FaTag, FaBarcode } from "react-icons/fa";
 import { MdLiquor } from "react-icons/md";
@@ -70,7 +70,7 @@ export default function BottleCard({ bottle, onClick }: BottleCardProps) {
         {/* Type & Volume */}
         <div className="flex items-center justify-between mb-2 sm:mb-3">
           <span className="text-xs sm:text-sm text-secondary font-medium truncate flex-1 mr-2">
-            {type ? bottleTypes[type] : "Unknown Type"}
+            {category ? bottleTypeCategories[category] : "Unknown Type"}
           </span>
           <div className="flex items-center text-xs text-secondary whitespace-nowrap">
             <MdLiquor className="mr-1" />

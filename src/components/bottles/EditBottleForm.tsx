@@ -6,7 +6,7 @@ import {
   bottleCategories,
   bottleColors,
   bottleContainers,
-  bottleTypes,
+  bottleTypeCategories,
 } from "@/core/models/bottle";
 import { COUNTRIES } from "@/data/countries";
 import { FormField } from "@/components/ui/FormField";
@@ -260,7 +260,7 @@ const EditBottleForm: React.FC<EditBottleFormProps> = ({
 
   if (!isOpen) return null;
 
-  const typeOptions = Object.entries(bottleTypes).map(([key, value]) => ({
+  const typeOptions = Object.entries(bottleTypeCategories).map(([key, value]) => ({
     value: key,
     label: value,
   }));
@@ -343,9 +343,9 @@ const EditBottleForm: React.FC<EditBottleFormProps> = ({
                 />
                 <FormField label="Type" required>
                   <Select
-                    name="type"
-                    value={form.watch("type")}
-                    onChange={(e) => form.setValue("type", e.target.value)}
+                    name="category"
+                    value={form.watch("category")}
+                    onChange={(e) => form.setValue("category", e.target.value)}
                     options={typeOptions}
                     required
                   />
