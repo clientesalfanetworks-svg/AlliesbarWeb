@@ -28,12 +28,14 @@ interface AddBottleModalProps {
   onClose: () => void;
   onBottleSelected?: (bottleId: string) => void;
   stations: any[];
+  showQrButton?: boolean; // Nueva prop para controlar la visibilidad del botón QR
 }
 
 export function AddBottleModal({
   open,
   onClose,
   stations,
+  showQrButton = true, // Por defecto mostrar el botón QR
 }: AddBottleModalProps) {
   const {
     mode,
@@ -573,6 +575,7 @@ console.log(pendingLoads)
                       handlePhotoClick={handlePhotoClick}
                       handleManualClick={handleManualClick}
                       canProceedToBottleSelection={canProceedToBottleSelection}
+                      showQrButton={showQrButton}
                     />
 
                     {mode === "manual" && (
