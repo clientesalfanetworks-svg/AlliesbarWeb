@@ -44,7 +44,7 @@ const bottleCreateSchema = z.object({
   cost: z.number().min(0, "Cost cannot be negative"),
   retailPrice: z.number().min(0, "Retail price cannot be negative"),
   barcode: z.string().optional(),
-  photo: z.string().url().optional().or(z.literal("")),
+  photo: z.string().optional(),
   container: z.string().optional(),
   QRCode: z.string().optional(),
   productionDate: z.string().optional(),
@@ -139,12 +139,8 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({
       setSelectedFile(null);
       const fileInput = document.getElementById("photo") as HTMLInputElement | null;
       if (fileInput) fileInput.value = "";
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen]);
-
-  useEffect(() => {
-    if (initialValues) {
+    } else if (isOpen && initialValues) {
+      // Mover la lógica de reset AQUÍ, cuando se abre el modal
       form.reset({
         name: initialValues.name ?? "",
         brand: initialValues.brand ?? "",
@@ -165,8 +161,14 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({
           ? initialValues.productionDate.split("T")[0]
           : new Date().toISOString().split("T")[0],
       });
+
+      // Si hay foto existente, mostrarla
+      if (initialValues.photo && !selectedFile) {
+        setImagePreview(initialValues.photo);
+      }
     }
-  }, [initialValues, form]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, initialValues?.id]);
 
   const handleCountryChange =
     (field: "countryOfOrigin" | "manufacture") => (value: string) => {
