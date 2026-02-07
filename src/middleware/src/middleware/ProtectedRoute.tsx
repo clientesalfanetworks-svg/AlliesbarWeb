@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { authService } from "@/services/auth";
+import { usePhysicalInventoriesOptional } from "@/context/PhysicalInventoryContext";
 
 // Componente de carga mientras verificamos la autenticación
 const LoadingScreen = () => (
@@ -28,6 +29,9 @@ const ProtectedRoute = ({ allowedRoles }: ProtectedRouteProps) => {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
   const [userRole, setUserRole] = useState<string | null>(null);
   const location = useLocation();
+  const physicalInventoryContext = usePhysicalInventoriesOptional();
+  const requiresPhysicalInventory = physicalInventoryContext?.requiresPhysicalInventory || false;
+  const isInitializing = physicalInventoryContext?.initializing ?? false;
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -61,8 +65,9 @@ const ProtectedRoute = ({ allowedRoles }: ProtectedRouteProps) => {
     checkAuth();
   }, []);
 
-  // Mientras verificamos, mostramos pantalla de carga
-  if (isAuthenticated === null) {
+  // Mientras verificamos autenticación, mostramos pantalla de carga
+  // Solo esperamos initializing si el contexto está disponible
+  if (isAuthenticated === null || (physicalInventoryContext && isInitializing)) {
     return <LoadingScreen />;
   }
 
@@ -71,6 +76,11 @@ const ProtectedRoute = ({ allowedRoles }: ProtectedRouteProps) => {
   
 
     return <Navigate to="/" state={{ from: location }} replace />;
+  }
+
+  // If requires physical inventory and not already on that page, redirect
+  if (requiresPhysicalInventory && location.pathname !== "/physical-inventory") {
+    return <Navigate to="/physical-inventory" replace />;
   }
 
   // Si hay roles permitidos y el usuario no tiene uno de ellos

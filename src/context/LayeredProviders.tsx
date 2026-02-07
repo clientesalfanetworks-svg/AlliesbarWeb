@@ -17,6 +17,7 @@ import { SuppliersProvider } from "./SupplierContext";
 import { SuppliesProvider } from "./SuppliesContext";
 import { CocktailProvider } from "./CocktailContext";
 import { PointSaleProvider } from "./PointSaleContext";
+import { PhysicalInventoryProvider } from "./PhysicalInventoryContext";
 
 export enum Feature {
   SENSOR = "sensor",
@@ -37,6 +38,7 @@ export enum Feature {
   SUPPLIES = "supplies",
   COCKTAIL = "cocktail",
   POINT_SALE = "point_sale",
+  PHYSICAL_INVENTORY = "physical_inventory",
 }
 
 type FeatureType = Feature;
@@ -118,6 +120,9 @@ export function LayeredProviders({
         break;
       case Feature.POINT_SALE:
         content = <PointSaleProvider>{content}</PointSaleProvider>;
+        break;
+      case Feature.PHYSICAL_INVENTORY:
+        content = <PhysicalInventoryProvider>{content}</PhysicalInventoryProvider>;
         break;
       default:
         console.error(`¡Feature desconocida: ${feature}!`);

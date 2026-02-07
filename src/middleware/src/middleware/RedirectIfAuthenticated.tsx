@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
 import { authService } from '@/services/auth';
+import { usePhysicalInventoriesOptional } from '@/context/PhysicalInventoryContext';
 
 // Componente de carga mientras verificamos la autenticación
 const LoadingScreen = () => (
@@ -20,6 +21,9 @@ const LoadingScreen = () => (
  */
 const RedirectIfAuthenticated = () => {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+  const physicalInventoryContext = usePhysicalInventoriesOptional();
+  const requiresPhysicalInventory = physicalInventoryContext?.requiresPhysicalInventory || false;
+  const isInitializing = physicalInventoryContext?.initializing ?? false; // Cambiar a false por defecto
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -37,13 +41,19 @@ const RedirectIfAuthenticated = () => {
     checkAuth();
   }, []);
 
-  // Mientras verificamos, mostramos pantalla de carga
-  if (isAuthenticated === null) {
+  // Mientras verificamos autenticación, mostramos pantalla de carga
+  // Solo esperamos initializing si el contexto está disponible
+  if (isAuthenticated === null || (physicalInventoryContext && isInitializing)) {
     return <LoadingScreen />;
   }
 
-  // Si está autenticado, redirigir al dashboard
+  // Si está autenticado, redirigir según el estado de physical inventory
   if (isAuthenticated) {
+    // Si requiere physical inventory, redirigir allí
+    if (requiresPhysicalInventory) {
+      return <Navigate to="/physical-inventory" replace />;
+    }
+    // Si no, redirigir al dashboard
     return <Navigate to="/dashboard" replace />;
   }
 

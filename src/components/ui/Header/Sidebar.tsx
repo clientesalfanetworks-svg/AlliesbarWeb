@@ -30,9 +30,10 @@ import type { IconType } from "react-icons";
 import { useUser } from "@/hooks/useUser";
 import { GrShieldSecurity } from "react-icons/gr";
 import type { Permission } from "@/core/models/permission";
-import { MdAssistant, MdDelete, MdOutlineLiquor } from "react-icons/md";
+import { MdAssistant, MdDelete, MdOutlineInventory2, MdOutlineLiquor } from "react-icons/md";
 import { PiWineFill } from "react-icons/pi";
 import { IoMdBeer } from "react-icons/io";
+import { usePhysicalInventoriesOptional } from "@/context/PhysicalInventoryContext";
 
 // Definir interfaces para los tipos
 interface MenuItem {
@@ -144,12 +145,14 @@ const MenuSectionComponent = ({
   userPermissions,
   isSuperAdmin,
   onClose,
+  requiresPhysicalInventory,
 }: {
   section: MenuSection;
   currentPath: string;
   userPermissions: Permission[];
   isSuperAdmin?: boolean;
   onClose: () => void;
+  requiresPhysicalInventory: boolean;
 }) => {
   // Verificar si la sección tiene permisos explícitos y si el usuario los tiene
   const sectionHasPermissions = section.permissions.length > 0;
@@ -501,6 +504,8 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
   const location = useLocation();
   const currentPath = location.pathname;
   const { user, loading } = useUser();
+  const physicalInventoryContext = usePhysicalInventoriesOptional();
+  const requiresPhysicalInventory = physicalInventoryContext?.requiresPhysicalInventory || false;
 
   const userPermissions = useMemo(() => {
     const permissions =
@@ -840,7 +845,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
             userPermissions,
             dashboardItem.permissions,
             isSuperAdmin,
-          ) && (
+          ) && !requiresPhysicalInventory && (
             <Link
               to={dashboardItem.path}
               onClick={onClose}
@@ -860,26 +865,51 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
               <span className="font-medium">{dashboardItem.name}</span>
             </Link>
           )}
-          {filteredSections.map((section, index) => (
-            <MenuSectionComponent
-              key={index}
-              section={section}
-              currentPath={currentPath}
-              userPermissions={userPermissions}
-              isSuperAdmin={isSuperAdmin}
-              onClose={onClose}
-            />
-          ))}
-
-          {/* Technical Assistance - always at the end */}
           <Link
-            to="/assistance"
+            to="/physical-inventory"
             onClick={onClose}
-            className="flex items-center px-4 py-2.5 rounded-lg transition-all text-white/90 hover:bg-primary-600 hover:text-white mt-6"
+            className={`flex items-center px-4 py-2.5 rounded-lg transition-all mb-4 ${
+              currentPath === "/physical-inventory"
+                ? "bg-amber-500 text-white shadow-md transform scale-[1.02]"
+                : "text-white/90 hover:bg-primary-600 hover:text-white hover:shadow"
+            }`}
           >
-            <MdAssistant className="mr-3 text-amber-400" />
-            <span className="font-medium">Technical Assistance</span>
+            <MdOutlineInventory2
+              className={`mr-3 ${
+                currentPath === "/physical-inventory"
+                  ? "text-white"
+                  : "text-amber-400"
+              }`}
+            />
+            <span className="font-medium">Physical Inventory</span>
           </Link>
+
+          {/* Si requiresPhysicalInventory está activo, solo mostrar Physical Inventory */}
+          {!requiresPhysicalInventory && (
+            <>
+              {filteredSections.map((section, index) => (
+                <MenuSectionComponent
+                  key={index}
+                  section={section}
+                  currentPath={currentPath}
+                  userPermissions={userPermissions}
+                  isSuperAdmin={isSuperAdmin}
+                  onClose={onClose}
+                  requiresPhysicalInventory={requiresPhysicalInventory}
+                />
+              ))}
+
+              {/* Technical Assistance - always at the end */}
+              <Link
+                to="/assistance"
+                onClick={onClose}
+                className="flex items-center px-4 py-2.5 rounded-lg transition-all text-white/90 hover:bg-primary-600 hover:text-white mt-6"
+              >
+                <MdAssistant className="mr-3 text-amber-400" />
+                <span className="font-medium">Technical Assistance</span>
+              </Link>
+            </>
+          )}
         </div>
       </aside>
     </>
