@@ -8,6 +8,7 @@ import ImageView from "@/components/ui/ImageView";
 import QrScannerModal from "@/components/ui/QrScanner";
 import UpcScannerModal from "@/components/labels/UpcScannerModal";
 import UpcLookupModal from "@/components/labels/UpcLookupModal";
+import PhysicalInventoryPendingLoadsModal from "@/components/inventory/PhysicalInventoryPendingLoadsModal";
 
 interface PhysicalInventoryFormModalProps {
   open: boolean;
@@ -57,6 +58,7 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
   const [photoScannerOpen, setPhotoScannerOpen] = useState(false);
   const [showUpcModal, setShowUpcModal] = useState(false);
   const [showCostField, setShowCostField] = useState(true); // Show cost by default, hide if no existing entries
+  const [selectedPendingIndex, setSelectedPendingIndex] = useState<number | null>(null);
   const modalContentRef = useRef<HTMLDivElement>(null);
   const fetchPaginatedRef = useRef(fetchPaginatedPhysicalInventories);
   const totalSteps = 2;
@@ -175,6 +177,7 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
     };
     
     setPendingLoads(prev => [...prev, newPendingLoad]);
+    setSelectedPendingIndex(pendingLoads.length); // Set as selected the new one
     resetForm();
     setCurrentStep(1);
     setBottleSearchTerm("");
@@ -182,8 +185,10 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
   };
 
   const handleSaveAll = async () => {
-    // Save current form first
-    await handleSubmit();
+    // Save current form first if it has data
+    if (formData.id_bottle && formData.quantity) {
+      await handleSubmit();
+    }
     
     // Then save all pending loads
     for (const load of pendingLoads) {
@@ -196,7 +201,24 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
     }
     
     setPendingLoads([]);
+    setSelectedPendingIndex(null);
     handleClose();
+  };
+
+  const handleConfirmAllPending = async () => {
+    // Save all pending loads
+    for (const load of pendingLoads) {
+      updateField("date", load.date);
+      updateField("time", load.time);
+      updateField("quantity", load.quantity);
+      updateField("id_bottle", load.id_bottle);
+      updateField("cost", load.cost);
+      await handleSubmit();
+    }
+    
+    setPendingLoads([]);
+    setSelectedPendingIndex(null);
+    setShowPendingModal(false);
   };
 
   const handleConfirmSinglePending = async (index: number) => {
@@ -210,12 +232,16 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
     const success = await handleSubmit();
     if (success) {
       setPendingLoads(prev => prev.filter((_, i) => i !== index));
-      setShowPendingModal(false);
+      setSelectedPendingIndex(null);
+      if (pendingLoads.length === 1) {
+        setShowPendingModal(false);
+      }
     }
   };
 
   const handleRemovePending = (index: number) => {
     setPendingLoads(prev => prev.filter((_, i) => i !== index));
+    setSelectedPendingIndex(null);
   };
 
   const handleClose = () => {
@@ -224,6 +250,7 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
     setBottleSearchTerm("");
     setCurrentStep(1);
     setPendingLoads([]);
+    setSelectedPendingIndex(null);
     setShowCostField(true); // Reset to default
     onClose();
   };
@@ -351,65 +378,16 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
       )}
 
       {/* Pending Loads Modal */}
-      {showPendingModal && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50">
-          <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl mx-4 max-h-[90vh] flex flex-col">
-            <div className="bg-[#092360] rounded-t-lg px-4 py-3 flex justify-between items-center text-white">
-              <h3 className="text-lg font-bold flex items-center">
-                <FaWineBottle className="mr-2" />
-                Pending Loads ({pendingLoads.length})
-              </h3>
-              <button onClick={() => setShowPendingModal(false)} className="text-white hover:text-gray-200">
-                <FaTimes size={20} />
-              </button>
-            </div>
-            <div className="overflow-y-auto p-6 flex-grow">
-              <div className="space-y-3">
-                {pendingLoads.map((load, index) => (
-                  <div key={index} className="border border-gray-200 rounded-lg p-4 hover:border-[#092360] transition-colors">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-3">
-                        {load.bottlePhoto && (
-                          <ImageView
-                            src={load.bottlePhoto}
-                            alt={load.bottleName || "Bottle"}
-                            className="h-12 w-12 rounded-full object-cover"
-                            isBottle
-                          />
-                        )}
-                        <div>
-                          <p className="font-semibold text-gray-900">{load.bottleName || `Bottle ${load.id_bottle}`}</p>
-                          <p className="text-sm text-gray-500">Quantity: {load.quantity}</p>
-                        </div>
-                      </div>
-                      <div className="flex gap-2">
-                        <button
-                          onClick={() => handleConfirmSinglePending(index)}
-                          className="px-3 py-1 bg-green-600 text-white rounded hover:bg-green-700 text-sm"
-                          disabled={isSubmitting}
-                        >
-                          Save
-                        </button>
-                        <button
-                          onClick={() => handleRemovePending(index)}
-                          className="px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700 text-sm"
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2 text-sm text-gray-600 mt-2">
-                      <div>Date: {load.date}</div>
-                      <div>Time: {load.time}</div>
-                      {load.cost && <div className="col-span-2">Cost: ${load.cost.toFixed(2)}</div>}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <PhysicalInventoryPendingLoadsModal
+        open={showPendingModal}
+        onClose={() => setShowPendingModal(false)}
+        pendingLoads={pendingLoads}
+        onConfirmLoad={handleConfirmSinglePending}
+        onCancelLoad={handleRemovePending}
+        onConfirmAll={handleConfirmAllPending}
+        loading={isSubmitting}
+        selectedIndex={selectedPendingIndex}
+      />
 
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
         <div className="bg-white rounded-lg shadow-2xl w-full max-w-md mx-4 max-h-[90vh] flex flex-col">
