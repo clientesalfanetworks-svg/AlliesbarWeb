@@ -70,4 +70,6 @@ export interface PaginatedPhysicalInventoryResponse {
   total: number;
   page: number;
   limit: number;
+  totalQuantity?: number;
+  totalCost?: number;
 }

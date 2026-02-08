@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { FaTimes, FaSave, FaSpinner, FaPlus, FaArrowRight, FaArrowLeft, FaWineBottle, FaEye, FaQrcode, FaCamera, FaBarcode } from "react-icons/fa";
 import { usePhysicalInventory } from "@/hooks/usePhysicalInventory";
 import { useBottleClient } from "@/context/BottleClientContext";
+import { usePhysicalInventories } from "@/context/PhysicalInventoryContext";
 import type { PhysicalInventory } from "@/core/models/physicalInventory";
 import ImageView from "@/components/ui/ImageView";
 import QrScannerModal from "@/components/ui/QrScanner";
@@ -44,6 +45,7 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
   } = usePhysicalInventory();
 
   const { getPaginatedBottles} = useBottleClient();
+  const { fetchPaginatedPhysicalInventories } = usePhysicalInventories();
   const [bottles, setBottles] = useState<any[]>([]);
   const [bottleSearchTerm, setBottleSearchTerm] = useState("");
   const [currentStep, setCurrentStep] = useState(1);
@@ -54,8 +56,15 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
   const [qrScannerOpen, setQrScannerOpen] = useState(false);
   const [photoScannerOpen, setPhotoScannerOpen] = useState(false);
   const [showUpcModal, setShowUpcModal] = useState(false);
+  const [showCostField, setShowCostField] = useState(true); // Show cost by default, hide if no existing entries
   const modalContentRef = useRef<HTMLDivElement>(null);
+  const fetchPaginatedRef = useRef(fetchPaginatedPhysicalInventories);
   const totalSteps = 2;
+
+  // Update ref when function changes
+  useEffect(() => {
+    fetchPaginatedRef.current = fetchPaginatedPhysicalInventories;
+  }, [fetchPaginatedPhysicalInventories]);
 
   // Load bottles on mount
   useEffect(() => {
@@ -71,9 +80,11 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
     if (open && editingInventory) {
       loadPhysicalInventory(editingInventory.id);
       setCurrentStep(2); // Go directly to step 2 for editing
+      setShowCostField(true); // Always show cost field when editing
     } else if (open && !editingInventory) {
       resetForm();
       setCurrentStep(1);
+      setShowCostField(true); // Default to showing on open
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, editingInventory?.id]); // Only depend on open and editingInventory.id, not the functions
@@ -94,6 +105,31 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
 
     return () => clearTimeout(timer);
   }, [bottleSearchTerm, open, getPaginatedBottles]);
+
+  // Check if bottle has existing entries to determine if cost field should be shown
+  useEffect(() => {
+    if (!open || !formData.id_bottle || editingInventory) return;
+
+    const checkExistingEntries = async () => {
+      try {
+        const response = await fetchPaginatedRef.current({
+          id_bottle: formData.id_bottle ?? undefined,
+          activatePaginated: true,
+          page: 1,
+          limit: 10,
+        });
+        
+        // Show cost field ONLY if there are NO existing entries (first time entry for this bottle)
+        setShowCostField(!response.items || response.items.length === 0);
+      } catch (error) {
+        console.error("Error checking existing entries:", error);
+        // On error, default to showing the cost field
+        setShowCostField(true);
+      }
+    };
+
+    checkExistingEntries();
+  }, [formData.id_bottle, open, editingInventory]);
 
   // Filter bottles - bottles array already filtered by server when searching
   const filteredBottles = bottles;
@@ -142,6 +178,7 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
     resetForm();
     setCurrentStep(1);
     setBottleSearchTerm("");
+    setShowCostField(true); // Reset for next entry
   };
 
   const handleSaveAll = async () => {
@@ -187,6 +224,7 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
     setBottleSearchTerm("");
     setCurrentStep(1);
     setPendingLoads([]);
+    setShowCostField(true); // Reset to default
     onClose();
   };
 
@@ -638,27 +676,29 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
                   )}
                 </div>
 
-                {/* Cost Field (Optional) */}
-                <div>
-                  <label htmlFor="cost" className="block text-sm font-medium text-gray-700 mb-1">
-                    Cost (Optional)
-                  </label>
-                  <input
-                    type="number"
-                    id="cost"
-                    min="0"
-                    step="0.01"
-                    value={formData.cost || ""}
-                    onChange={(e) => updateField("cost", e.target.value ? Number(e.target.value) : undefined)}
-                    className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#092360] focus:border-transparent ${
-                      validationErrors.cost ? "border-red-500" : "border-gray-300"
-                    }`}
-                    disabled={isSubmitting}
-                  />
-                  {validationErrors.cost && (
-                    <p className="mt-1 text-sm text-red-500">{validationErrors.cost}</p>
-                  )}
-                </div>
+                {/* Cost Field (Optional) - Only show if there are existing entries for this bottle or when editing */}
+                {(showCostField || editingInventory) && (
+                  <div>
+                    <label htmlFor="cost" className="block text-sm font-medium text-gray-700 mb-1">
+                      Cost (Optional)
+                    </label>
+                    <input
+                      type="number"
+                      id="cost"
+                      min="0"
+                      step="0.01"
+                      value={formData.cost || ""}
+                      onChange={(e) => updateField("cost", e.target.value ? Number(e.target.value) : undefined)}
+                      className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#092360] focus:border-transparent ${
+                        validationErrors.cost ? "border-red-500" : "border-gray-300"
+                      }`}
+                      disabled={isSubmitting}
+                    />
+                    {validationErrors.cost && (
+                      <p className="mt-1 text-sm text-red-500">{validationErrors.cost}</p>
+                    )}
+                  </div>
+                )}
 
                 {/* Action Buttons for Multiple Entries */}
                 {!editingInventory && (

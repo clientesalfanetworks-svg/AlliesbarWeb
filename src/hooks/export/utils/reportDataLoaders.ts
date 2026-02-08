@@ -7,7 +7,8 @@ export interface DataLoaderDependencies {
   refreshCatalog: (params: any) => Promise<any>;
   fetchPaginatedPointSales: (filters: any) => Promise<any>;
   fetchPaginatedEvents: (filters: any) => Promise<any>;
-  fetchPaginatedStations: (filters: any) => Promise<any>; // ✅ NUEVO
+  fetchPaginatedStations: (filters: any) => Promise<any>;
+  fetchPaginatedPhysicalInventories: (filters: any) => Promise<any>;
   isSuperAdmin: boolean;
   userClientId?: number;
 }
@@ -26,7 +27,7 @@ export async function loadReportData(
 
   // Auto-añadir clientId para usuarios no-admin
   if (!deps.isSuperAdmin && deps.userClientId &&
-    [ReportType.INVENTORY, ReportType.INCOMING, ReportType.INVOICE, ReportType.USAGE, ReportType.INVENTORY_FLOW].includes(reportType)) {
+    [ReportType.INVENTORY, ReportType.INCOMING, ReportType.INVOICE, ReportType.USAGE, ReportType.INVENTORY_FLOW, ReportType.PHYSICAL_INVENTORY].includes(reportType)) {
     baseFilters.clientId = deps.userClientId;
   }
 
@@ -95,6 +96,15 @@ export async function loadReportData(
       console.log('[INVENTORY FLOW] Loading with filters:', baseFilters);
       await deps.fetchPaginatedInventories(baseFilters);
       console.log('[INVENTORY FLOW] Load completed');
+      break;
+
+    case ReportType.PHYSICAL_INVENTORY:
+      await deps.fetchPaginatedPhysicalInventories({
+        ...filters,
+        activatePaginated: false,
+        page: 1,
+        limit: 9999,
+      });
       break;
   }
 }

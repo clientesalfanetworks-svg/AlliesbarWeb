@@ -10,6 +10,7 @@ import {
   FaCalendarCheck,
   FaServer,
   FaChartBar,
+  FaBoxes,
 } from "react-icons/fa";
 import { ReportType } from "@/hooks/export/useReportsExports";
 
@@ -190,6 +191,25 @@ export const ReportTypeSelector: React.FC<ReportTypeSelectorProps> = ({
                 <h3 className="font-medium">Inventory Flow Report</h3>
                 <p className="text-sm opacity-80">
                   Incoming, empty and available bottles by date and outlet
+                </p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              className={`w-full flex items-center p-4 rounded-lg border ${
+                selectedReport === ReportType.PHYSICAL_INVENTORY
+                  ? "bg-accent text-white border-accent"
+                  : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
+              }`}
+              onClick={() => onReportChange(ReportType.PHYSICAL_INVENTORY)}
+              disabled={isLoading}
+            >
+              <FaBoxes className="text-xl mr-3" />
+              <div className="text-left">
+                <h3 className="font-medium">Physical Inventory</h3>
+                <p className="text-sm opacity-80">
+                  Physical counts of bottles with dates and costs
                 </p>
               </div>
             </button>

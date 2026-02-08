@@ -7,7 +7,8 @@ import { useUser } from '@/hooks/useUser';
 import { useUserData } from '@/hooks/useUserData';
 import { usePointSales } from "@/context/PointSaleContext";
 import { useEvents } from "@/context/EventContext";
-import { useStations } from "@/context/StationContext"; // ✅ NUEVO
+import { useStations } from "@/context/StationContext";
+import { usePhysicalInventories } from "@/context/PhysicalInventoryContext";
 import { exportToExcel as exportToExcelUtil } from '@/lib/utils/reports/excel';
 import { exportToPdf as exportPdfUtil } from '@/lib/utils/reports/pdf';
 import { generateInventoryFlowPdf } from '@/lib/utils/reports/inventoryFlowPdf';
@@ -29,7 +30,8 @@ import {
   createGroupedIncomingData,
   createGroupedInvoiceData,
   createGroupedPointSaleData,
-  createGroupedOutletData
+  createGroupedOutletData,
+  createGroupedPhysicalInventoryData,
 } from './utils/reportGroupers';
 import { shouldShowGroupOption } from './config/reportConfig';
 
@@ -80,6 +82,12 @@ export function useReportExport() {
     stations,
     pagination: stationPagination,
   } = useStations();
+
+  const {
+    fetchPaginatedPhysicalInventories,
+    physicalInventories,
+    pagination: physicalInventoryPagination,
+  } = usePhysicalInventories();
 
   // Estados
   const [selectedReport, setSelectedReport] = useState<ReportType>(
@@ -140,12 +148,17 @@ export function useReportExport() {
         pagination = pointSalePagination || {};
         break;
       case ReportType.EVENT:
+      case ReportType.EVENT:
         items = events || [];
         pagination = eventPagination || {};
         break;
       case ReportType.OUTLET:
         items = stations || [];
         pagination = stationPagination || {};
+        break;
+      case ReportType.PHYSICAL_INVENTORY:
+        items = physicalInventories || [];
+        pagination = physicalInventoryPagination || {};
         break;
     }
 
@@ -170,6 +183,8 @@ export function useReportExport() {
     eventPagination,
     stations,
     stationPagination,
+    physicalInventories,
+    physicalInventoryPagination,
   ]);
 
   // Sincronizar datos cuando cambian los contextos
@@ -236,6 +251,7 @@ export function useReportExport() {
         fetchPaginatedPointSales,
         fetchPaginatedEvents,
         fetchPaginatedStations,
+        fetchPaginatedPhysicalInventories,
         isSuperAdmin,
         userClientId,
       };
@@ -587,6 +603,24 @@ export function useReportExport() {
           { label: "Total Incoming:", value: flowTotals.incoming },
           { label: "Total Empty:", value: flowTotals.empty },
           { label: "Total Available:", value: flowTotals.available }
+        ];
+        break;
+
+      case ReportType.PHYSICAL_INVENTORY:
+        if (reportGroupType === "grouped") {
+          dataToExport = createGroupedPhysicalInventoryData(reportData);
+          reportTitle = "Grouped Physical Inventory Report";
+        } else {
+          dataToExport = mapper(reportData);
+          reportTitle = "Physical Inventory Report";
+        }
+        
+        // Calcular totales
+        const totalQuantity = reportData.reduce((sum, item) => sum + (item.quantity || 0), 0);
+        const totalCost = reportData.reduce((sum, item) => sum + (item.cost || 0), 0);
+        extraHeaderInfo = [
+          { label: "Total Quantity:", value: totalQuantity },
+          { label: "Total Cost:", value: `$${totalCost.toFixed(2)}` }
         ];
         break;
 

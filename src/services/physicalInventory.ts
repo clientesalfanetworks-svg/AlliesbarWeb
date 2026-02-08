@@ -106,14 +106,16 @@ class PhysicalInventoryService {
       }
       
       // Map backend response format to frontend expected format
-      // Backend returns: { items: [], pagination: { totalItems, currentPage, itemsPerPage, ... } }
-      // Frontend expects: { data: [], total: number, page: number, limit: number }
+      // Backend returns: { items: [], pagination: { totalItems, currentPage, itemsPerPage, totalQuantity, totalCost, ... } }
+      // Frontend expects: { data: [], total: number, page: number, limit: number, totalQuantity, totalCost }
       const backendData = response.data;
       const mappedResponse: PaginatedPhysicalInventoryResponse = {
         data: backendData.items || backendData.data || [],
         total: backendData.pagination?.totalItems || backendData.total || 0,
         page: backendData.pagination?.currentPage || backendData.page || 1,
         limit: backendData.pagination?.itemsPerPage || backendData.limit || 10,
+        totalQuantity: backendData.pagination?.totalQuantity || 0,
+        totalCost: backendData.pagination?.totalCost || 0,
       };
       
       return mappedResponse;

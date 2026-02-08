@@ -19,6 +19,8 @@ export interface PhysicalInventoryFilters extends FilterPhysicalInventory {
 interface PhysicalInventoryContextType {
   physicalInventories: PhysicalInventory[];
   pagination: PaginationState;
+  totalQuantity: number;
+  totalCost: number;
   loading: boolean;
   error: string | null;
   successMessage: string | null;
@@ -67,6 +69,8 @@ export function PhysicalInventoryProvider({
     checkout: 0,
     others: 0,
   });
+  const [totalQuantity, setTotalQuantity] = useState<number>(0);
+  const [totalCost, setTotalCost] = useState<number>(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -241,6 +245,10 @@ export function PhysicalInventoryProvider({
         const currentPage = response.page || filtersToUse.page || 1;
         const totalPages = totalItems === 0 ? 0 : Math.ceil(totalItems / limit);
 
+        // Set totals from response
+        setTotalQuantity(response.totalQuantity || 0);
+        setTotalCost(response.totalCost || 0);
+
         // When totalItems is 0, disable all navigation and block app access
         const newPagination: PaginationState = {
           totalItems,
@@ -309,6 +317,8 @@ export function PhysicalInventoryProvider({
   const value: PhysicalInventoryContextType = {
     physicalInventories,
     pagination,
+    totalQuantity,
+    totalCost,
     loading,
     error,
     successMessage,

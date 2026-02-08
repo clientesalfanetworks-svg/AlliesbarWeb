@@ -16,6 +16,8 @@ export default function PhysicalInventory() {
   const {
     physicalInventories,
     pagination,
+    totalQuantity,
+    totalCost,
     loading,
     error,
     successMessage,
@@ -347,6 +349,23 @@ export default function PhysicalInventory() {
           />
         }
       />
+
+      {/* Totals Info Bar */}
+      {physicalInventories.length > 0 && (
+        <div className="mb-4 px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg flex items-center justify-between">
+          <span className="text-sm text-gray-600">
+            Showing {physicalInventories.length} of {pagination.totalItems} records
+          </span>
+          <div className="flex gap-4 text-sm">
+            <span className="text-gray-600">
+              Total Quantity: <span className="font-semibold text-gray-900">{totalQuantity}</span>
+            </span>
+            <span className="text-gray-600">
+              Total Cost: <span className="font-semibold text-gray-900">${totalCost.toFixed(2)}</span>
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* Data Table */}
       <DataTable

@@ -297,3 +297,66 @@ export function createGroupedOutletData(outletData: any[]) {
 
     return { groups };
 }
+
+export function createGroupedPhysicalInventoryData(physicalInventoryData: any[]) {
+    const groupedByDate: Record<string, any[]> = {};
+
+    physicalInventoryData.forEach(item => {
+        const dateKey = formatDate(item.date);
+        if (!groupedByDate[dateKey]) {
+            groupedByDate[dateKey] = [];
+        }
+        groupedByDate[dateKey].push(item);
+    });
+
+    const groups = Object.entries(groupedByDate).map(([dateKey, items]) => {
+        const groupedByBottleId: Record<string, {
+            totalQuantity: number;
+            totalCost: number;
+            representative: any;
+        }> = {};
+
+        items.forEach(item => {
+            const bottleId = item.bottle?.id || item.id_bottle;
+            if (!bottleId) return;
+
+            const key = bottleId.toString();
+            const quantity = parseInt(item.quantity?.toString() || '0');
+            const cost = parseFloat(item.cost?.toString() || '0');
+
+            if (!groupedByBottleId[key]) {
+                groupedByBottleId[key] = {
+                    totalQuantity: quantity,
+                    totalCost: cost,
+                    representative: item
+                };
+            } else {
+                groupedByBottleId[key].totalQuantity += quantity;
+                groupedByBottleId[key].totalCost += cost;
+            }
+        });
+
+        const groupItems = Object.entries(groupedByBottleId).map(([bottleId, group]) => ({
+            "Bottle ID": bottleId,
+            "Name": group.representative.bottle?.name || "N/A",
+            "Brand": group.representative.bottle?.brand || "N/A",
+            "Category": group.representative.bottle?.category || "N/A",
+            "Type": group.representative.bottle?.type || "N/A",
+            "Total Quantity": group.totalQuantity,
+            "Total Cost": `$${group.totalCost.toFixed(2)}`,
+        }));
+
+        const totalQuantity = Object.entries(groupedByBottleId).reduce((sum, [, group]) => sum + group.totalQuantity, 0);
+        const totalCost = Object.entries(groupedByBottleId).reduce((sum, [, group]) => sum + group.totalCost, 0);
+
+        return {
+            header: dateKey,
+            count: items.length,
+            total_quantity: totalQuantity,
+            total_cost: totalCost,
+            items: groupItems
+        };
+    });
+
+    return { groups };
+}
