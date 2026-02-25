@@ -1,9 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
-import { FaTimes, FaSave, FaSpinner, FaPlus, FaArrowRight, FaArrowLeft, FaWineBottle, FaEye, FaQrcode, FaCamera, FaBarcode } from "react-icons/fa";
+import { FaTimes, FaSave, FaSpinner, FaPlus, FaArrowRight, FaArrowLeft, FaWineBottle, FaEye, FaQrcode, FaCamera, FaBarcode, FaCheckCircle } from "react-icons/fa";
 import { usePhysicalInventory } from "@/hooks/usePhysicalInventory";
 import { useBottleClient } from "@/context/BottleClientContext";
-import { usePhysicalInventories } from "@/context/PhysicalInventoryContext";
-import type { PhysicalInventory } from "@/core/models/physicalInventory";
+import { useStations } from "@/context/StationContext";
 import ImageView from "@/components/ui/ImageView";
 import QrScannerModal from "@/components/ui/QrScanner";
 import UpcScannerModal from "@/components/labels/UpcScannerModal";
@@ -14,7 +13,6 @@ interface PhysicalInventoryFormModalProps {
   open: boolean;
   onClose: () => void;
   onSuccess?: () => void;
-  editingInventory?: PhysicalInventory | null;
 }
 
 interface PendingLoad {
@@ -31,24 +29,24 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
   open,
   onClose,
   onSuccess,
-  editingInventory,
 }) => {
   const {
     formData,
     validationErrors,
     isSubmitting,
     updateField,
+    setDetails,
     resetForm,
-    loadPhysicalInventory,
     handleCreate,
-    handleUpdate,
     clearMessages,
   } = usePhysicalInventory();
 
-  const { getPaginatedBottles} = useBottleClient();
-  const { fetchPaginatedPhysicalInventories } = usePhysicalInventories();
+  const { getPaginatedBottles } = useBottleClient();
+  const { stations, fetchStations } = useStations();
   const [bottles, setBottles] = useState<any[]>([]);
   const [bottleSearchTerm, setBottleSearchTerm] = useState("");
+  const [stationSearchTerm, setStationSearchTerm] = useState("");
+  const [selectedStationId, setSelectedStationId] = useState<number | null>(null);
   const [currentStep, setCurrentStep] = useState(1);
   const [pendingLoads, setPendingLoads] = useState<PendingLoad[]>([]);
   const [showPhotoPreview, setShowPhotoPreview] = useState(false);
@@ -57,39 +55,42 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
   const [qrScannerOpen, setQrScannerOpen] = useState(false);
   const [photoScannerOpen, setPhotoScannerOpen] = useState(false);
   const [showUpcModal, setShowUpcModal] = useState(false);
-  const [showCostField, setShowCostField] = useState(true); // Show cost by default, hide if no existing entries
   const [selectedPendingIndex, setSelectedPendingIndex] = useState<number | null>(null);
+  
+  // Current entry fields
+  const [currentBottleId, setCurrentBottleId] = useState<number | null>(null);
+  const [currentQuantity, setCurrentQuantity] = useState<number>(0);
+  const [currentCost, setCurrentCost] = useState<number | undefined>(undefined);
+  
   const modalContentRef = useRef<HTMLDivElement>(null);
-  const fetchPaginatedRef = useRef(fetchPaginatedPhysicalInventories);
   const totalSteps = 2;
 
-  // Update ref when function changes
-  useEffect(() => {
-    fetchPaginatedRef.current = fetchPaginatedPhysicalInventories;
-  }, [fetchPaginatedPhysicalInventories]);
-
-  // Load bottles on mount
+  // Load bottles and stations on mount
   useEffect(() => {
     if (open) {
       getPaginatedBottles({ page: 1, limit: 50 })
         .then(resp => setBottles(Array.isArray(resp.items) ? resp.items : []))
         .catch(err => console.error("Error loading bottles:", err));
-    }
-  }, [open, getPaginatedBottles]);
-
-  // Load editing data if provided
-  useEffect(() => {
-    if (open && editingInventory) {
-      loadPhysicalInventory(editingInventory.id);
-      setCurrentStep(2); // Go directly to step 2 for editing
-      setShowCostField(true); // Always show cost field when editing
-    } else if (open && !editingInventory) {
-      resetForm();
-      setCurrentStep(1);
-      setShowCostField(true); // Default to showing on open
+      
+      fetchStations().catch(err => console.error("Error loading stations:", err));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, editingInventory?.id]); // Only depend on open and editingInventory.id, not the functions
+  }, [open]);
+
+  // Reset form when opening
+  useEffect(() => {
+    if (open) {
+      resetForm();
+      setCurrentStep(1);
+      setPendingLoads([]);
+      setCurrentBottleId(null);
+      setCurrentQuantity(0);
+      setCurrentCost(undefined);
+      setSelectedStationId(null);
+      setStationSearchTerm("");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   // Search bottles with debounce
   useEffect(() => {
@@ -108,38 +109,11 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
     return () => clearTimeout(timer);
   }, [bottleSearchTerm, open, getPaginatedBottles]);
 
-  // Check if bottle has existing entries to determine if cost field should be shown
-  useEffect(() => {
-    if (!open || !formData.id_bottle || editingInventory) return;
-
-    const checkExistingEntries = async () => {
-      try {
-        const response = await fetchPaginatedRef.current({
-          id_bottle: formData.id_bottle ?? undefined,
-          activatePaginated: true,
-          page: 1,
-          limit: 10,
-        });
-        
-        // Show cost field ONLY if there are NO existing entries (first time entry for this bottle)
-        setShowCostField(!response.items || response.items.length === 0);
-      } catch (error) {
-        console.error("Error checking existing entries:", error);
-        // On error, default to showing the cost field
-        setShowCostField(true);
-      }
-    };
-
-    checkExistingEntries();
-  }, [formData.id_bottle, open, editingInventory]);
-
-  // Filter bottles - bottles array already filtered by server when searching
   const filteredBottles = bottles;
 
   // Handle bottle selection with auto-advance
   const handleBottleSelectAndAdvance = (bottleId: number) => {
-    updateField("id_bottle", bottleId);
-    // Auto-advance to next step after selection like QR/UPC scanning
+    setCurrentBottleId(bottleId);
     setTimeout(() => {
       if (currentStep === 1) {
         setCurrentStep(2);
@@ -147,96 +121,85 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
     }, 300);
   };
 
-  const handleSubmit = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-
-    let success = false;
-    if (editingInventory) {
-      success = await handleUpdate(editingInventory.id);
-    } else {
-      success = await handleCreate();
-    }
-
-    if (success && onSuccess) {
-      onSuccess();
-    }
-    
-    return success;
-  };
-
   const handleAddAnother = () => {
-    const selectedBottle = bottles.find(b => b.id === formData.id_bottle);
+    if (!currentBottleId || currentQuantity <= 0) return;
+
+    const selectedBottle = bottles.find(b => b.id === currentBottleId);
     const newPendingLoad: PendingLoad = {
       date: formData.date,
       time: formData.time,
-      quantity: formData.quantity,
-      id_bottle: formData.id_bottle!,
-      cost: formData.cost,
+      quantity: currentQuantity,
+      id_bottle: currentBottleId,
+      cost: currentCost,
       bottleName: selectedBottle?.name,
       bottlePhoto: selectedBottle?.photo,
     };
     
     setPendingLoads(prev => [...prev, newPendingLoad]);
-    setSelectedPendingIndex(pendingLoads.length); // Set as selected the new one
-    resetForm();
+    setSelectedPendingIndex(pendingLoads.length);
+    
+    // Reset current entry
+    setCurrentBottleId(null);
+    setCurrentQuantity(0);
+    setCurrentCost(undefined);
     setCurrentStep(1);
     setBottleSearchTerm("");
-    setShowCostField(true); // Reset for next entry
   };
 
   const handleSaveAll = async () => {
-    // Save current form first if it has data
-    if (formData.id_bottle && formData.quantity) {
-      await handleSubmit();
+    // Build final list including current entry
+    let finalLoads = [...pendingLoads];
+    
+    // Add current entry if valid
+    if (currentBottleId && currentQuantity > 0) {
+      const selectedBottle = bottles.find(b => b.id === currentBottleId);
+      const newLoad: PendingLoad = {
+        date: formData.date,
+        time: formData.time,
+        quantity: currentQuantity,
+        id_bottle: currentBottleId,
+        cost: currentCost,
+        bottleName: selectedBottle?.name,
+        bottlePhoto: selectedBottle?.photo,
+      };
+      finalLoads = [...finalLoads, newLoad];
     }
     
-    // Then save all pending loads
-    for (const load of pendingLoads) {
-      updateField("date", load.date);
-      updateField("time", load.time);
-      updateField("quantity", load.quantity);
-      updateField("id_bottle", load.id_bottle);
-      updateField("cost", load.cost);
-      await handleSubmit();
-    }
+    if (finalLoads.length === 0) return;
     
-    setPendingLoads([]);
-    setSelectedPendingIndex(null);
-    handleClose();
+    // Convert to details array and submit directly
+    const details = finalLoads.map(load => ({
+      id_bottle: load.id_bottle,
+      quantity: load.quantity,
+      cost: load.cost,
+    }));
+
+    // Set id_station if selected (null/undefined means all stations)
+    if (selectedStationId !== null) {
+      updateField("id_station", selectedStationId);
+    }
+
+    // Set details synchronously before calling create
+    setDetails(details);
+    
+    // Small delay to ensure state is updated
+    await new Promise(resolve => setTimeout(resolve, 50));
+
+    const success = await handleCreate();
+
+    if (success) {
+      if (onSuccess) onSuccess();
+      handleClose();
+    }
   };
 
-  const handleConfirmAllPending = async () => {
-    // Save all pending loads
-    for (const load of pendingLoads) {
-      updateField("date", load.date);
-      updateField("time", load.time);
-      updateField("quantity", load.quantity);
-      updateField("id_bottle", load.id_bottle);
-      updateField("cost", load.cost);
-      await handleSubmit();
-    }
-    
-    setPendingLoads([]);
-    setSelectedPendingIndex(null);
+  const handleConfirmAllPending = () => {
     setShowPendingModal(false);
   };
 
-  const handleConfirmSinglePending = async (index: number) => {
-    const load = pendingLoads[index];
-    updateField("date", load.date);
-    updateField("time", load.time);
-    updateField("quantity", load.quantity);
-    updateField("id_bottle", load.id_bottle);
-    updateField("cost", load.cost);
-    
-    const success = await handleSubmit();
-    if (success) {
-      setPendingLoads(prev => prev.filter((_, i) => i !== index));
-      setSelectedPendingIndex(null);
-      if (pendingLoads.length === 1) {
-        setShowPendingModal(false);
-      }
-    }
+  const handleConfirmSinglePending = (index: number) => {
+    setSelectedPendingIndex(index);
+    setShowPendingModal(false);
   };
 
   const handleRemovePending = (index: number) => {
@@ -251,7 +214,9 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
     setCurrentStep(1);
     setPendingLoads([]);
     setSelectedPendingIndex(null);
-    setShowCostField(true); // Reset to default
+    setCurrentBottleId(null);
+    setCurrentQuantity(0);
+    setCurrentCost(undefined);
     onClose();
   };
 
@@ -280,8 +245,6 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
       if (response.items && response.items.length > 0) {
         const bottle = response.items[0];
         handleBottleSelectAndAdvance(bottle.id!);
-      } else {
-        console.log("Bottle not found with barcode:", barcode);
       }
     } catch (error) {
       console.error("Error searching bottle by barcode:", error);
@@ -305,8 +268,6 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
       if (response.items && response.items.length > 0) {
         const bottle = response.items[0];
         handleBottleSelectAndAdvance(bottle.id!);
-      } else {
-        console.log("Bottle not found with barcode:", barcode);
       }
     } catch (error) {
       console.error("Error searching bottle by barcode:", error);
@@ -317,7 +278,7 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
     setPhotoScannerOpen(false);
   };
 
-  const selectedBottle = bottles.find(b => b.id === formData.id_bottle);
+  const selectedBottle = bottles.find(b => b.id === currentBottleId);
 
   if (!open) return null;
 
@@ -343,7 +304,6 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
         onClose={() => setShowUpcModal(false)}
         onSuccess={() => {
           setShowUpcModal(false);
-          // Refresh bottles list after adding new bottle
           getPaginatedBottles({ page: 1, limit: 50 })
             .then(resp => setBottles(Array.isArray(resp.items) ? resp.items : []))
             .catch(err => console.error("Error loading bottles:", err));
@@ -391,11 +351,11 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
 
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
         <div className="bg-white rounded-lg shadow-2xl w-full max-w-md mx-4 max-h-[90vh] flex flex-col">
-          {/* Header */}
-          <div className="bg-[#092360] rounded-t-lg px-4 py-3 flex justify-between items-center text-white">
+          {/* Header with Baseline Badge */}
+          <div className="bg-[#092360] rounded-t-lg px-4 py-3 flex justify-between items-center text-white relative">
             <h3 className="text-lg font-bold flex items-center">
               <FaWineBottle className="mr-2" />
-              {editingInventory ? "Edit Physical Inventory" : "Physical Inventory Count"}
+              Physical Inventory Count
               {pendingLoads.length > 0 && (
                 <button
                   onClick={() => setShowPendingModal(true)}
@@ -406,6 +366,21 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
               )}
             </h3>
             <div className="flex items-center gap-2">
+              {/* Baseline Badge/Toggle in Corner */}
+              <div className="flex items-center bg-white/10 rounded-lg px-2 py-1 mr-2">
+                <input
+                  type="checkbox"
+                  id="is_baseline_header"
+                  checked={formData.is_baseline}
+                  onChange={(e) => updateField("is_baseline", e.target.checked)}
+                  className="h-4 w-4 text-green-600 focus:ring-green-500 border-gray-300 rounded mr-2"
+                  disabled={isSubmitting}
+                />
+                <label htmlFor="is_baseline_header" className="text-sm font-medium cursor-pointer flex items-center">
+                  {formData.is_baseline && <FaCheckCircle className="mr-1 text-green-400" />}
+                  Baseline
+                </label>
+              </div>
               {selectedBottle?.photo && (
                 <button
                   onClick={() => {
@@ -429,9 +404,8 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
           </div>
 
           {/* Step Indicator */}
-          {!editingInventory && (
-            <div className="px-6 pt-4 pb-0 bg-white border-b border-gray-100">
-              <div className="flex items-center justify-between mb-4">
+          <div className="px-6 pt-4 pb-0 bg-white border-b border-gray-100">
+            <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center">
                   <span className={`w-8 h-8 rounded-full flex items-center justify-center ${currentStep >= 1 ? "bg-[#092360] text-white" : "bg-gray-200 text-gray-600"}`}>
                     1
@@ -443,16 +417,15 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
                     2
                   </span>
                 </div>
-                <div className="text-sm text-gray-500 font-medium">
-                  Step {currentStep} of {totalSteps}
-                </div>
+              <div className="text-sm text-gray-500 font-medium">
+                Step {currentStep} of {totalSteps}
               </div>
             </div>
-          )}
+          </div>
 
           {/* Content */}
           <div ref={modalContentRef} className="flex-1 overflow-y-auto p-6" style={{ scrollbarWidth: "thin", scrollbarColor: "#cbd5e0 #f7fafc" }}>
-            {/* Step 1: Select Bottle and Basic Info */}
+            {/* Step 1: Select Bottle */}
             {currentStep === 1 && (
               <div className="space-y-4">
                 <div className="border-l-4 border-[#092360] pl-3 mb-4">
@@ -492,7 +465,7 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
                   </button>
                 </div>
 
-                {/* Bottle Search and Select */}
+                {/* Bottle Search */}
                 <div>
                   <label htmlFor="bottle-search" className="block text-sm font-medium text-gray-700 mb-1">
                     Search Bottle <span className="text-red-500">*</span>
@@ -516,7 +489,7 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
                           key={bottle.id}
                           onClick={() => handleBottleSelectAndAdvance(bottle.id!)}
                           className={`p-3 cursor-pointer hover:bg-gray-50 border-b border-gray-100 last:border-b-0 transition-colors ${
-                            formData.id_bottle === bottle.id ? "bg-blue-50 border-l-4 border-l-[#092360]" : ""
+                            currentBottleId === bottle.id ? "bg-blue-50 border-l-4 border-l-[#092360]" : ""
                           }`}
                         >
                           <div className="flex items-center gap-3">
@@ -535,7 +508,7 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
                                 {bottle.barcode && ` • ${bottle.barcode}`}
                               </p>
                             </div>
-                            {formData.id_bottle === bottle.id && (
+                            {currentBottleId === bottle.id && (
                               <div className="flex-shrink-0">
                                 <div className="w-5 h-5 bg-[#092360] rounded-full flex items-center justify-center">
                                   <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
@@ -553,9 +526,6 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
                       </div>
                     )}
                   </div>
-                  {validationErrors.id_bottle && (
-                    <p className="mt-1 text-sm text-red-500">{validationErrors.id_bottle}</p>
-                  )}
                 </div>
               </div>
             )}
@@ -635,70 +605,145 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
                   )}
                 </div>
 
+                {/* Station Selector */}
+                <div>
+                  <label htmlFor="station-search" className="block text-sm font-medium text-gray-700 mb-1">
+                    Station (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    id="station-search"
+                    value={stationSearchTerm}
+                    onChange={(e) => setStationSearchTerm(e.target.value)}
+                    placeholder="Search station or leave empty for all..."
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#092360] focus:border-transparent mb-2"
+                    disabled={isSubmitting}
+                  />
+                  <div className="max-h-40 overflow-y-auto border border-gray-200 rounded-lg">
+                    {/* All Stations Option */}
+                    <div
+                      onClick={() => {
+                        setSelectedStationId(null);
+                        setStationSearchTerm("All Stations");
+                      }}
+                      className={`p-2 cursor-pointer hover:bg-gray-50 border-b border-gray-100 transition-colors ${
+                        selectedStationId === null ? "bg-blue-50 border-l-4 border-l-[#092360]" : ""
+                      }`}
+                    >
+                      <p className="font-medium text-gray-900">All Stations</p>
+                      <p className="text-xs text-gray-500">No station filter</p>
+                    </div>
+                    {/* Filtered Stations */}
+                    {stations
+                      .filter(station => 
+                        !stationSearchTerm || 
+                        stationSearchTerm === "All Stations" ||
+                        station.type.toLowerCase().includes(stationSearchTerm.toLowerCase())
+                      )
+                      .map((station) => (
+                        <div
+                          key={station.id}
+                          onClick={() => {
+                            setSelectedStationId(station.id);
+                            setStationSearchTerm(station.type);
+                          }}
+                          className={`p-2 cursor-pointer hover:bg-gray-50 border-b border-gray-100 last:border-b-0 transition-colors ${
+                            selectedStationId === station.id ? "bg-blue-50 border-l-4 border-l-[#092360]" : ""
+                          }`}
+                        >
+                          <p className="font-medium text-gray-900">{station.type}</p>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+
                 {/* Quantity Field */}
                 <div>
                   <label htmlFor="quantity" className="block text-sm font-medium text-gray-700 mb-1">
                     Quantity <span className="text-red-500">*</span>
                   </label>
                   <input
+                    type="number"
                     id="quantity"
-                    value={formData.quantity}
-                    onChange={(e) => updateField("quantity", Number(e.target.value))}
-                    className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#092360] focus:border-transparent ${
-                      validationErrors.quantity ? "border-red-500" : "border-gray-300"
-                    }`}
+                    min="0"
+                    value={currentQuantity}
+                    onChange={(e) => setCurrentQuantity(Number(e.target.value))}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#092360] focus:border-transparent"
                     disabled={isSubmitting}
                   />
-                  {validationErrors.quantity && (
-                    <p className="mt-1 text-sm text-red-500">{validationErrors.quantity}</p>
-                  )}
                 </div>
 
-                {/* Cost Field (Optional) - Only show if there are existing entries for this bottle or when editing */}
-                {(showCostField || editingInventory) && (
-                  <div>
-                    <label htmlFor="cost" className="block text-sm font-medium text-gray-700 mb-1">
-                      Cost (Optional)
-                    </label>
-                    <input
-                      type="number"
-                      id="cost"
-                      min="0"
-                      step="0.01"
-                      value={formData.cost || ""}
-                      onChange={(e) => updateField("cost", e.target.value ? Number(e.target.value) : undefined)}
-                      className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#092360] focus:border-transparent ${
-                        validationErrors.cost ? "border-red-500" : "border-gray-300"
-                      }`}
-                      disabled={isSubmitting}
-                    />
-                    {validationErrors.cost && (
-                      <p className="mt-1 text-sm text-red-500">{validationErrors.cost}</p>
-                    )}
+                {/* Cost Field (Optional) */}
+                <div>
+                  <label htmlFor="cost" className="block text-sm font-medium text-gray-700 mb-1">
+                    Cost (Optional)
+                  </label>
+                  <input
+                    type="number"
+                    id="cost"
+                    min="0"
+                    step="0.01"
+                    value={currentCost || ""}
+                    onChange={(e) => setCurrentCost(e.target.value ? Number(e.target.value) : undefined)}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#092360] focus:border-transparent"
+                    disabled={isSubmitting}
+                  />
+                </div>
+
+                {/* Pending Loads List */}
+                {pendingLoads.length > 0 && (
+                  <div className="bg-blue-50 rounded-lg p-3 space-y-2">
+                    <h5 className="text-sm font-semibold text-gray-700 mb-2">Pending Items ({pendingLoads.length})</h5>
+                    <div className="space-y-1 max-h-32 overflow-y-auto">
+                      {pendingLoads.map((load, index) => (
+                        <div key={index} className="flex items-center justify-between bg-white rounded p-2 text-xs">
+                          <div className="flex items-center gap-2 flex-1 min-w-0">
+                            {load.bottlePhoto && (
+                              <ImageView
+                                src={load.bottlePhoto}
+                                alt={load.bottleName || "Bottle"}
+                                className="h-8 w-8 rounded object-cover flex-shrink-0"
+                                isBottle
+                              />
+                            )}
+                            <div className="flex-1 min-w-0">
+                              <p className="font-medium text-gray-900 truncate">{load.bottleName}</p>
+                              <p className="text-gray-500">Qty: {load.quantity} {load.cost ? `• $${load.cost.toFixed(2)}` : ""}</p>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleRemovePending(index)}
+                            className="text-red-600 hover:text-red-800 p-1"
+                            title="Remove"
+                          >
+                            <FaTimes />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 )}
 
-                {/* Action Buttons for Multiple Entries */}
-                {!editingInventory && (
-                  <div className="space-y-3 pt-4">
-                    <button
-                      type="button"
-                      onClick={handleAddAnother}
-                      disabled={isSubmitting || !formData.id_bottle}
-                      className="w-full bg-amber-600 hover:bg-amber-700 text-white font-medium py-2 px-6 rounded-lg shadow-sm flex items-center justify-center transition-colors disabled:bg-amber-600/50 disabled:cursor-not-allowed"
-                    >
-                      <FaPlus className="mr-2" />
-                      Add Another Count
-                    </button>
-                  </div>
-                )}
+                {/* Action Buttons */}
+                <div className="space-y-3 pt-4">
+                  <button
+                    type="button"
+                    onClick={handleAddAnother}
+                    disabled={isSubmitting || !currentBottleId || currentQuantity <= 0}
+                    className="w-full bg-amber-600 hover:bg-amber-700 text-white font-medium py-2 px-6 rounded-lg shadow-sm flex items-center justify-center transition-colors disabled:bg-amber-600/50 disabled:cursor-not-allowed"
+                  >
+                    <FaPlus className="mr-2" />
+                    Add Another Count
+                  </button>
+                </div>
               </div>
             )}
           </div>
 
           {/* Footer */}
           <div className="px-6 py-4 bg-gray-50 border-t border-gray-200 rounded-b-lg flex justify-between">
-            {currentStep > 1 && !editingInventory ? (
+            {currentStep > 1 ? (
               <button
                 type="button"
                 onClick={handlePreviousStep}
@@ -712,77 +757,35 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
               <div></div>
             )}
             
-            {editingInventory ? (
-              <button
-                type="button"
-                onClick={() => handleSubmit()}
-                disabled={isSubmitting}
-                className="bg-[#092360] hover:bg-[#071c4a] text-white font-medium py-2 px-6 rounded-lg shadow-sm flex items-center transition-colors min-w-[120px] justify-center disabled:bg-[#092360]/50"
-              >
-                {isSubmitting ? (
-                  <>
-                    <FaSpinner className="animate-spin mr-2" />
-                    Updating...
-                  </>
-                ) : (
-                  <>
-                    <FaSave className="mr-2" />
-                    Update
-                  </>
-                )}
-              </button>
-            ) : currentStep < totalSteps ? (
+            {currentStep < totalSteps ? (
               <button
                 type="button"
                 onClick={handleNextStep}
-                disabled={!formData.id_bottle}
+                disabled={!currentBottleId}
                 className="bg-[#092360] hover:bg-[#071c4a] text-white font-medium py-2 px-6 rounded-lg shadow-sm flex items-center transition-colors min-w-[120px] justify-center disabled:bg-[#092360]/50 disabled:cursor-not-allowed"
               >
                 Next
                 <FaArrowRight className="ml-2" />
               </button>
             ) : (
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleSubmit()}
-                  disabled={isSubmitting || !formData.id_bottle}
-                  className="bg-gray-600 hover:bg-gray-700 text-white font-medium py-2 px-6 rounded-lg shadow-sm flex items-center transition-colors disabled:bg-gray-600/50"
-                >
-                  {isSubmitting ? (
-                    <>
-                      <FaSpinner className="animate-spin mr-2" />
-                      Saving...
-                    </>
-                  ) : (
-                    <>
-                      <FaSave className="mr-2" />
-                      {pendingLoads.length > 0 ? "Save This Only" : "Finish"}
-                    </>
-                  )}
-                </button>
-                
-                {pendingLoads.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={handleSaveAll}
-                    disabled={isSubmitting || !formData.id_bottle}
-                    className="bg-[#092360] hover:bg-[#071c4a] text-white font-medium py-2 px-6 rounded-lg shadow-sm flex items-center transition-colors disabled:bg-[#092360]/50"
-                  >
-                    {isSubmitting ? (
-                      <>
-                        <FaSpinner className="animate-spin mr-2" />
-                        Saving...
-                      </>
-                    ) : (
-                      <>
-                        <FaSave className="mr-2" />
-                        Save All
-                      </>
-                    )}
-                  </button>
+              <button
+                type="button"
+                onClick={handleSaveAll}
+                disabled={isSubmitting || (pendingLoads.length === 0 && (!currentBottleId || currentQuantity <= 0))}
+                className="bg-[#092360] hover:bg-[#071c4a] text-white font-medium py-2 px-6 rounded-lg shadow-sm flex items-center transition-colors disabled:bg-[#092360]/50"
+              >
+                {isSubmitting ? (
+                  <>
+                    <FaSpinner className="animate-spin mr-2" />
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <FaSave className="mr-2" />
+                    Save All
+                  </>
                 )}
-              </div>
+              </button>
             )}
           </div>
         </div>

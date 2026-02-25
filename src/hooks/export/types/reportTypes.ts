@@ -10,7 +10,6 @@ export enum ReportType {
   OUTLET = "outlet",
   USAGE = "usage",
   INVENTORY_FLOW = "inventory_flow",
-  PHYSICAL_INVENTORY = "physical_inventory",
 }
 
 export type ExportFormat = "pdf" | "excel";

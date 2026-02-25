@@ -201,21 +201,6 @@ export function mapInventoryFlowData(items: any[]): any[] {
   return result;
 }
 
-export function mapPhysicalInventoryData(items: any[]): any[] {
-  return items.map((item) => ({
-    ID: item.id,
-    Date: item.date ? new Date(item.date).toLocaleDateString() : "N/A",
-    Time: item.time || "N/A",
-    Bottle: item.bottle?.name || "N/A",
-    Brand: item.bottle?.brand || "N/A",
-    Category: item.bottle?.category || "N/A",
-    Type: item.bottle?.type || "N/A",
-    Quantity: item.quantity || 0,
-    Cost: `$${item.cost?.toFixed(2) || "0.00"}`,
-    User: item.user?.name || "N/A",
-  }));
-}
-
 export function getDataMapper(reportType: ReportType) {
   const mappers = {
     [ReportType.INVENTORY]: mapInventoryData,
@@ -229,7 +214,6 @@ export function getDataMapper(reportType: ReportType) {
     [ReportType.OUTLET]: mapOutletData,
     [ReportType.USAGE]: mapUsageData,
     [ReportType.INVENTORY_FLOW]: mapInventoryFlowData,
-    [ReportType.PHYSICAL_INVENTORY]: mapPhysicalInventoryData,
   };
 
   return mappers[reportType];

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useRef, useEffect } from "react";
+import React, { createContext, useContext, useState, useRef } from "react";
 import type {
   PhysicalInventory,
   CreatePhysicalInventoryDto,
@@ -7,8 +7,6 @@ import type {
 } from "@/core/models/physicalInventory";
 import { physicalInventoryService } from "@/services/physicalInventory";
 import type { PaginationState } from "@/lib/utils/pagination.types";
-
-const PHYSICAL_INVENTORY_REQUIRED_KEY = "requiresPhysicalInventory";
 
 export interface PhysicalInventoryFilters extends FilterPhysicalInventory {
   sortBy?: string;
@@ -25,8 +23,6 @@ interface PhysicalInventoryContextType {
   error: string | null;
   successMessage: string | null;
   currentFilters: PhysicalInventoryFilters;
-  requiresPhysicalInventory: boolean; // Bloquea acceso a toda la app excepto physical-inventory
-  initializing: boolean; // Indica si el contexto está verificando el estado inicial
   createPhysicalInventory: (
     data: CreatePhysicalInventoryDto
   ) => Promise<PhysicalInventory | undefined>;
@@ -74,12 +70,6 @@ export function PhysicalInventoryProvider({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
-  const [initializing, setInitializing] = useState(true); // Inicializando el contexto
-  const [requiresPhysicalInventory, setRequiresPhysicalInventory] = useState(() => {
-    // Inicializar desde localStorage
-    const stored = localStorage.getItem(PHYSICAL_INVENTORY_REQUIRED_KEY);
-    return stored === "true";
-  });
   const [currentFilters, setCurrentFilters] = useState<PhysicalInventoryFilters>({
     search: "",
     page: 1,
@@ -89,41 +79,6 @@ export function PhysicalInventoryProvider({
 
   // Ref to control last request and avoid race conditions
   const lastRequestIdRef = useRef(0);
-  const initialFetchDone = useRef(false);
-
-  // Función para actualizar requiresPhysicalInventory y guardar en localStorage
-  const updateRequiresPhysicalInventory = (value: boolean) => {
-
-    setRequiresPhysicalInventory(value);
-    localStorage.setItem(PHYSICAL_INVENTORY_REQUIRED_KEY, value.toString());
-  };
-
-  // Fetch inicial automático para verificar si requiere physical inventory
-  useEffect(() => {
-    if (!initialFetchDone.current) {
-      initialFetchDone.current = true;
-      // Hacer fetch silencioso solo para verificar el estado
-      const checkInventoryStatus = async () => {
-        try {
-          const response = await physicalInventoryService.paginated({
-            page: 1,
-            limit: 1,
-            activatePaginated: true,
-          });
-          const totalItems = response.total || 0;
-          updateRequiresPhysicalInventory(totalItems === 0);
-        } catch (err) {
-          // Ignorar errores en el fetch inicial, mantener el valor de localStorage
-          console.error("Error checking physical inventory status:", err);
-        } finally {
-          // Siempre marcar como inicializado, incluso si hay error
-          setInitializing(false);
-        }
-      };
-      checkInventoryStatus();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   // Function to update filters
   const updateFilters = (newFilters: Partial<PhysicalInventoryFilters>) => {
@@ -232,8 +187,7 @@ export function PhysicalInventoryProvider({
       const filtersToUse = filters || currentFilters;
 
       const response = await physicalInventoryService.paginated({
-        ...filtersToUse,
-        activatePaginated: true,
+        ...filtersToUse
       });
 
       // Only update if this is the most recent request
@@ -249,14 +203,13 @@ export function PhysicalInventoryProvider({
         setTotalQuantity(response.totalQuantity || 0);
         setTotalCost(response.totalCost || 0);
 
-        // When totalItems is 0, disable all navigation and block app access
         const newPagination: PaginationState = {
           totalItems,
           itemsPerPage: limit,
-          currentPage: totalItems === 0 ? 1 : currentPage,
+          currentPage,
           totalPages,
-          hasNextPage: totalItems === 0 ? false : currentPage < totalPages,
-          hasPreviousPage: totalItems === 0 ? false : currentPage > 1,
+          hasNextPage: currentPage < totalPages,
+          hasPreviousPage: currentPage > 1,
           totalBottles: 0,
           available: 0,
           checkout: 0,
@@ -265,17 +218,13 @@ export function PhysicalInventoryProvider({
 
         setPagination(newPagination);
 
-        // If no items, activate middleware block and save to localStorage
-        updateRequiresPhysicalInventory(totalItems === 0);
-
-        // If no items, reset to page 1 and update filters
-        if (totalItems === 0 && currentPage !== 1) {
-          setCurrentFilters((prev) => ({ ...prev, page: 1 }));
-        }
-
         return {
           items: response.data || [],
-          pagination: newPagination,
+          pagination: {
+            ...newPagination,
+            totalQuantity: response.totalQuantity || 0,
+            totalCost: response.totalCost || 0,
+          },
         };
       }
 
@@ -323,8 +272,6 @@ export function PhysicalInventoryProvider({
     error,
     successMessage,
     currentFilters,
-    requiresPhysicalInventory,
-    initializing,
     createPhysicalInventory,
     updatePhysicalInventory,
     fetchPhysicalInventoryById,

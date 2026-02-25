@@ -299,62 +299,57 @@ export function createGroupedOutletData(outletData: any[]) {
 }
 
 export function createGroupedPhysicalInventoryData(physicalInventoryData: any[]) {
-    const groupedByDate: Record<string, any[]> = {};
+    // physicalInventoryData son PhysicalInventory (headers con details)
+    const groupedByInventory: Record<string, {
+        inventory: any;
+        items: any[];
+        totalQuantity: number;
+        totalCost: number;
+    }> = {};
 
-    physicalInventoryData.forEach(item => {
-        const dateKey = formatDate(item.date);
-        if (!groupedByDate[dateKey]) {
-            groupedByDate[dateKey] = [];
+    physicalInventoryData.forEach(inventory => {
+        const key = `${inventory.id}_${formatDate(inventory.date)}`;
+        
+        if (!groupedByInventory[key]) {
+            groupedByInventory[key] = {
+                inventory: inventory,
+                items: [],
+                totalQuantity: 0,
+                totalCost: 0
+            };
         }
-        groupedByDate[dateKey].push(item);
+
+        // Procesar cada detalle del inventario
+        if (inventory.details && inventory.details.length > 0) {
+            inventory.details.forEach((detail: any) => {
+                const quantity = parseInt(detail.quantity?.toString() || '0');
+                const totalCost = parseFloat(detail.total_cost?.toString() || '0');
+
+                groupedByInventory[key].items.push({
+                    "Bottle": detail.bottle?.name || "N/A",
+                    "Brand": detail.bottle?.brand || "N/A",
+                    "Category": detail.bottle?.category || "N/A",
+                    "Type": detail.bottle?.type || "N/A",
+                    "Quantity": quantity,
+                    "Unit Cost": `$${detail.cost?.toFixed(2) || "0.00"}`,
+                    "Total Cost": `$${totalCost.toFixed(2)}`,
+                });
+
+                groupedByInventory[key].totalQuantity += quantity;
+                groupedByInventory[key].totalCost += totalCost;
+            });
+        }
     });
 
-    const groups = Object.entries(groupedByDate).map(([dateKey, items]) => {
-        const groupedByBottleId: Record<string, {
-            totalQuantity: number;
-            totalCost: number;
-            representative: any;
-        }> = {};
-
-        items.forEach(item => {
-            const bottleId = item.bottle?.id || item.id_bottle;
-            if (!bottleId) return;
-
-            const key = bottleId.toString();
-            const quantity = parseInt(item.quantity?.toString() || '0');
-            const cost = parseFloat(item.cost?.toString() || '0');
-
-            if (!groupedByBottleId[key]) {
-                groupedByBottleId[key] = {
-                    totalQuantity: quantity,
-                    totalCost: cost,
-                    representative: item
-                };
-            } else {
-                groupedByBottleId[key].totalQuantity += quantity;
-                groupedByBottleId[key].totalCost += cost;
-            }
-        });
-
-        const groupItems = Object.entries(groupedByBottleId).map(([bottleId, group]) => ({
-            "Bottle ID": bottleId,
-            "Name": group.representative.bottle?.name || "N/A",
-            "Brand": group.representative.bottle?.brand || "N/A",
-            "Category": group.representative.bottle?.category || "N/A",
-            "Type": group.representative.bottle?.type || "N/A",
-            "Total Quantity": group.totalQuantity,
-            "Total Cost": `$${group.totalCost.toFixed(2)}`,
-        }));
-
-        const totalQuantity = Object.entries(groupedByBottleId).reduce((sum, [, group]) => sum + group.totalQuantity, 0);
-        const totalCost = Object.entries(groupedByBottleId).reduce((sum, [, group]) => sum + group.totalCost, 0);
-
+    const groups = Object.entries(groupedByInventory).map(([, group]) => {
+        const inv = group.inventory;
         return {
-            header: dateKey,
-            count: items.length,
-            total_quantity: totalQuantity,
-            total_cost: totalCost,
-            items: groupItems
+            header: `${inv.name || 'Physical Inventory'} - ${formatDate(inv.date)} ${inv.time || ''}`,
+            subheader: `${inv.is_baseline ? '🏆 BASELINE' : 'Regular'} | Station: ${inv.id_station || 'N/A'} | User: ${inv.user?.name || 'N/A'}`,
+            count: group.items.length,
+            total_quantity: group.totalQuantity,
+            total_cost: group.totalCost,
+            items: group.items
         };
     });
 

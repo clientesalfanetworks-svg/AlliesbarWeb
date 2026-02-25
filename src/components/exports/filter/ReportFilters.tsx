@@ -16,7 +16,6 @@ import { EventFilters } from "./filters/EventFilters";
 import { OutletFilters } from "./filters/OutletFilters";
 import { UsageFilters } from "./filters/UsageFilters";
 import { InventoryFlowFilters } from "./filters/InventoryFlowFilters";
-import { PhysicalInventoryFilters } from "./filters/PhysicalInventoryFilters";
 
 interface ReportFiltersProps {
   reportType: ReportType;
@@ -259,16 +258,6 @@ export const ReportFilters: React.FC<ReportFiltersProps> = ({
             endDate={endDate}
             setEndDate={setEndDate}
             stations={allStations}
-          />
-        );
-      case ReportType.PHYSICAL_INVENTORY:
-        return (
-          <PhysicalInventoryFilters
-            {...baseProps}
-            startDate={startDate}
-            setStartDate={setStartDate}
-            endDate={endDate}
-            setEndDate={setEndDate}
           />
         );
       default:

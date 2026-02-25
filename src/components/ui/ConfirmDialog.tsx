@@ -52,7 +52,7 @@ export default function ConfirmDialog({
     const styles = getTypeStyles();
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 backdrop-blur-sm">
             <div className="bg-white rounded-xl shadow-2xl max-w-md w-full mx-4 overflow-hidden animate-in fade-in zoom-in duration-200">
                 {/* Header */}
                 <div className={`border-b ${styles.borderColor} p-4 flex items-center justify-between`}>

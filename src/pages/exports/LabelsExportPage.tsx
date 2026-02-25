@@ -18,7 +18,6 @@ import { EventPreview } from "@/components/exports/preview/EventPreview";
 import { Outletpreview } from "@/components/exports/preview/Outletpreview";
 import { UsagePreview } from "@/components/exports/preview/UsagePreview";
 import { InventoryFlowPreview } from "@/components/exports/preview/InventoryFlowPreview";
-import { PhysicalInventoryPreview } from "@/components/exports/preview/PhysicalInventoryPreview";
 
 const LabelsExportPage: React.FC = () => {
   const { user } = useUser();
@@ -170,8 +169,6 @@ const LabelsExportPage: React.FC = () => {
           <UsagePreview items={inventories} />
         ) : selectedReport === ReportType.INVENTORY_FLOW ? (
           <InventoryFlowPreview items={inventories} stations={stations} />
-        ) : selectedReport === ReportType.PHYSICAL_INVENTORY ? (
-          <PhysicalInventoryPreview items={inventories} />
         ) : (
           <ReportPreview
             inventories={inventories}

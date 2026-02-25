@@ -33,7 +33,6 @@ import type { Permission } from "@/core/models/permission";
 import { MdAssistant, MdDelete, MdOutlineInventory2, MdOutlineLiquor } from "react-icons/md";
 import { PiWineFill } from "react-icons/pi";
 import { IoMdBeer } from "react-icons/io";
-import { usePhysicalInventoriesOptional } from "@/context/PhysicalInventoryContext";
 
 // Definir interfaces para los tipos
 interface MenuItem {
@@ -145,14 +144,12 @@ const MenuSectionComponent = ({
   userPermissions,
   isSuperAdmin,
   onClose,
-  requiresPhysicalInventory,
 }: {
   section: MenuSection;
   currentPath: string;
   userPermissions: Permission[];
   isSuperAdmin?: boolean;
   onClose: () => void;
-  requiresPhysicalInventory: boolean;
 }) => {
   // Verificar si la sección tiene permisos explícitos y si el usuario los tiene
   const sectionHasPermissions = section.permissions.length > 0;
@@ -504,8 +501,6 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
   const location = useLocation();
   const currentPath = location.pathname;
   const { user, loading } = useUser();
-  const physicalInventoryContext = usePhysicalInventoriesOptional();
-  const requiresPhysicalInventory = physicalInventoryContext?.requiresPhysicalInventory || false;
 
   const userPermissions = useMemo(() => {
     const permissions =
@@ -845,7 +840,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
             userPermissions,
             dashboardItem.permissions,
             isSuperAdmin,
-          ) && !requiresPhysicalInventory && (
+          ) && (
             <Link
               to={dashboardItem.path}
               onClick={onClose}
@@ -884,8 +879,8 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
             <span className="font-medium">Physical Inventory</span>
           </Link>
 
-          {/* Si requiresPhysicalInventory está activo, solo mostrar Physical Inventory */}
-          {!requiresPhysicalInventory && (
+          {/* Render all sections */}
+          {(
             <>
               {filteredSections.map((section, index) => (
                 <MenuSectionComponent
@@ -895,7 +890,6 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
                   userPermissions={userPermissions}
                   isSuperAdmin={isSuperAdmin}
                   onClose={onClose}
-                  requiresPhysicalInventory={requiresPhysicalInventory}
                 />
               ))}
 

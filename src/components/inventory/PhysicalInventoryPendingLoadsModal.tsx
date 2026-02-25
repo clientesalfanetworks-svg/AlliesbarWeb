@@ -76,7 +76,8 @@ export default function PhysicalInventoryPendingLoadsModal({
     };
 
     loadBottleData();
-  }, [open, pendingLoads, getPaginatedBottles]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, pendingLoads.length]);
 
   // Scroll a la botella seleccionada cuando se abre el modal
   useEffect(() => {

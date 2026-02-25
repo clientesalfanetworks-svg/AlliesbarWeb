@@ -65,22 +65,22 @@ export const PhysicalInventoryPreview: React.FC<Props> = ({ items }) => {
                   {item.time}
                 </td>
                 <td className="px-6 py-4 text-sm text-gray-900">
-                  {item.bottle?.name || 'N/A'}
+                  {item.details?.[0]?.bottle?.name || 'N/A'}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                  {item.bottle?.brand || 'N/A'}
+                  {item.details?.[0]?.bottle?.brand || 'N/A'}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                  {item.bottle?.category || 'N/A'}
+                  {item.details?.[0]?.bottle?.category || 'N/A'}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                  {item.bottle?.type || 'N/A'}
+                  {item.details?.[0]?.bottle?.type || 'N/A'}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">
-                  {item.quantity}
+                  {item.details?.[0]?.quantity || 0}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">
-                  ${item.cost?.toFixed(2) || '0.00'}
+                  ${item.details?.[0]?.cost?.toFixed(2) || '0.00'}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                   {item.user?.name || 'N/A'}
@@ -94,10 +94,10 @@ export const PhysicalInventoryPreview: React.FC<Props> = ({ items }) => {
                 Total:
               </td>
               <td className="px-6 py-4 text-sm font-bold text-gray-900 text-right">
-                {items.reduce((sum, item) => sum + item.quantity, 0)}
+                {items.reduce((sum, item) => sum + (item.details?.[0]?.quantity || 0), 0)}
               </td>
               <td className="px-6 py-4 text-sm font-bold text-gray-900 text-right">
-                ${items.reduce((sum, item) => sum + (item.cost || 0), 0).toFixed(2)}
+                ${items.reduce((sum, item) => sum + (item.details?.[0]?.cost || 0), 0).toFixed(2)}
               </td>
               <td></td>
             </tr>

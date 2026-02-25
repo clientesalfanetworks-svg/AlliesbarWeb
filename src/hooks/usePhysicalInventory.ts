@@ -6,23 +6,28 @@ import type {
 } from "@/core/models/physicalInventory";
 
 interface ValidationErrors {
+  name?: string;
   date?: string;
   time?: string;
-  quantity?: string;
-  id_bottle?: string;
-  cost?: string;
+  details?: string;
 }
 
 interface FormData {
+  name?: string;
   date: string;
   time: string;
-  quantity: number;
-  id_bottle: number | null;
-  cost?: number;
+  is_baseline: boolean;
+  id_station?: number;
+  details: Array<{
+    id_bottle: number;
+    quantity: number;
+    cost?: number;
+  }>;
 }
 
 /**
  * Hook for managing Physical Inventory form state and operations
+ * Now supports header + details model
  */
 export const usePhysicalInventory = () => {
   const {
@@ -37,11 +42,12 @@ export const usePhysicalInventory = () => {
   } = usePhysicalInventories();
 
   const [formData, setFormData] = useState<FormData>({
+    name: undefined,
     date: new Date().toISOString().split("T")[0], // YYYY-MM-DD
     time: new Date().toTimeString().slice(0, 5), // HH:mm
-    quantity: 0,
-    id_bottle: null,
-    cost: undefined,
+    is_baseline: false,
+    id_station: undefined,
+    details: [],
   });
 
   const [validationErrors, setValidationErrors] = useState<ValidationErrors>({});
@@ -63,19 +69,9 @@ export const usePhysicalInventory = () => {
       errors.time = "Time is required";
     }
 
-    // Bottle validation
-    if (!formData.id_bottle) {
-      errors.id_bottle = "Bottle selection is required";
-    }
-
-    // Quantity validation
-    if (formData.quantity <= 0) {
-      errors.quantity = "Quantity must be greater than 0";
-    }
-
-    // Cost validation (optional, but if provided must be >= 0)
-    if (formData.cost !== undefined && formData.cost < 0) {
-      errors.cost = "Cost cannot be negative";
+    // Details validation
+    if (!formData.details || formData.details.length === 0) {
+      errors.details = "At least one detail item is required";
     }
 
     setValidationErrors(errors);
@@ -91,8 +87,8 @@ export const usePhysicalInventory = () => {
         ...prev,
         [field]: value,
       }));
-      // Clear validation error for this field
-      if (validationErrors[field]) {
+      // Clear validation error for this field if it exists
+      if (field in validationErrors) {
         setValidationErrors((prev) => ({
           ...prev,
           [field]: undefined,
@@ -103,15 +99,55 @@ export const usePhysicalInventory = () => {
   );
 
   /**
+   * Add detail to the inventory
+   */
+  const addDetail = useCallback((detail: { id_bottle: number; quantity: number; cost?: number }) => {
+    setFormData((prev) => ({
+      ...prev,
+      details: [...prev.details, detail],
+    }));
+  }, []);
+
+  /**
+   * Remove detail from the inventory by index
+   */
+  const removeDetail = useCallback((index: number) => {
+    setFormData((prev) => ({
+      ...prev,
+      details: prev.details.filter((_, i) => i !== index),
+    }));
+  }, []);
+
+  /**
+   * Update a specific detail by index
+   */
+  const updateDetail = useCallback((index: number, detail: { id_bottle: number; quantity: number; cost?: number }) => {
+    setFormData((prev) => ({
+      ...prev,
+      details: prev.details.map((d, i) => (i === index ? detail : d)),
+    }));
+  }, []);
+
+  /**
+   * Set multiple details at once (useful for pending loads)
+   */
+  const setDetails = useCallback((details: Array<{ id_bottle: number; quantity: number; cost?: number }>) => {
+    setFormData((prev) => ({
+      ...prev,
+      details,
+    }));
+  }, []);
+
+  /**
    * Reset form to initial state
    */
   const resetForm = useCallback(() => {
     setFormData({
+      name: undefined,
       date: new Date().toISOString().split("T")[0],
       time: new Date().toTimeString().slice(0, 5),
-      quantity: 0,
-      id_bottle: null,
-      cost: undefined,
+      is_baseline: false,
+      details: [],
     });
     setValidationErrors({});
     clearMessages();
@@ -131,11 +167,15 @@ export const usePhysicalInventory = () => {
             : inventory.date;
             
           setFormData({
+            name: inventory.name,
             date: dateValue,
             time: inventory.time,
-            quantity: inventory.quantity,
-            id_bottle: inventory.id_bottle,
-            cost: inventory.cost,
+            is_baseline: inventory.is_baseline,
+            details: inventory.details?.map(d => ({
+              id_bottle: d.id_bottle,
+              quantity: d.quantity,
+              cost: d.cost,
+            })) || [],
           });
         }
       } catch (err) {
@@ -153,19 +193,15 @@ export const usePhysicalInventory = () => {
       return false;
     }
 
-    if (!formData.id_bottle) {
-      return false;
-    }
-
     setIsSubmitting(true);
 
     try {
       const payload: CreatePhysicalInventoryDto = {
+        name: formData.name,
         date: formData.date,
         time: formData.time,
-        quantity: formData.quantity,
-        id_bottle: formData.id_bottle,
-        cost: formData.cost,
+        is_baseline: formData.is_baseline,
+        details: formData.details,
       };
 
       const result = await createPhysicalInventory(payload);
@@ -192,19 +228,15 @@ export const usePhysicalInventory = () => {
         return false;
       }
 
-      if (!formData.id_bottle) {
-        return false;
-      }
-
       setIsSubmitting(true);
 
       try {
         const payload: UpdatePhysicalInventoryDto = {
+          name: formData.name,
           date: formData.date,
           time: formData.time,
-          quantity: formData.quantity,
-          id_bottle: formData.id_bottle,
-          cost: formData.cost,
+          is_baseline: formData.is_baseline,
+          details: formData.details,
         };
 
         const result = await updatePhysicalInventory(id, payload);
@@ -248,6 +280,10 @@ export const usePhysicalInventory = () => {
     error: contextError,
     successMessage,
     updateField,
+    addDetail,
+    removeDetail,
+    updateDetail,
+    setDetails,
     resetForm,
     loadPhysicalInventory,
     handleCreate,
