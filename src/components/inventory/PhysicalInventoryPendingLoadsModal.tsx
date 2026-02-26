@@ -1,5 +1,5 @@
-import { FaCheck, FaTrash, FaWineBottle, FaCheckDouble, FaEye } from "react-icons/fa";
-import { useState, useEffect, useRef } from "react";
+import { FaTrash, FaWineBottle, FaCheckDouble, FaEye } from "react-icons/fa";
+import { useState, useEffect } from "react";
 import { useBottleClient } from "@/context/BottleClientContext";
 import ImageView from "@/components/ui/ImageView";
 
@@ -22,27 +22,22 @@ interface Props {
   open: boolean;
   onClose: () => void;
   pendingLoads: PendingLoad[];
-  onConfirmLoad: (index: number) => void;
   onCancelLoad: (index: number) => void;
   onConfirmAll: () => void;
   loading?: boolean;
-  selectedIndex?: number | null;
 }
 
 export default function PhysicalInventoryPendingLoadsModal({
   open,
   onClose,
   pendingLoads,
-  onConfirmLoad,
   onCancelLoad,
   onConfirmAll,
   loading = false,
-  selectedIndex = null,
 }: Props) {
   const { getPaginatedBottles } = useBottleClient();
   const [bottleDataMap, setBottleDataMap] = useState<Record<string, BottleData>>({});
   const [previewBottle, setPreviewBottle] = useState<{ photo: string; name: string } | null>(null);
-  const selectedBottleRef = useRef<HTMLDivElement>(null);
 
   // Cargar información de las botellas
   useEffect(() => {
@@ -79,23 +74,11 @@ export default function PhysicalInventoryPendingLoadsModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, pendingLoads.length]);
 
-  // Scroll a la botella seleccionada cuando se abre el modal
-  useEffect(() => {
-    if (open && selectedIndex !== null && selectedBottleRef.current) {
-      setTimeout(() => {
-        selectedBottleRef.current?.scrollIntoView({
-          behavior: 'smooth',
-          block: 'center',
-        });
-      }, 100);
-    }
-  }, [open, selectedIndex]);
-
   if (!open) return null;
 
   return (
     <>
-      <div className="fixed inset-0 z-[60] bg-black/50 flex items-center justify-center p-4">
+      <div className="fixed inset-0 z-[70] bg-black/50 flex items-center justify-center p-4">
         <div className="bg-white rounded-lg shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col">
           {/* Header */}
           <div className="bg-[#092360] rounded-t-lg px-6 py-4 flex justify-between items-center text-white">
@@ -144,33 +127,17 @@ export default function PhysicalInventoryPendingLoadsModal({
 
                 {pendingLoads.map((load, index) => {
                   const bottleData = bottleDataMap[load.id_bottle.toString()];
-                  const isSelected = selectedIndex === index;
                   
                   return (
                   <div
                     key={index}
-                    ref={isSelected ? selectedBottleRef : null}
-                    className={`border rounded-lg p-4 transition-all ${
-                      isSelected 
-                        ? 'bg-blue-50 border-[#092360] border-2 shadow-lg' 
-                        : 'bg-gray-50 border-gray-200 hover:bg-gray-100'
-                    }`}
+                    className="border rounded-lg p-4 transition-all bg-gray-50 border-gray-200 hover:bg-gray-100"
                   >
                     <div className="flex justify-between items-start mb-4">
                       <div className="flex items-center gap-3">
-                        <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-                          isSelected 
-                            ? 'bg-[#092360] text-white' 
-                            : 'bg-blue-100 text-blue-800'
-                        }`}>
+                        <span className="px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800">
                           Count #{index + 1}
                         </span>
-                        
-                        {isSelected && (
-                          <span className="text-xs font-medium text-blue-700 bg-blue-200 px-2 py-1 rounded-full">
-                            Selected
-                          </span>
-                        )}
                         
                         {/* Preview button si hay foto */}
                         {(bottleData?.photo || load.bottlePhoto) && (
@@ -186,24 +153,14 @@ export default function PhysicalInventoryPendingLoadsModal({
                           </button>
                         )}
                       </div>
-                      <div className="flex gap-2">
-                        <button
-                          onClick={() => onConfirmLoad(index)}
-                          disabled={loading}
-                          className="bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded-lg text-sm flex items-center transition-colors disabled:opacity-50"
-                        >
-                          <FaCheck className="mr-1" />
-                          Confirm
-                        </button>
-                        <button
-                          onClick={() => onCancelLoad(index)}
-                          disabled={loading}
-                          className="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded-lg text-sm flex items-center transition-colors disabled:opacity-50"
-                        >
-                          <FaTrash className="mr-1" />
-                          Cancel
-                        </button>
-                      </div>
+                      <button
+                        onClick={() => onCancelLoad(index)}
+                        disabled={loading}
+                        className="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded-lg text-sm flex items-center transition-colors disabled:opacity-50"
+                      >
+                        <FaTrash className="mr-1" />
+                        Delete
+                      </button>
                     </div>
 
                     {/* Bottle Image and Name Preview */}
@@ -280,7 +237,7 @@ export default function PhysicalInventoryPendingLoadsModal({
 
       {/* Bottle Preview Modal */}
       {previewBottle && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/75" onClick={() => setPreviewBottle(null)}>
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/75" onClick={() => setPreviewBottle(null)}>
           <div className="relative max-w-4xl max-h-[90vh] p-4">
             <button
               onClick={() => setPreviewBottle(null)}

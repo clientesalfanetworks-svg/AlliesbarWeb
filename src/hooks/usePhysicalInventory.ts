@@ -187,9 +187,25 @@ export const usePhysicalInventory = () => {
 
   /**
    * Submit form for creating new physical inventory
+   * @param overrideData - Optional data to use instead of formData (useful for immediate submission)
    */
-  const handleCreate = useCallback(async () => {
-    if (!validate()) {
+  const handleCreate = useCallback(async (overrideData?: Partial<FormData>) => {
+    const dataToUse = overrideData ? { ...formData, ...overrideData } : formData;
+    
+    // Validate with the data we're using
+    const errors: ValidationErrors = {};
+    if (!dataToUse.date) {
+      errors.date = "Date is required";
+    }
+    if (!dataToUse.time) {
+      errors.time = "Time is required";
+    }
+    if (!dataToUse.details || dataToUse.details.length === 0) {
+      errors.details = "At least one detail item is required";
+    }
+    
+    if (Object.keys(errors).length > 0) {
+      setValidationErrors(errors);
       return false;
     }
 
@@ -197,11 +213,12 @@ export const usePhysicalInventory = () => {
 
     try {
       const payload: CreatePhysicalInventoryDto = {
-        name: formData.name,
-        date: formData.date,
-        time: formData.time,
-        is_baseline: formData.is_baseline,
-        details: formData.details,
+        name: dataToUse.name,
+        date: dataToUse.date,
+        time: dataToUse.time,
+        is_baseline: dataToUse.is_baseline,
+        id_station: dataToUse.id_station,
+        details: dataToUse.details,
       };
 
       const result = await createPhysicalInventory(payload);
@@ -217,7 +234,7 @@ export const usePhysicalInventory = () => {
     } finally {
       setIsSubmitting(false);
     }
-  }, [formData, validate, createPhysicalInventory, resetForm]);
+  }, [formData, createPhysicalInventory, resetForm]);
 
   /**
    * Submit form for updating existing physical inventory

@@ -35,7 +35,6 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
     validationErrors,
     isSubmitting,
     updateField,
-    setDetails,
     resetForm,
     handleCreate,
     clearMessages,
@@ -55,11 +54,11 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
   const [qrScannerOpen, setQrScannerOpen] = useState(false);
   const [photoScannerOpen, setPhotoScannerOpen] = useState(false);
   const [showUpcModal, setShowUpcModal] = useState(false);
-  const [selectedPendingIndex, setSelectedPendingIndex] = useState<number | null>(null);
+  const [duplicateWarning, setDuplicateWarning] = useState(false);
   
   // Current entry fields
   const [currentBottleId, setCurrentBottleId] = useState<number | null>(null);
-  const [currentQuantity, setCurrentQuantity] = useState<number>(0);
+  const [currentQuantity, setCurrentQuantity] = useState<number>(1);
   const [currentCost, setCurrentCost] = useState<number | undefined>(undefined);
   
   const modalContentRef = useRef<HTMLDivElement>(null);
@@ -84,7 +83,7 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
       setCurrentStep(1);
       setPendingLoads([]);
       setCurrentBottleId(null);
-      setCurrentQuantity(0);
+      setCurrentQuantity(1);
       setCurrentCost(undefined);
       setSelectedStationId(null);
       setStationSearchTerm("");
@@ -122,7 +121,17 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
   };
 
   const handleAddAnother = () => {
-    if (!currentBottleId || currentQuantity <= 0) return;
+    if (!currentBottleId || currentQuantity < 1) return;
+
+    // Check if bottle already exists in pending loads
+    const isDuplicate = pendingLoads.some(load => load.id_bottle === currentBottleId);
+    
+    if (isDuplicate) {
+      // Show warning and don't add
+      setDuplicateWarning(true);
+      setTimeout(() => setDuplicateWarning(false), 3000);
+      return;
+    }
 
     const selectedBottle = bottles.find(b => b.id === currentBottleId);
     const newPendingLoad: PendingLoad = {
@@ -136,11 +145,10 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
     };
     
     setPendingLoads(prev => [...prev, newPendingLoad]);
-    setSelectedPendingIndex(pendingLoads.length);
     
     // Reset current entry
     setCurrentBottleId(null);
-    setCurrentQuantity(0);
+    setCurrentQuantity(1);
     setCurrentCost(undefined);
     setCurrentStep(1);
     setBottleSearchTerm("");
@@ -150,42 +158,42 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
     // Build final list including current entry
     let finalLoads = [...pendingLoads];
     
-    // Add current entry if valid
+    // Add current entry if valid and not duplicate
     if (currentBottleId && currentQuantity > 0) {
-      const selectedBottle = bottles.find(b => b.id === currentBottleId);
-      const newLoad: PendingLoad = {
-        date: formData.date,
-        time: formData.time,
-        quantity: currentQuantity,
-        id_bottle: currentBottleId,
-        cost: currentCost,
-        bottleName: selectedBottle?.name,
-        bottlePhoto: selectedBottle?.photo,
-      };
-      finalLoads = [...finalLoads, newLoad];
+      // Check if current bottle is already in pending loads
+      const isDuplicate = pendingLoads.some(load => load.id_bottle === currentBottleId);
+      
+      if (!isDuplicate) {
+        const selectedBottle = bottles.find(b => b.id === currentBottleId);
+        const newLoad: PendingLoad = {
+          date: formData.date,
+          time: formData.time,
+          quantity: currentQuantity,
+          id_bottle: currentBottleId,
+          cost: currentCost,
+          bottleName: selectedBottle?.name,
+          bottlePhoto: selectedBottle?.photo,
+        };
+        finalLoads = [...finalLoads, newLoad];
+      }
     }
     
     if (finalLoads.length === 0) return;
     
-    // Convert to details array and submit directly
+    // Convert to details array
     const details = finalLoads.map(load => ({
       id_bottle: load.id_bottle,
       quantity: load.quantity,
       cost: load.cost,
     }));
 
-    // Set id_station if selected (null/undefined means all stations)
-    if (selectedStationId !== null) {
-      updateField("id_station", selectedStationId);
-    }
+    // Pass data directly to handleCreate to avoid state update delays
+    const dataToSubmit = {
+      details: details,
+      id_station: selectedStationId || undefined,
+    };
 
-    // Set details synchronously before calling create
-    setDetails(details);
-    
-    // Small delay to ensure state is updated
-    await new Promise(resolve => setTimeout(resolve, 50));
-
-    const success = await handleCreate();
+    const success = await handleCreate(dataToSubmit);
 
     if (success) {
       if (onSuccess) onSuccess();
@@ -194,17 +202,12 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
   };
 
   const handleConfirmAllPending = () => {
-    setShowPendingModal(false);
-  };
-
-  const handleConfirmSinglePending = (index: number) => {
-    setSelectedPendingIndex(index);
+    // Just close the modal - items are already in the pending array
     setShowPendingModal(false);
   };
 
   const handleRemovePending = (index: number) => {
     setPendingLoads(prev => prev.filter((_, i) => i !== index));
-    setSelectedPendingIndex(null);
   };
 
   const handleClose = () => {
@@ -213,9 +216,8 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
     setBottleSearchTerm("");
     setCurrentStep(1);
     setPendingLoads([]);
-    setSelectedPendingIndex(null);
     setCurrentBottleId(null);
-    setCurrentQuantity(0);
+    setCurrentQuantity(1);
     setCurrentCost(undefined);
     onClose();
   };
@@ -315,7 +317,7 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
 
       {/* Photo Preview Modal */}
       {showPhotoPreview && selectedBottleForPreview && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75" onClick={() => setShowPhotoPreview(false)}>
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/75" onClick={() => setShowPhotoPreview(false)}>
           <div className="relative max-w-4xl max-h-[90vh] p-4">
             <button
               onClick={() => setShowPhotoPreview(false)}
@@ -342,20 +344,18 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
         open={showPendingModal}
         onClose={() => setShowPendingModal(false)}
         pendingLoads={pendingLoads}
-        onConfirmLoad={handleConfirmSinglePending}
         onCancelLoad={handleRemovePending}
         onConfirmAll={handleConfirmAllPending}
         loading={isSubmitting}
-        selectedIndex={selectedPendingIndex}
       />
 
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+      <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50">
         <div className="bg-white rounded-lg shadow-2xl w-full max-w-md mx-4 max-h-[90vh] flex flex-col">
           {/* Header with Baseline Badge */}
           <div className="bg-[#092360] rounded-t-lg px-4 py-3 flex justify-between items-center text-white relative">
             <h3 className="text-lg font-bold flex items-center">
               <FaWineBottle className="mr-2" />
-              Physical Inventory Count
+              Physical Inventory
               {pendingLoads.length > 0 && (
                 <button
                   onClick={() => setShowPendingModal(true)}
@@ -405,6 +405,15 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
 
           {/* Step Indicator */}
           <div className="px-6 pt-4 pb-0 bg-white border-b border-gray-100">
+            {/* Duplicate Warning */}
+            {duplicateWarning && (
+              <div className="mb-3 bg-amber-50 border border-amber-400 text-amber-800 px-4 py-3 rounded-lg flex items-center">
+                <svg className="w-5 h-5 mr-2 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                </svg>
+                <span className="font-medium">This bottle is already in the pending list</span>
+              </div>
+            )}
             <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center">
                   <span className={`w-8 h-8 rounded-full flex items-center justify-center ${currentStep >= 1 ? "bg-[#092360] text-white" : "bg-gray-200 text-gray-600"}`}>
@@ -665,9 +674,9 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
                   <input
                     type="number"
                     id="quantity"
-                    min="0"
+                    min="1"
                     value={currentQuantity}
-                    onChange={(e) => setCurrentQuantity(Number(e.target.value))}
+                    onChange={(e) => setCurrentQuantity(Math.max(1, Number(e.target.value)))}
                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#092360] focus:border-transparent"
                     disabled={isSubmitting}
                   />
@@ -730,7 +739,7 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
                   <button
                     type="button"
                     onClick={handleAddAnother}
-                    disabled={isSubmitting || !currentBottleId || currentQuantity <= 0}
+                    disabled={isSubmitting || !currentBottleId || currentQuantity < 1}
                     className="w-full bg-amber-600 hover:bg-amber-700 text-white font-medium py-2 px-6 rounded-lg shadow-sm flex items-center justify-center transition-colors disabled:bg-amber-600/50 disabled:cursor-not-allowed"
                   >
                     <FaPlus className="mr-2" />
@@ -771,7 +780,7 @@ const PhysicalInventoryFormModal: React.FC<PhysicalInventoryFormModalProps> = ({
               <button
                 type="button"
                 onClick={handleSaveAll}
-                disabled={isSubmitting || (pendingLoads.length === 0 && (!currentBottleId || currentQuantity <= 0))}
+                disabled={isSubmitting || (pendingLoads.length === 0 && (!currentBottleId || currentQuantity < 1))}
                 className="bg-[#092360] hover:bg-[#071c4a] text-white font-medium py-2 px-6 rounded-lg shadow-sm flex items-center transition-colors disabled:bg-[#092360]/50"
               >
                 {isSubmitting ? (
