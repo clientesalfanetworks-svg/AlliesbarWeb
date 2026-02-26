@@ -42,7 +42,6 @@ const RedirectIfAuthenticated = () => {
     return <LoadingScreen />;
   }
 
-  // Si está autenticado, redirigir según el estado de physical inventory
   if (isAuthenticated) {
     // Si no, redirigir al dashboard
     return <Navigate to="/dashboard" replace />;

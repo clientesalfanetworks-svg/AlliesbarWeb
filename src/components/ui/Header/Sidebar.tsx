@@ -860,24 +860,32 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
               <span className="font-medium">{dashboardItem.name}</span>
             </Link>
           )}
-          <Link
-            to="/physical-inventory"
-            onClick={onClose}
-            className={`flex items-center px-4 py-2.5 rounded-lg transition-all mb-4 ${
-              currentPath === "/physical-inventory"
-                ? "bg-amber-500 text-white shadow-md transform scale-[1.02]"
-                : "text-white/90 hover:bg-primary-600 hover:text-white hover:shadow"
-            }`}
-          >
-            <MdOutlineInventory2
-              className={`mr-3 ${
+          
+          {/* Physical Inventory - Only for clients (NOT for Super Admin) */}
+          {!isSuperAdmin && hasAccess(
+            userPermissions,
+            [{ action: "read", resource: "inventory" }],
+            isSuperAdmin,
+          ) && (
+            <Link
+              to="/physical-inventory"
+              onClick={onClose}
+              className={`flex items-center px-4 py-2.5 rounded-lg transition-all mb-4 ${
                 currentPath === "/physical-inventory"
-                  ? "text-white"
-                  : "text-amber-400"
+                  ? "bg-amber-500 text-white shadow-md transform scale-[1.02]"
+                  : "text-white/90 hover:bg-primary-600 hover:text-white hover:shadow"
               }`}
-            />
-            <span className="font-medium">Physical Inventory</span>
-          </Link>
+            >
+              <MdOutlineInventory2
+                className={`mr-3 ${
+                  currentPath === "/physical-inventory"
+                    ? "text-white"
+                    : "text-amber-400"
+                }`}
+              />
+              <span className="font-medium">Physical Inventory</span>
+            </Link>
+          )}
 
           {/* Render all sections */}
           {(
