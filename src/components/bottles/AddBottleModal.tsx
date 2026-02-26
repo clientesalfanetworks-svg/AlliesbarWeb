@@ -820,10 +820,16 @@ console.log(pendingLoads)
           setCreatedInventoryIds([]);
           setLabelsToPrint([]);
           setLabelsLoading(false);
+          // Cerrar y resetear el formulario después de imprimir
+          handleReset();
         }}
         onClose={() => {
           setPrintModalOpen(false);
           setLabelsLoading(false);
+          setCreatedInventoryIds([]);
+          setLabelsToPrint([]);
+          // Cerrar y resetear el formulario al cerrar sin imprimir
+          handleReset();
         }}
       />
       

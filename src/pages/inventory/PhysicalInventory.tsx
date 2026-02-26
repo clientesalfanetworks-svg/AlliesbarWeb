@@ -48,6 +48,7 @@ export default function PhysicalInventory() {
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [stationFilter, setStationFilter] = useState<number | undefined>(undefined);
+  const [baselineFilter, setBaselineFilter] = useState<boolean | undefined>(undefined);
 
   // Ref to control initial load
   const initialLoadDone = useRef(false);
@@ -70,6 +71,7 @@ export default function PhysicalInventory() {
       date_from: currentFilters.date_from,
       date_to: currentFilters.date_to,
       id_station: currentFilters.id_station,
+      is_baseline: currentFilters.is_baseline,
     });
 
     // Only fetch if:
@@ -84,7 +86,7 @@ export default function PhysicalInventory() {
       fetchPaginatedPhysicalInventories();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentFilters.page, currentFilters.limit, currentFilters.search, currentFilters.category, currentFilters.type, currentFilters.date_from, currentFilters.date_to, currentFilters.id_station]);
+  }, [currentFilters.page, currentFilters.limit, currentFilters.search, currentFilters.category, currentFilters.type, currentFilters.date_from, currentFilters.date_to, currentFilters.id_station, currentFilters.is_baseline]);
 
   // Apply filters
   const handleApplyFilters = () => {
@@ -95,6 +97,7 @@ export default function PhysicalInventory() {
       date_from: dateFrom || undefined,
       date_to: dateTo || undefined,
       id_station: stationFilter,
+      is_baseline: baselineFilter,
       page: 1,
     });
   };
@@ -107,6 +110,7 @@ export default function PhysicalInventory() {
     setDateFrom("");
     setDateTo("");
     setStationFilter(undefined);
+    setBaselineFilter(undefined);
     updateFilters({
       search: undefined,
       category: undefined,
@@ -114,6 +118,7 @@ export default function PhysicalInventory() {
       date_from: undefined,
       date_to: undefined,
       id_station: undefined,
+      is_baseline: undefined,
       page: 1,
     });
   };
@@ -172,6 +177,7 @@ export default function PhysicalInventory() {
     if (newFilters.date_from !== undefined) setDateFrom(newFilters.date_from);
     if (newFilters.date_to !== undefined) setDateTo(newFilters.date_to);
     if (newFilters.id_station !== undefined) setStationFilter(newFilters.id_station);
+    if ('is_baseline' in newFilters) setBaselineFilter(newFilters.is_baseline);
   };
 
   // Open details modal
@@ -347,6 +353,7 @@ export default function PhysicalInventory() {
               date_from: dateFrom,
               date_to: dateTo,
               id_station: stationFilter,
+              is_baseline: baselineFilter,
             }}
             onFiltersChange={handleFiltersChange}
             onApplyFilters={handleApplyFilters}
@@ -393,6 +400,12 @@ export default function PhysicalInventory() {
                 key: "date_to",
                 type: "date",
                 label: "To Date",
+              },
+              {
+                key: "is_baseline",
+                type: "toggle",
+                label: "Show Baseline Only",
+                description: "Filter to show only baseline inventories",
               },
             ]}
             searchConfig={{
