@@ -6,6 +6,7 @@ import UpcScannerModal from "@/components/labels/UpcScannerModal";
 import ScannerSelectionModal from "@/components/management/ScannerSelectionModal";
 import CategorySelectionModal from "@/components/management/CategorySelectionModal";
 import BottleSelectionModal from "@/components/management/BottleSelectionModal";
+import RecentBottlesCard from "@/components/management/RecentBottlesCard";
 import { useInventories } from "@/context/InventoryContext";
 import { InventoryStatus } from "@/core/models/inventory";
 import { CategoryBottleClient } from "@/core/models/bottle";
@@ -655,70 +656,11 @@ export default function InventoryManagement({}) {
 
               {/* Recent Bottles Section - Only for transfer and empty modes */}
               {(autoConfirmCheckout || emptyMode) && (
-                <div className="mt-6 bg-white rounded-2xl shadow-2xl overflow-hidden">
-                  {/* Header with gradient background */}
-                  <div className="relative h-20 bg-navy-700">
-                    <div className="absolute inset-0 backdrop-blur-sm bg-black/10 flex items-center justify-between px-4">
-                      <h3 className="text-lg font-semibold text-white">
-                        {autoConfirmCheckout ? 'Recent Transfers' : 'Recent Empty Bottles'}
-                      </h3>
-                      {loadingRecent && (
-                        <FaSpinner className="text-white animate-spin" />
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Content */}
-                  <div className="p-4">
-                    {recentBottles.length > 0 ? (
-                      <div className="space-y-2 max-h-96 overflow-y-auto">
-                        {recentBottles.map((inventory) => (
-                          <div
-                            key={inventory.id}
-                            className="flex items-center justify-between p-3 bg-accent/5 rounded-lg hover:bg-accent/10 transition-colors border border-accent/10"
-                          >
-                            <div className="flex items-center space-x-3">
-                              {inventory.bottle?.photo && (
-                                <img
-                                  src={inventory.bottle.photo}
-                                  alt={inventory.bottle.name}
-                                  className="w-12 h-12 object-cover rounded"
-                                />
-                              )}
-                              <div>
-                                <p className="font-medium text-gray-800">
-                                  {inventory.bottle?.name || 'Unknown Bottle'}
-                                </p>
-                                <p className="text-sm text-gray-600">
-                                  ID: {inventory.id} • {inventory.bottle?.brand || ''} • {inventory.bottle?.milliliters}ml
-                                </p>
-                                {inventory.station && (
-                                  <p className="text-xs text-accent">
-                                    Station: {inventory.station.name}
-                                  </p>
-                                )}
-                              </div>
-                            </div>
-                            <div className="text-right">
-                              <p className="text-xs text-gray-600">
-                                {new Date(inventory.updatedAt).toLocaleDateString()}
-                              </p>
-                              <p className="text-xs text-gray-500">
-                                {new Date(inventory.updatedAt).toLocaleTimeString()}
-                              </p>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      !loadingRecent && (
-                        <p className="text-gray-500 text-center py-4">
-                          No recent {autoConfirmCheckout ? 'transfers' : 'empty bottles'} found
-                        </p>
-                      )
-                    )}
-                  </div>
-                </div>
+                <RecentBottlesCard
+                  bottles={recentBottles}
+                  loading={loadingRecent}
+                  mode={autoConfirmCheckout ? 'transfer' : 'empty'}
+                />
               )}
             </>
           )}
