@@ -31,48 +31,50 @@ import PointSale from "./pages/point-sale/PointSale";
 import Payment from "./pages/payments/Payment";
 import TechnicalAssistance from "./pages/assistance/TechnicalAssistance";
 import Reactivate from "./pages/reactivate/Reactivate";
+import PhysicalInventory from "./pages/inventory/PhysicalInventory";
 
 function App() {
   const { user } = useUser();
   return (
     <>
-      <Routes>
-        <Route element={<RedirectIfAuthenticated />}>
-          <Route
-            path="/"
-            element={
-              <LayeredProviders
-                features={[Feature.AUTH]}
-                isSuperAdmin={user?.isSuperAdmin}
-              >
-                <Signin />
-              </LayeredProviders>
-            }
-          />
-          <Route
-            path="/forgotPassword"
-            element={
-              <LayeredProviders features={[Feature.AUTH]}>
-                <ForgotPassword />
-              </LayeredProviders>
-            }
-          />
-        </Route>
+      <LayeredProviders features={[Feature.PHYSICAL_INVENTORY]}>
+        <Routes>
+          <Route element={<RedirectIfAuthenticated />}>
+            <Route
+              path="/"
+              element={
+                <LayeredProviders
+                  features={[Feature.AUTH]}
+                  isSuperAdmin={user?.isSuperAdmin}
+                >
+                  <Signin />
+                </LayeredProviders>
+              }
+            />
+            <Route
+              path="/forgotPassword"
+              element={
+                <LayeredProviders features={[Feature.AUTH]}>
+                  <ForgotPassword />
+                </LayeredProviders>
+              }
+            />
+          </Route>
 
-        <Route path="/payment" element={<Payment />} />
-        <Route path="/reactivate-subscription" element={<Reactivate />} />
+          <Route path="/payment" element={<Payment />} />
+          <Route path="/reactivate-subscription" element={<Reactivate />} />
 
-        <Route element={<ProtectedRoute />}>
-          <Route
-            element={
-              <LayeredProviders
-                features={[Feature.NOTIFICATION]}
-                isSuperAdmin={user?.isSuperAdmin}
-              >
-                <Home />
-              </LayeredProviders>
-            }
-          >
+          <Route element={<ProtectedRoute />}>
+            <Route
+              element={
+                <LayeredProviders
+                  features={[Feature.NOTIFICATION]}
+                  isSuperAdmin={user?.isSuperAdmin}
+                >
+                  <Home />
+                </LayeredProviders>
+              }
+            >
             <Route
               path="/profile"
               element={
@@ -96,10 +98,33 @@ function App() {
                       Feature.STATION,
                       Feature.BOTTLES_CLIENT,
                       Feature.SUPPLIERS,
-                      Feature.PQR
+                      Feature.PQR,
                     ]}
                   >
                     <Inventory />
+                  </LayeredProviders>
+                </RoleProtectedRoute>
+              }
+            />
+            <Route
+              path="/physical-inventory"
+              element={
+                <RoleProtectedRoute
+                  allowedPermissions={[
+                    { action: "read", resource: "inventory" },
+                    { action: "update", resource: "inventory" },
+                  ]}
+                >
+                  <LayeredProviders
+                    features={[
+                      Feature.INVENTORY,
+                      Feature.STATION,
+                      Feature.BOTTLES_CLIENT,
+                      Feature.SUPPLIERS,
+                      Feature.PQR,
+                    ]}
+                  >
+                    <PhysicalInventory />
                   </LayeredProviders>
                 </RoleProtectedRoute>
               }
@@ -422,6 +447,7 @@ function App() {
           </Route>
         </Route>
       </Routes>
+      </LayeredProviders>
     </>
   );
 }

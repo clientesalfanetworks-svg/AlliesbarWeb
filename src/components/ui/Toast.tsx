@@ -79,7 +79,7 @@ export function Toast({ message, type = 'info', duration = 5000, onClose }: Toas
 
     return (
         // Posicionado en el top center
-        <div className="fixed top-6 left-1/2 transform -translate-x-1/2 z-50 w-96 max-w-sm mx-4">
+        <div className="fixed top-6 left-1/2 transform -translate-x-1/2 z-[9999] w-96 max-w-sm mx-4">
             <div 
                 className={`
                     ${styles.bgColor} 

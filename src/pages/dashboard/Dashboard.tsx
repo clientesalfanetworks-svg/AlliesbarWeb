@@ -20,6 +20,7 @@ import { useClients } from "@/context/ClientContext";
 import { usePqr } from "@/context/PqrContext";
 import InventoryStatusChart from "@/components/charts/InventoryStatusChart";
 import StationInventoryChart from "@/components/charts/StationInventoryChart";
+import ParAnalysisChart from "@/components/charts/ParAnalysisChart";
 import CategoryCard from "@/components/ui/cards/CategoryCard";
 import PageLoader from "@/components/ui/PageLoader";
 import StationDistributionPreview, {
@@ -148,7 +149,7 @@ export default function Dashboard() {
   // Función de navegación para las estaciones
   const handleStationClick = (
     stationId: number,
-    stationName: string,
+    _stationName: string,
     isLowStock?: boolean
   ) => {
     // Redirigir a la página de inventario filtrada por estación usando el enfoque de 'mode'
@@ -492,6 +493,13 @@ export default function Dashboard() {
             />
           )}
         </div>
+
+        {/* PAR Analysis Chart - Full Width */}
+        {dashboardData?.parAnalysis && (
+          <div className="grid grid-cols-1 gap-6 mb-8">
+            <ParAnalysisChart data={dashboardData.parAnalysis} />
+          </div>
+        )}
 
         {/* Category Cards */}
         <div className="mb-8">

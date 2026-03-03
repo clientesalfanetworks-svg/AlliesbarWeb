@@ -20,7 +20,6 @@ const LoadingScreen = () => (
  */
 const RedirectIfAuthenticated = () => {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
-
   useEffect(() => {
     const checkAuth = async () => {
 
@@ -37,13 +36,14 @@ const RedirectIfAuthenticated = () => {
     checkAuth();
   }, []);
 
-  // Mientras verificamos, mostramos pantalla de carga
+  // Mientras verificamos autenticación, mostramos pantalla de carga
+  // Solo esperamos initializing si el contexto está disponible
   if (isAuthenticated === null) {
     return <LoadingScreen />;
   }
 
-  // Si está autenticado, redirigir al dashboard
   if (isAuthenticated) {
+    // Si no, redirigir al dashboard
     return <Navigate to="/dashboard" replace />;
   }
 

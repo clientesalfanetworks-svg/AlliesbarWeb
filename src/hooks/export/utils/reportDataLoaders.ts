@@ -7,7 +7,8 @@ export interface DataLoaderDependencies {
   refreshCatalog: (params: any) => Promise<any>;
   fetchPaginatedPointSales: (filters: any) => Promise<any>;
   fetchPaginatedEvents: (filters: any) => Promise<any>;
-  fetchPaginatedStations: (filters: any) => Promise<any>; // ✅ NUEVO
+  fetchPaginatedStations: (filters: any) => Promise<any>;
+  fetchPaginatedPhysicalInventories: (filters: any) => Promise<any>;
   isSuperAdmin: boolean;
   userClientId?: number;
 }

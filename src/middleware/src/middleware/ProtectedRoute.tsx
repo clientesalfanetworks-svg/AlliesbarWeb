@@ -36,11 +36,9 @@ const ProtectedRoute = ({ allowedRoles }: ProtectedRouteProps) => {
         const validationResult = await authService.validateToken();
 
         if (validationResult.isValid && validationResult.user) {
-
           setIsAuthenticated(true);
           setUserRole(validationResult.user.role);
         } else {
-
           setIsAuthenticated(false);
           setUserRole(null);
         }
@@ -61,15 +59,13 @@ const ProtectedRoute = ({ allowedRoles }: ProtectedRouteProps) => {
     checkAuth();
   }, []);
 
-  // Mientras verificamos, mostramos pantalla de carga
+  // Mientras verificamos autenticación, mostramos pantalla de carga
   if (isAuthenticated === null) {
     return <LoadingScreen />;
   }
 
   // Si no está autenticado, redirigir al login
   if (!isAuthenticated) {
-  
-
     return <Navigate to="/" state={{ from: location }} replace />;
   }
 
@@ -80,7 +76,6 @@ const ProtectedRoute = ({ allowedRoles }: ProtectedRouteProps) => {
     userRole &&
     !allowedRoles.includes(userRole)
   ) {
-
     // Redirigir a una página de acceso denegado o al dashboard
     return <Navigate to="/access-denied" replace />;
   }

@@ -14,6 +14,14 @@ export const getFilterLabel = (key: string, value: any, reportType?: ReportType)
       return `Category: ${bottleCategories[value] || value}`;
     case "type":
       return `Type: ${value}`;
+    case "id_station":
+      return `Station ID: ${value}`;
+    case "is_baseline":
+      return value ? "Baseline Inventories" : "Regular Inventories";
+    case "date_from":
+      return `From: ${new Date(value).toLocaleDateString()}`;
+    case "date_to":
+      return `To: ${new Date(value).toLocaleDateString()}`;
     case "statusCount":
       switch (value) {
         case StatusCount.IN_STOCK:

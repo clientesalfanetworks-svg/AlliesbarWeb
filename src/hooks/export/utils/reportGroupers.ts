@@ -297,3 +297,61 @@ export function createGroupedOutletData(outletData: any[]) {
 
     return { groups };
 }
+
+export function createGroupedPhysicalInventoryData(physicalInventoryData: any[]) {
+    // physicalInventoryData son PhysicalInventory (headers con details)
+    const groupedByInventory: Record<string, {
+        inventory: any;
+        items: any[];
+        totalQuantity: number;
+        totalCost: number;
+    }> = {};
+
+    physicalInventoryData.forEach(inventory => {
+        const key = `${inventory.id}_${formatDate(inventory.date)}`;
+        
+        if (!groupedByInventory[key]) {
+            groupedByInventory[key] = {
+                inventory: inventory,
+                items: [],
+                totalQuantity: 0,
+                totalCost: 0
+            };
+        }
+
+        // Procesar cada detalle del inventario
+        if (inventory.details && inventory.details.length > 0) {
+            inventory.details.forEach((detail: any) => {
+                const quantity = parseInt(detail.quantity?.toString() || '0');
+                const totalCost = parseFloat(detail.total_cost?.toString() || '0');
+
+                groupedByInventory[key].items.push({
+                    "Bottle": detail.bottle?.name || "N/A",
+                    "Brand": detail.bottle?.brand || "N/A",
+                    "Category": detail.bottle?.category || "N/A",
+                    "Type": detail.bottle?.type || "N/A",
+                    "Quantity": quantity,
+                    "Unit Cost": `$${detail.cost?.toFixed(2) || "0.00"}`,
+                    "Total Cost": `$${totalCost.toFixed(2)}`,
+                });
+
+                groupedByInventory[key].totalQuantity += quantity;
+                groupedByInventory[key].totalCost += totalCost;
+            });
+        }
+    });
+
+    const groups = Object.entries(groupedByInventory).map(([, group]) => {
+        const inv = group.inventory;
+        return {
+            header: `${inv.name || 'Physical Inventory'} - ${formatDate(inv.date)} ${inv.time || ''}`,
+            subheader: `${inv.is_baseline ? '🏆 BASELINE' : 'Regular'} | Station: ${inv.id_station || 'N/A'} | User: ${inv.user?.name || 'N/A'}`,
+            count: group.items.length,
+            total_quantity: group.totalQuantity,
+            total_cost: group.totalCost,
+            items: group.items
+        };
+    });
+
+    return { groups };
+}

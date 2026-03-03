@@ -5,7 +5,8 @@ export const REPORTS_WITH_GROUPING = [
   ReportType.INCOMING,
   ReportType.INVOICE,
   ReportType.POINTSALE,
-  ReportType.OUTLET
+  ReportType.OUTLET,
+  ReportType.PHYSICAL_INVENTORY,
 ];
 
 export const DEFAULT_PAGINATION_LIMIT = 9999;

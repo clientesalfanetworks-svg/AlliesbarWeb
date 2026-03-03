@@ -83,9 +83,38 @@ export interface DashboardData {
     };
   };
   stationInventory: Array<{
+    id_station: number;
     station: string;
     bottleCount: number;
+    lowStockCount: number;
+    goodLevelCount: number;
+    lowLevelCount: number;
+    criticalLevelCount: number;
+    levelDistribution: Array<{
+      name: string;
+      value: number;
+      percentage: number;
+      color: string;
+    }>;
   }>;
+  parAnalysis?: {
+    summary: {
+      totalBottles: number;
+      belowPar: number;
+      onTrack: number;
+      noHistory: number;
+    };
+    bottles: Array<{
+      bottleId: number;
+      name: string;
+      category: string;
+      stockUnits: number;
+      avgUnitsPerDay: string;
+      par7Units: string;
+      coverageDays: number | null;
+      parStatus: string;
+    }>;
+  };
 }
 
 export interface FilterInventoryDto {
