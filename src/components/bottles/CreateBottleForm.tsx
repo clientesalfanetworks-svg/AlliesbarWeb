@@ -383,9 +383,9 @@ const CreateBottleForm: React.FC<CreateBottleFormProps> = ({
 
                 <FormField label="Type" required>
                   <Select
-                    name="category"
-                    value={form.watch("category")}
-                    onChange={(e) => form.setValue("category", e.target.value)}
+                    name="type"
+                    value={form.watch("type")}
+                    onChange={(e) => form.setValue("type", e.target.value)}
                     options={typeOptions}
                     required
                   />

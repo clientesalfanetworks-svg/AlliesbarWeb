@@ -24,6 +24,9 @@ export interface Bottle {
 export enum TypeBottleClient {
   DARK_BEER = "DARK_BEER",
   RED_WINE = "RED_WINE",
+  LIGHT_BEER = "LIGHT_BEER",
+  WINE_ROSE = "WINE_ROSE",
+  WINE_BLANC = "WINE_BLANC",
   TAMARIND_VODKA = "TAMARIND_VODKA",
   DARK = "DARK",
   CLEAR = "CLEAR",
@@ -47,7 +50,7 @@ export enum TypeBottleClient {
 export enum StatusCount {
   IN_STOCK = "IN_STOCK",
   LOW = "LOW",
-  EMPTY = "EMPTY"
+  EMPTY = "EMPTY",
 }
 
 export enum CategoryBottleClient {
@@ -88,7 +91,7 @@ export enum CategoryBottleClient {
   CLERICOT = "CLERICOT",
   CARAJILLO = "CARAJILLO",
   SUPPLIES = "SUPPLIES",
-  LIQUOR="LIQUOR",
+  LIQUOR = "LIQUOR",
 }
 
 export const bottleContainers: Record<string, string> = {
@@ -110,7 +113,6 @@ export enum BottleStatus {
 
 // helper maps para UI (puedes ajustar labels si quieres)
 export const bottleTypes: Record<string, string> = {
-  [TypeBottleClient.DARK_BEER]: "Dark Beer",
   [TypeBottleClient.RED_WINE]: "Red Wine",
   [TypeBottleClient.TAMARIND_VODKA]: "Tamarind Vodka",
   [TypeBottleClient.DARK]: "Dark",
@@ -145,6 +147,10 @@ export const bottleTypeCategories: Record<string, string> = {
   [CategoryBottleClient.WHISKEY]: "Whiskey",
   [CategoryBottleClient.WHISKY]: "Whisky",
   [CategoryBottleClient.TEQUILA]: "Tequila",
+  [TypeBottleClient.LIGHT_BEER]: "Light Beer",
+  [TypeBottleClient.WINE_ROSE]: "Rosé Wine",
+  [TypeBottleClient.WINE_BLANC]: "Blanc Wine",
+  [TypeBottleClient.DARK_BEER]: "Dark Beer",
   [CategoryBottleClient.MEZCAL]: "Mezcal",
   [CategoryBottleClient.GIN]: "Gin",
   [CategoryBottleClient.AGUARDIENTE]: "Aguardiente",
@@ -173,7 +179,7 @@ export const bottleTypeCategories: Record<string, string> = {
   [CategoryBottleClient.FERNET]: "Fernet",
   [CategoryBottleClient.CLERICOT]: "Clericot",
   [CategoryBottleClient.CARAJILLO]: "Carajillo",
-}
+};
 
 export const bottleColors: Record<string, string> = {
   [ColorClient.BLACK]: "Black",
