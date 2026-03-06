@@ -13,6 +13,15 @@ import HeaderFilters from "@/components/ui/HeaderFilter";
 import { exportToPdf } from '@/lib/utils/reports/pdf';
 import { useUserData } from '@/hooks/useUserData';
 
+// Helper function to format date without timezone issues
+const formatDate = (dateString: string): string => {
+  if (!dateString) return 'N/A';
+  // Split the date string (YYYY-MM-DD) and create date in local timezone
+  const [year, month, day] = dateString.split('T')[0].split('-');
+  const date = new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
+  return date.toLocaleDateString();
+};
+
 export default function PhysicalInventory() {
   const {
     physicalInventories,
@@ -270,7 +279,7 @@ export default function PhysicalInventory() {
         // Información adicional para el encabezado
         const extraHeaderInfo = [
           { label: "Inventory Name:", value: fullInventory.name || "N/A" },
-          { label: "Date:", value: new Date(fullInventory.date).toLocaleDateString() },
+          { label: "Date:", value: formatDate(fullInventory.date) },
           { label: "Time:", value: fullInventory.time || "N/A" },
           { label: "Created by:", value: fullInventory.user?.name || "N/A" },
           { label: "Station:", value: fullInventory.id_station ? (stations.find(s => s.id === fullInventory.id_station)?.type || "Unknown") : "All Stations" },
@@ -478,7 +487,7 @@ export default function PhysicalInventory() {
                   <div className="flex items-center justify-between text-sm">
                     <div className="flex items-center gap-2 text-gray-600">
                       <FaCalendar className="text-[#092360]" />
-                      <span>{new Date(inventory.date).toLocaleDateString()}</span>
+                      <span>{formatDate(inventory.date)}</span>
                     </div>
                     <div className="flex items-center gap-2 text-gray-600">
                       <FaClock className="text-purple-600" />
