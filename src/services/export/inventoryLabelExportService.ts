@@ -1,4 +1,25 @@
+import jsPDF from 'jspdf';
 import type { LabelInventory } from '@/core/models/labelInventory';
+
+/**
+ * Loads an image URL and returns a data URL (base64 PNG).
+ * Returns null if the image fails to load.
+ */
+function loadImageAsDataUrl(src: string): Promise<string | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width;
+      canvas.height = img.height;
+      canvas.getContext('2d')!.drawImage(img, 0, 0);
+      resolve(canvas.toDataURL('image/png'));
+    };
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
 
 /**
  * Service for exporting inventory labels in different formats
@@ -104,29 +125,77 @@ class InventoryLabelExportService {
   }
 
   /**
-   * Opens a print dialog with the formatted labels
+   * Opens a print dialog with the PDF labels
    * @param labels Array of inventory labels to print
    */
   printLabels(labels: LabelInventory[]): void {
-    // Filtra etiquetas inválidas (sin inventory)
+    this.downloadLabelsPdf(labels);
+  }
+
+  /**
+   * Generates a 2" × 1" PDF per label with QR and text,
+   * then shares (mobile) or downloads (desktop).
+   * @param labels Array of inventory labels to export as PDF
+   */
+  async downloadLabelsPdf(labels: LabelInventory[]): Promise<void> {
     const validLabels = labels.filter(l => l && l.inventory);
     if (validLabels.length === 0) {
-      alert('No hay etiquetas válidas para imprimir.');
+      alert('No hay etiquetas válidas para exportar.');
       return;
     }
-    const labelsHtml = this.generateLabelsHtml(validLabels);
-    const blob = new Blob([labelsHtml], { type: 'text/html' });
-    const url = URL.createObjectURL(blob);
-    const printWindow = window.open(url, '_blank');
+
+    // Pre-load all QR images as data URLs
+    const qrDataUrls = await Promise.all(
+      validLabels.map(label =>
+        label.QR ? loadImageAsDataUrl(label.QR) : Promise.resolve(null)
+      )
+    );
+
+    // PDF 2" × 1" landscape (same as pruebas.html Prueba 3)
+    const doc = new jsPDF({ orientation: 'l', unit: 'in', format: [2, 1] });
+
+    for (let i = 0; i < validLabels.length; i++) {
+      if (i > 0) doc.addPage([2, 1], 'l');
+
+      const label = validLabels[i];
+      const inv = label.inventory;
+      const qrDataUrl = qrDataUrls[i];
+
+      // QR code (left side)
+      if (qrDataUrl) {
+        doc.addImage(qrDataUrl, 'PNG', 0.08, 0.12, 0.76, 0.76);
+      } else {
+        doc.setFontSize(8);
+        doc.text('QR no disponible', 0.15, 0.45);
+      }
+
+      // Text (right side)
+      doc.setFontSize(10);
+      doc.text('AlliesBar', 0.95, 0.5);
+      doc.setFontSize(8);
+      doc.text(`SN: ${inv.id || ''}`, 0.95, 0.68);
+    }
+
+    // Open PDF in new window and trigger print dialog
+    const pdfBlob = doc.output('blob');
+    const pdfUrl = URL.createObjectURL(pdfBlob);
+    const printWindow = window.open(pdfUrl, '_blank');
+
     if (printWindow) {
       printWindow.onload = () => {
         setTimeout(() => {
           printWindow.print();
           printWindow.onafterprint = () => {
-            URL.revokeObjectURL(url);
+            URL.revokeObjectURL(pdfUrl);
           };
         }, 200);
       };
+    } else {
+      // Fallback: if popup blocked, download instead
+      doc.save(validLabels.length === 1
+        ? `etiqueta-inv-${validLabels[0].inventory.id || 'label'}.pdf`
+        : `etiquetas-inventario-${validLabels.length}.pdf`);
+      URL.revokeObjectURL(pdfUrl);
     }
   }
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { FaFileDownload } from 'react-icons/fa';
+import { FaFilePdf } from 'react-icons/fa';
 import type { BottleLabel } from '@/core/models/labelBottle';
 import { labelExportService } from '@/services/export/labelExportService';
 import { Link } from 'react-router-dom';
@@ -15,26 +15,26 @@ const ExportLabelsButton: React.FC<ExportLabelsButtonProps> = ({
 }) => {
   const handleExport = () => {
     if (labels.length === 0 || isLoading) return;
-    
-    // Use the export service to print the labels
-    labelExportService.printLabels(labels);
+    labelExportService.downloadLabelsPdf(labels);
   };
+
+  const disabled = isLoading || labels.length === 0;
 
   return (
     <div className="flex items-center space-x-1">
       <button
         className={`
           flex items-center px-3 py-1.5 rounded-l-md text-sm font-medium transition-all duration-200
-          ${isLoading || labels.length === 0
+          ${disabled
             ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
             : 'bg-green-600 text-white hover:bg-green-700'
           }
         `}
         onClick={handleExport}
-        title="Export Labels"
-        disabled={isLoading || labels.length === 0}
+        title="Download Labels PDF"
+        disabled={disabled}
       >
-        <FaFileDownload className="mr-1.5 h-3.5 w-3.5" />
+        <FaFilePdf className="mr-1.5 h-3.5 w-3.5" />
         <span className="hidden sm:inline">Export Labels</span>
       </button>
       
