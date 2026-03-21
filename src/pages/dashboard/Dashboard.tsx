@@ -510,7 +510,7 @@ export default function Dashboard() {
             {dashboardData?.categories && (
               <>
                 <CategoryCard
-                  title="Liquor"
+                  title="Liqueur"
                   totalInventory={
                     dashboardData.categories["Liquor"]?.totalInventory || 0
                   }
